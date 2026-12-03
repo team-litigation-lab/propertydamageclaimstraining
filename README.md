@@ -169,6 +169,28 @@ The document-heavy folders (`slides/`, `documents/`) are kept in **Cloudflare R2
 
 Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecards** on an admin's top bar) by themselves, with their scores: a new trainee, a new batch and a new score show with nothing done by hand (the page reads every `trainee:<id>` again once a minute while it's open; ↻ Refresh reads at once). A trainee sees their own on **🏅 My Scorecard** in the top bar (`#/scorecard`). It's the standard LSH Scorecard, `js/lsh-scorecard.js`, the same file in every linear LSH course: never edit it here, change it in all of them. What this course grades is `js/pd-scorecard-setup.js`: each day's graded pieces are the rows of Day-by-Day Feedback's *Their work this day* (`dayEvidence`), from the trainee's record and `progress:<id>` plus the Training Portal's grades the course already shows: Day 4's Email Workspace (`simresults:<id>`) and a graded call on the day's PD Call Sim line (`callsim:<id>`, lines from `js/pd-practice.js`). A day's score is the average of its scored pieces; a day is Passed at 70% (the Knowledge Check's pass mark) once every piece is scored, Needs work below it, In progress while one is still to do. The Overall is the average of the days with a score. Test: `.github/scripts/scorecard.cjs`.
 
+**The EA/PA standard (2026-12-03).** `js/lsh-scorecard.js` is EA-PA-TRAINING's current copy: 🏅 Scores as a spreadsheet (lettered columns, each score's cell toned, a key under the table) and the trainee card in the standard format (the name and pills in a navy band, 📅 Day scores as a label · score · how table, each day's results in a band of its own — *Day N: what makes up this score*, blue while open — with 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better side by side, and the trainer's 💬 feedback under each piece; 📐 the rubric profile in the same table).
+
+## 🛡 Admin in the EA/PA layout
+
+`js/pd-admin-shell.js` (EA-PA-TRAINING's `js/eapa-admin-shell.js`, adapted) puts the Admin screen in two sections, as EA/PA, Case Management and Foundational Training have it:
+
+- **🏅 Scorecard** (where Admin opens, and where 🏅 Scorecards on the top bar goes): sub-tabs **🏅 Scorecards** (the standard Scorecard above), **🏆 Rankings**, **👥 Trainees & Actions** (a navy batch banner with every batch button — the batch, Include archived, 🔄 Refresh, ⬇ Cohort Report, 📦 Archive / ↩ Restore, 🙋 who asked for more attempts — then the trainees, every row's buttons in view, and 📈 Activities) and **💬 Trainee Feedback**. The old Rankings, Trainee Feedback and 🏅 Scorecards tabs open this page.
+- **🛡 Admin Master Control**: ⚙ Trainee Audit & Settings, 📁 Batch Folders, 📋 SOP Reference, 🧑‍🏫 Trainer Cues, ✏️ Content Studio, 📋 Activities, 🗣 Feedback Style (and any tab another script adds), each with its heading as the same navy banner and its content on one solid white panel.
+
+Every tab keeps its own render function; remove the `<script>` tag to go back to one row of tabs.
+
+## 🧭 Standard routing: lesson → practice → Knowledge Check
+
+A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧠 the day's Skill Builder → 🧑‍🏫 Trainer Checkpoint → ✍️ the Knowledge Check, last. The Knowledge Check waits for the day's Skill Builder (the EA/PA rule, "the Practice Lab comes before the Knowledge Check"): until it is handed in, the check shows **Finish Day N's Skill Builder first** with the Skill Builder, how many of its activities are checked and **▶ Open Skill Builder**. Handed in is the rule the course already uses to open the next day (`dayLabDone`: graded at least once). Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken, a check just submitted, a day with no Skill Builder. It's `js/pd-routing.js`; test: `.github/scripts/routing.cjs`.
+
+## ✨ The elite look and 🔠 big and bold type
+
+- **✨ Elite** (`js/pd-elite.js`, after `js/pd-deck-style.js`, which already dresses the slideshow): the standard LSH design on the rest of a day's work — the Knowledge Check, the Skill Builders, the Practice page and the Objectives on solid white panels with the blue-gold keel along the top (no frosted glass over the photo), the Knowledge Check's heading as a navy banner with the orange rule, the Skill Builder's step tabs as navy pills, its scenarios on warm cream with an orange edge, its tables with the navy header, and one primary button everywhere: dark navy with the gold keel. The Admin banners and the Scorecard keep their own buttons.
+- **🔠 Big and bold** (`js/pd-bold.js`, loaded last): the LSH type standard ("bigger, bolder, prominent fonts in every skill-building activity"), as EA/PA's Practice Lab and Knowledge Check. Every Skill Builder activity reads at 16–16.5px and bold (it was 13px): its title (23px), briefing, scenario, document rows, tables, labels, fields, buttons and step tabs. The Knowledge Check: the question at 21–26px, 800, the answers at 18px on large tiles, the chosen answer orange. Quick Checks at 19–21px, the Objectives page and the dashboard's Day cards heavier. The top bar keeps its sizes so the course name stays whole; phones keep a smaller step.
+
+Both are design only: no text, order, answer, score or saved place changes. Remove a `<script>` tag to go back.
+
 ## Checks
 
 `.github/workflows/checks.yml` runs on every pull request and every push to `main`:
