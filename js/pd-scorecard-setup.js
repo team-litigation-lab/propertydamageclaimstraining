@@ -45,6 +45,11 @@ function portalPieces(n, extra, id){
   return out;
 }
 
+// 📚 the day's slides seen (slide-progress: the furthest slide reached; a day passed counts as seen through)
+const slidesLine = (data, d, rec) => { try{
+  const tot = typeof buildDaySlides === "function" ? buildDaySlides(d).length : 0; if(!tot) return "";
+  const sp = (((data || {})["slide-progress"]) || {})[d.id], done = !!((((rec || {}).dayProgress) || {})[d.id] || {}).done;
+  return `📚 Slides ${done ? tot : typeof sp === "number" ? Math.min(tot, sp + 1) : 0} / ${tot}`; }catch(e){ return ""; } };
 function compute(rec, extra){
   extra = extra || {};
   const snap = (extra["progress:" + rec.id] || {}).data || {};
@@ -63,7 +68,7 @@ function compute(rec, extra){
       : `Average of ${scored.length} graded piece${scored.length === 1 ? "" : "s"}.`
         + (open.length ? ` Still to do: ${open.map(p => p.name).join(", ")}.` : "")
         + (low.length ? ` Below ${PASS}%: ${low.join(", ")}.` : open.length ? "" : score >= PASS ? " Every piece done." : "");
-    return {n: d.id, score, result, remark, pieces};
+    return {n: d.id, score, result, remark, pieces, progress: slidesLine(snap, d, rec)};
   });
   const withScore = days.filter(d => num(d.score));
   const overall = avg(withScore.map(d => d.score));

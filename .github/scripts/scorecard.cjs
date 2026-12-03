@@ -9,7 +9,8 @@
 //      with no refresh, and so is the Knowledge Check they then pass (their Day 1 score in 🏅 Scores);
 //   4. a key the store lists with no record behind it (KV's list lags behind a delete) and an unreadable record never
 //      stop a new trainee being taken in, on a background read or a first one;
-//   5. a trainee's own 🏅 My Scorecard shows their row and their card, from the top bar.
+//   5. a trainee's own 🏅 My Scorecard shows their row and their card, from the top bar;
+//   6. Case Management's card features: 📐 the rubric profile, 📚 each day's progress, 💬 the trainer's feedback on a piece (scfb:<id>), which the trainee reads.
 // Usage: node .github/scripts/scorecard.cjs [baseUrl] [admin.png] [mine.png]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -105,6 +106,19 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
     await page.evaluate(() => sharedDelete('trainee:zed-ghost--b112826'));
 
     // 5. a trainee's own page (Ana, signed in on her own device)
+    // 6. Case Management's card features (the standard): 📐 the rubric profile, 📚 each day's progress line and 💬 the trainer's
+    //    feedback on a graded piece, saved to scfb:<id> and shown to the trainee on their own 🏅 My Scorecard
+    await page.evaluate(() => { state.isAdmin = true; LSHScorecard.pick('ana-old--b092526'); });
+    await page.waitForFunction(() => document.querySelector('.lsc-admin .lsc-card .lsc-fb textarea'), null, { timeout: 15000 }).catch(() => fail("💬 a trainee's card should have a feedback box under each graded piece"));
+    const card = await page.evaluate(() => ({ rub: [...document.querySelectorAll('.lsc-admin .lsc-card .lsc-rubric tbody tr')].map(t => t.innerText.replace(/\s+/g, ' ').trim()),
+        line: (document.querySelector('.lsc-admin .lsc-card .lsc-dayline') || {}).innerText || '' }));
+    if (card.rub.length !== 4 || !card.rub.some(t => /\d+%/.test(t))) fail(`📐 the card should show the rubric profile, its four dimensions with an average: ${JSON.stringify(card.rub)}`);
+    if (!/Slides \d+ \/ \d+/.test(card.line) || !/graded piece/.test(card.line)) fail(`📚 each day should show its slides and its graded pieces done: "${card.line}"`);
+    await page.evaluate(() => { const t = document.querySelector('.lsc-admin .lsc-card .lsc-fb textarea'); t.value = 'Great start: keep the notes tight.'; });
+    await page.click('.lsc-admin .lsc-card .lsc-fb button');
+    await page.waitForFunction(() => /Saved/.test((document.querySelector('.lsc-admin .lsc-card .lsc-fb-st') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => fail('💬 Save feedback never said Saved'));
+    const savedFb = await page.evaluate(async () => (await sharedGetMany(['scfb:ana-old--b092526']))[0]);
+    if (!savedFb || !Object.values(savedFb.pieces || {}).some(x => /keep the notes tight/.test(x.text))) fail(`💬 the feedback should be kept in scfb:<id>: ${JSON.stringify(savedFb)}`);
     const tp = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     tp.on('pageerror', e => fail(`trainee page error: ${e.message}`));
     await tp.goto(BASE, { waitUntil: 'load' }); await tp.waitForTimeout(800);
@@ -119,6 +133,11 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
     if (d1 && !mine.row.includes(`\t${d1.score}%\t`)) fail(`🏅 My Scorecard should show the trainee's Day 1 score (${d1.score}%, as on the trainer's page): ${JSON.stringify(mine)}`);
     if (ana && !mine.row.includes(`\t${ana.overall}%\t`)) fail(`🏅 My Scorecard should show the trainee's Overall (${ana.overall}%): ${JSON.stringify(mine)}`);
     if (!mine.card) fail("🏅 My Scorecard should show the trainee's card");
+    await tp.waitForFunction(() => /keep the notes tight/.test((document.querySelector('.lsc-mine .lsc-fb-read') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
+    const mineFb = await tp.evaluate(() => ({ fb: (document.querySelector('.lsc-mine .lsc-fb-read') || {}).innerText || '', box: !!document.querySelector('.lsc-mine .lsc-fb textarea'), rub: !!document.querySelector('.lsc-mine .lsc-rubric') }));
+    if (!/From your trainer/.test(mineFb.fb) || !/keep the notes tight/.test(mineFb.fb)) fail(`💬 the trainee should read their trainer's feedback under the piece: ${JSON.stringify(mineFb)}`);
+    if (mineFb.box) fail('💬 a trainee should have no feedback box to write in');
+    if (!mineFb.rub) fail("📐 the trainee's own card should show their rubric profile");
     if (SHOT_MINE) { await tp.waitForTimeout(1500); await tp.evaluate(() => window.scrollTo(0, 0)); await tp.screenshot({ path: SHOT_MINE }); }
 
     await browser.close();

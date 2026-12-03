@@ -258,7 +258,8 @@ const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "ful
 function canRead(tok, key) {
   if (tok.role === "a") return true;
   // simresults:<id>: their Portal simulator grades (Day 4's Email Workspace), kept by the Portal (read only: traineeWrite refuses it)
-  return OWN(tok.id).includes(key) || key === `callsim:${tok.id}` || key === `simresults:${tok.id}` || key.startsWith(`actup:${tok.id}:`) || PUBLIC_READ.some((re) => re.test(key));
+  // (scfb:<id>: a trainer's 💬 feedback on each graded piece of their Scorecard, js/lsh-scorecard.js: theirs to read, a trainer's to write)
+  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key === `callsim:${tok.id}` || key === `simresults:${tok.id}` || key.startsWith(`actup:${tok.id}:`) || PUBLIC_READ.some((re) => re.test(key));
 }
 async function traineeWrite(env, tok, key, value) {
   const kv = kvOf(env);
