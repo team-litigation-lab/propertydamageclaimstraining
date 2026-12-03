@@ -32,8 +32,8 @@ function gateHtml(d){
     <div class="pdr-kick">🛠 Before the Knowledge Check</div>
     <h3 class="pdr-h">Finish Day ${d.id}'s Practice Lab first</h3>
     <p class="pdr-p">Each day runs lessons → 🧪 Practice Lab → ✍️ Knowledge Check. The Knowledge Check opens once every activity of today's Practice Lab${t ? ` (${E(t.icon)} ${E(t.title)})` : ""} is checked. <b>${done} of ${L.all.length} done.</b></p>
-    <ol class="pdr-list">${L.all.map(x => `<li class="${x.done ? "done" : ""}"><span class="pdr-n">${x.done ? "✓" : x.i + 1}</span><b>${E(x.label)}</b>
-        <em>${x.done ? `${x.v}%` : "Not checked yet"}</em>
+    <ol class="pdr-list">${L.all.map(x => `<li class="${x.done ? "done" : ""}"><span class="pdr-n">${x.wait ? "⏳" : x.done ? "✓" : x.i + 1}</span><b>${E(x.label)}</b>
+        <em>${x.wait ? "⏳ Handed in · grading automatically" : x.done ? `${x.v}%` : "Not checked yet"}</em>
         ${x.done ? "" : `<button type="button" class="btn btn-primary btn-sm" onclick="pdPracticeLab.open('${E(t.id)}',${x.i})">▶ Start</button>`}</li>`).join("")}</ol>
   </div>`;
 }

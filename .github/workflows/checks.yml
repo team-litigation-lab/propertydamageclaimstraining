@@ -89,6 +89,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/practice-lab.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⚡ Auto-grade (work the grader didn't answer is kept as handed in, no attempt used, and graded by itself with backoff; Random Tasks handed in on time are never marked Missed)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/auto-grade.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

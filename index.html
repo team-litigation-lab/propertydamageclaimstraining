@@ -7365,7 +7365,7 @@ function syncTaskFromBroadcast(t){
 }
 function refreshTaskStatuses(){
   let changed = false;
-  taskLog().forEach(e=>{ if((e.status==="new"||e.status==="progress") && e.expiresAt && Date.now() > new Date(e.expiresAt).getTime()){
+  taskLog().forEach(e=>{ if((e.status==="new"||e.status==="progress") && !e.handedAt && e.expiresAt && Date.now() > new Date(e.expiresAt).getTime()){   // (handed in on time and waiting for its grade: js/pd-auto-grade.js)
     e.status = "missed"; e.missedAt = new Date().toISOString(); changed = true;
     // a missed task counts as 0 in the day's random-task score (and therefore in rankings and the audit)
     if(state.progress){ const p = state.progress[e.dayId] = state.progress[e.dayId] || {};
@@ -7376,7 +7376,7 @@ function refreshTaskStatuses(){
 }
 function openTasksCount(){ refreshTaskStatuses(); return taskLog().filter(e=>e.status==="new"||e.status==="progress").length; }
 function fmtLeft(ms){ if(ms<=0) return "ended"; const m = Math.floor(ms/60000), s = Math.floor(ms/1000)%60; return m>=60 ? `${Math.floor(m/60)}h ${m%60}m left` : `${m}m ${String(s).padStart(2,"0")}s left`; }
-function taskStatusChip(e){ return {new:`<span class="tk-chip new">● New</span>`, progress:`<span class="tk-chip prog">◐ In progress</span>`, resolved:`<span class="tk-chip done">✓ Resolved</span>`, missed:`<span class="tk-chip missed">✕ Missed</span>`}[e.status] || ""; }
+function taskStatusChip(e){ if(e.handedAt && e.status!=="resolved") return `<span class="tk-chip handed">⏳ Handed in · grading</span>`; return {new:`<span class="tk-chip new">● New</span>`, progress:`<span class="tk-chip prog">◐ In progress</span>`, resolved:`<span class="tk-chip done">✓ Resolved</span>`, missed:`<span class="tk-chip missed">✕ Missed</span>`}[e.status] || ""; }
 function renderTasksPage(){
   refreshTaskStatuses();
   const log = taskLog();
@@ -7392,7 +7392,7 @@ function renderTasksPage(){
       <p class="tk-task">${esc(e.task)}</p>
       ${live ? `
         <ol class="tk-steps"><li class="${e.status!=="new"?"ok":""}">Acknowledge</li><li class="${(e.notes||"").trim()?"ok":""}">Plan &amp; prioritise</li><li>Resolve &amp; submit</li></ol>
-        ${e.status==="new" ? `<button class="btn btn-navy btn-sm" onclick="taskAck('${esc(e.id)}')">✋ Acknowledge — I'm on it</button>` : `
+        ${e.handedAt ? `<div class="ai-result pdag-wait"><b>⏳ Handed in on time — it will be graded automatically</b><div class="ai-result-body">The grader didn't answer${e.gradeFailed ? ` (${esc(e.gradeFailed.why)})` : ""}. Your resolution is saved as handed in and is sent again by itself while the course is open; it is not marked Missed while it waits.</div></div><p class="tk-resp">${esc(e.response||"")}</p>` : e.status==="new" ? `<button class="btn btn-navy btn-sm" onclick="taskAck('${esc(e.id)}')">✋ Acknowledge — I'm on it</button>` : `
         <label class="tk-lbl">Working notes <span>(private, auto-saved — who to contact, what first, deadlines)</span><textarea rows="3" oninput="taskNotes('${esc(e.id)}', this.value)" placeholder="1) … 2) … 3) …">${esc(e.notes||"")}</textarea></label>
         <label class="tk-lbl">Your resolution <span>(what you'd actually send or do — this is graded)</span><textarea id="tkResp_${cssId(e.id)}" rows="5" oninput="taskResp('${esc(e.id)}', this.value)" placeholder="Write the message / actions exactly as you'd handle it…">${esc(e.response||"")}</textarea></label>
         <div class="tk-actions"><button class="btn btn-primary btn-sm" id="tkBtn_${cssId(e.id)}" onclick="submitTask('${esc(e.id)}')">Submit resolution for grading</button></div>
@@ -17340,14 +17340,15 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 </script>
 <script src="js/pd-updates.js?v=6"></script>
 <script src="js/pd-documents.js?v=1"></script>
-<script src="js/pd-skillbuilders.js?v=6"></script>
+<script src="js/pd-skillbuilders.js?v=7"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
 <script src="js/pd-practice.js?v=4"></script>
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
 <script src="js/pd-canva.js?v=7"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=1"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
-<script src="js/pd-routing.js?v=2"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
+<script src="js/pd-practice-lab.js?v=2"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
+<script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
 <script src="js/slide-scripts/day1.js?v=1"></script>
 <script src="js/slide-scripts/day2.js?v=1"></script>

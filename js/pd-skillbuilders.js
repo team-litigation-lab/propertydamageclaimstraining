@@ -404,6 +404,7 @@ function aiTask(key, cfg){
     <div id="ai_${key.replace(/\W/g,"_")}" style="margin-top:10px"></div>`;
 }
 window.pdGrade = async function(key, btn){
+  if(window.pdAutoGrade) return window.pdAutoGrade.handIn(key, btn);   // ⚡ handed in, graded automatically if the AI doesn't answer (js/pd-auto-grade.js)
   const cfg = PD_UI[key], k = key.replace(/\W/g,"_");
   const ta = document.getElementById("ta_"+k); const text = (ta && ta.value || "").trim();
   const out = document.getElementById("ai_"+k);

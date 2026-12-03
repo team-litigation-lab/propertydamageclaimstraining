@@ -39,8 +39,10 @@ function acts(toolId){
   const p = (state.practiceProgress || {})[toolId] || {}, parts = p.parts || {};
   return (LABS[toolId] || []).map(([label, keys], i) => {
     const ks = keys.map(k => `${toolId}:${k}`), got = ks.filter(k => fin(parts[k]));
+    // (⚡ handed in, waiting for its grade: js/pd-auto-grade.js; it counts, so a grader that is down never holds the check)
+    const wait = ks.filter(k => !fin(parts[k]) && window.pdAutoGrade && window.pdAutoGrade.handed(k));
     const v = got.length ? Math.round(got.reduce((n, k) => n + parts[k], 0) / got.length) : null;
-    return {i, label, graded: ks.length > 0, done: ks.length > 0 && got.length === ks.length, v};
+    return {i, label, graded: ks.length > 0, done: ks.length > 0 && got.length + wait.length === ks.length, wait: wait.length > 0, v};
   });
 }
 function labLeft(dayId){
@@ -158,7 +160,7 @@ function card(d){
     <div class="pxl-body">
       <p class="pxl-desc" title="${E(t.desc)}">${E(t.desc)}</p>
       <ol class="pxl-acts">${a.map(x => `<li class="${x.done ? "done" : ""}"><span class="pxl-n">${x.done ? "✓" : x.i + 1}</span><span class="pxl-l" title="${E(x.label)}">${E(x.label)}</span>
-        <em>${x.done ? x.v + "%" : x.graded ? "" : "🗂 / ☎"}</em>${unlocked ? `<button type="button" class="pxl-go" onclick="pdPracticeLab.open('${E(t.id)}',${x.i})" aria-label="Open ${E(x.label)}">▶</button>` : ""}</li>`).join("")}</ol>
+        <em>${x.wait ? "⏳" : x.done ? x.v + "%" : x.graded ? "" : "🗂 / ☎"}</em>${unlocked ? `<button type="button" class="pxl-go" onclick="pdPracticeLab.open('${E(t.id)}',${x.i})" aria-label="Open ${E(x.label)}">▶</button>` : ""}</li>`).join("")}</ol>
       <div class="pxl-prog" aria-label="${pct}% done"><i style="width:${pct}%"></i></div>
       <div class="pxl-foot"><span class="pxl-st">${E(status)}</span>
         ${unlocked ? `<button type="button" class="btn btn-primary pxl-open" onclick="pdPracticeLab.open('${E(t.id)}',${next ? next.i : 0})">${done === graded.length && graded.length ? "↺ Review lab" : started ? "▶ Continue" : "▶ Open lab"}</button>` : ""}</div>

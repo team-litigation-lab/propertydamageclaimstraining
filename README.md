@@ -192,6 +192,21 @@ A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧪 
 
 Every Practice Lab activity is worked the way the job is: on a workstation (`js/pd-workstation.js`). A strip names the trainee, the role, the claim file, what just came in and the in-story date (Day 1 is Mon 09/21/2026, the close-out is Tue 10/20). On the left is where the work came from: Rachel Owens's email, an adjuster's letter from Crestline, a client's call, the release from Riverbank Auto Finance, with its attachments (the claim documents). On the right is the app the work is done in: LSH CaseWorX, the coverage worksheet, the rental ledger, the valuation, Outlook with To / Cc / Subject filled in. The activity's questions, fields and grading are the same; only the frame is new.
 
+## ⚡ Auto-grade: every score fills in by itself
+
+The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`): nothing waits on a second press. It's `js/pd-auto-grade.js`; test: `.github/scripts/auto-grade.cjs`.
+
+- **Practice Lab writing** (the Claim Setup Note, the Coverage Memo, the email to the adjuster, the counter letter, the Closing Note): **Get AI review** hands the work in. If the AI doesn't answer (busy, the shared AI budget, no connection), the trainee reads **⏳ Handed in — it will be graded automatically**. No attempt is used: a first hand-in stays free and a repeat is given back. The part counts toward the day's Practice Lab, so a grader that is down never holds the Knowledge Check.
+- **🎲 Random Tasks** handed in inside their window whose grade didn't come back show **⏳ Handed in · grading** and are never marked Missed while they wait.
+- **Sent again by itself** on the trainee's own page:
+  - a while after the course loads, on coming back to the tab, and every minute while it is open;
+  - backing off 1 minute, 10 minutes, 1 hour, then every 6 hours;
+  - at most 6 failed tries and 40 calls a day, one tab at a time;
+  - work handed in while the page closed before the AI answered is sent at once.
+- **The grade that comes back is the hand-in's:** its score, the work log the trainer's Day-by-Day and 🏅 Scorecard read, and the review under the part, marked 🤖 Autograded. Never run for a trainer or 👁 Trainee view, while typing, or in a hidden tab.
+- **Saved** in the trainee's own record (`pd-ai-grades`), so a reload or another device picks up where it left off.
+- **Already automatic:** the Quick Checks, the Knowledge Check and every keyed Practice Lab part are scored the moment they're checked. The 🏅 Scorecard re-reads the records by itself while it's open.
+
 ## 🖥 One screen, no scrolling
 
 Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080): the dashboard, the Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, and every Practice Lab activity with its activity bar. The window itself never scrolls (`js/lsh-one-screen.js`); `js/pd-fit.js` takes back the room where a page ran over (the back links share one row, the Knowledge Check and the checkpoint are tighter on a short screen). Inside the workstation a long email or worksheet scrolls in its own pane, as a real app's does. Test: `.github/scripts/fit.cjs` (556 steps).
@@ -215,6 +230,7 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
 - 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
 - 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
+- ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
 - 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
@@ -232,6 +248,7 @@ node .github/scripts/score-table.cjs http://localhost:8787/
 node .github/scripts/scorecard.cjs http://localhost:8787/
 node .github/scripts/routing.cjs http://localhost:8787/
 node .github/scripts/practice-lab.cjs http://localhost:8787/
+node .github/scripts/auto-grade.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
 ```
 
