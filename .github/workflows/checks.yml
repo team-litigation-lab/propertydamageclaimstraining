@@ -77,6 +77,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/score-table.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🏅 Scorecards take in every new trainee and every new batch by themselves (each approved trainee once, in their batch, while the page is open, past a missing record); 🏅 My Scorecard
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/scorecard.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Graded calls from the CMS Call Simulator (read only by the trainee; the dashboard's Graded calls card)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

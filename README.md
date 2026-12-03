@@ -165,6 +165,10 @@ The document-heavy folders (`slides/`, `documents/`) are kept in **Cloudflare R2
 - **Requests:** these files now go through the Worker, so each one a browser loads or re-checks counts toward the account's 10 million Worker requests a month (and is one R2 read; 10 million a month are free). A class of 30 opening a few hundred slide images a day is roughly 100–200 thousand a month.
 - **Checks:** `.github/scripts/r2-docs.mjs` (in *Checks*) serves a document from an in-memory R2: from R2 when it's there, byte ranges, 304s, HEAD, the static assets when it's missing or R2 fails, nothing else read from R2, and the `run_worker_first` list matching the folders.
 
+## 🏅 Scorecards
+
+Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecards** on an admin's top bar) by themselves, with their scores: a new trainee, a new batch and a new score show with nothing done by hand (the page reads every `trainee:<id>` again once a minute while it's open; ↻ Refresh reads at once). A trainee sees their own on **🏅 My Scorecard** in the top bar (`#/scorecard`). It's the standard LSH Scorecard, `js/lsh-scorecard.js`, the same file in every linear LSH course: never edit it here, change it in all of them. What this course grades is `js/pd-scorecard-setup.js`: each day's graded pieces are the rows of Day-by-Day Feedback's *Their work this day* (`dayEvidence`), from the trainee's record and `progress:<id>` plus the Training Portal's grades the course already shows: Day 4's Email Workspace (`simresults:<id>`) and a graded call on the day's PD Call Sim line (`callsim:<id>`, lines from `js/pd-practice.js`). A day's score is the average of its scored pieces; a day is Passed at 70% (the Knowledge Check's pass mark) once every piece is scored, Needs work below it, In progress while one is still to do. The Overall is the average of the days with a score. Test: `.github/scripts/scorecard.cjs`.
+
 ## Checks
 
 `.github/workflows/checks.yml` runs on every pull request and every push to `main`:
@@ -175,6 +179,7 @@ The document-heavy folders (`slides/`, `documents/`) are kept in **Cloudflare R2
 - a browser smoke test that signs in and renders every slide, Knowledge Check, page and Skill Builder part at desktop and phone width (`smoke.cjs`)
 - server requests (`requests.cjs`): `get-many` gives a trainee only their own and public records and an Admin every one, reads under the `pd:` prefix, and refuses more than 100 keys. With the checks sped up, a trainee's page loads every day's content in one request, reads their record and the day's task about once per check, checks for a new version rarely, and asks nothing while the tab is in the background (catching up when it's back) or on a quick switch to another tab and back. A server that doesn't answer doesn't sign the trainee out; a revoke does. The Trainee Audit and Trainee Feedback read every record in two requests.
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
+- 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
 To run them locally:
@@ -188,6 +193,7 @@ node .github/scripts/blueprint.cjs http://localhost:8787/
 node .github/scripts/requests.cjs http://localhost:8787/
 node .github/scripts/graded-calls.cjs http://localhost:8787/
 node .github/scripts/score-table.cjs http://localhost:8787/
+node .github/scripts/scorecard.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.
