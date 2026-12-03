@@ -17341,11 +17341,13 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/pd-updates.js?v=6"></script>
 <script src="js/pd-documents.js?v=1"></script>
 <script src="js/pd-skillbuilders.js?v=6"></script>
-<script src="js/pd-practice.js?v=3"></script>
-<script src="js/pd-routing.js?v=1"></script>   <!-- 🧭 standard routing: lesson → Skill Builder → Knowledge Check (the check waits for the day's Skill Builder) -->
+<script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
+<script src="js/pd-practice.js?v=4"></script>
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
 <script src="js/pd-canva.js?v=7"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
+<script src="js/pd-practice-lab.js?v=1"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-routing.js?v=2"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
 <script src="js/slide-scripts/day1.js?v=1"></script>
 <script src="js/slide-scripts/day2.js?v=1"></script>
@@ -17379,6 +17381,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="js/pd-bold.js?v=1"></script>   <!-- 🔠 big and bold: the LSH type standard (loaded last) -->
+<script src="js/pd-fit.js?v=1"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>
 </body>

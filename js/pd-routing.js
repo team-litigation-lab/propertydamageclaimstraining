@@ -2,42 +2,39 @@
    🧭 STANDARD ROUTING: lesson → practice → Knowledge Check, the EA / PA way (EA-PA-TRAINING js/eapa-deck-lab.js:
    "The Practice Lab comes before the Knowledge Check").
 
-   A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧠 the day's Skill Builder → 🧑‍🏫 Trainer
-   Checkpoint → ✍️ the Knowledge Check, last. The slideshow already steps through them in that order; this holds the
-   Knowledge Check until the day's Skill Builder is handed in, so nobody skips the practice to go straight to the graded
-   check. Until then the check shows "Finish Day N's Skill Builder first": the Skill Builder, how many of its activities
-   are checked, and ▶ Open Skill Builder.
+   A day runs in one order: 🎨 the day's deck (with its Quick Checks) → 🧪 the day's Practice Lab (js/pd-practice-lab.js,
+   its own step, not a slide) → ✍️ the Knowledge Check, last. This holds the Knowledge Check until every graded activity
+   of the day's Practice Lab has its first check, so nobody skips the practice to go straight to the graded check. Until
+   then the check shows "Finish Day N's Practice Lab first": each activity, ✓ with its score or ▶ Start, which opens
+   the lab on that activity.
 
-   Handed in is the rule this course already uses to open the next day (dayLabDone in index.html: the Skill Builder
-   graded at least once). Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken or
-   passed, a check already submitted on this page, a day with no Skill Builder. Nothing is saved or scored here.
-   Loaded after js/pd-practice.js; remove its <script> tag to go back.
+   Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken or passed, a check already
+   submitted on this page, a day with no lab. Nothing is saved or scored here. Loaded after js/pd-practice-lab.js;
+   remove its <script> tag to go back.
    ============================================================ */
 (function(){
 "use strict";
 if(typeof window === "undefined" || typeof renderQuiz !== "function" || typeof dayLabDone !== "function" || typeof relatedTools !== "function") return;
 const E = s => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]));
 
-function kcTaken(dayId){
-  const p = (state.progress || {})[dayId];
-  return !!(p && (p.done || typeof p.score === "number"));
-}
+// the rule and the activity list live with the Practice Lab (js/pd-practice-lab.js): every graded activity of the day's lab
+const PL = () => window.pdPracticeLab;
 function kcHeld(dayId){
+  if(PL()) return PL().kcHeld(dayId);
   if(state.isAdmin && !state.adminPreview) return false;
-  if(state.quizSubmitted || kcTaken(dayId)) return false;
-  if(!relatedTools(dayId).length) return false;
-  return !dayLabDone(dayId);
+  const p = (state.progress || {})[dayId];
+  if(state.quizSubmitted || (p && (p.done || typeof p.score === "number"))) return false;
+  return relatedTools(dayId).length > 0 && !dayLabDone(dayId);
 }
 function gateHtml(d){
-  const tools = relatedTools(d.id), pp = state.practiceProgress || {};
+  const L = PL() ? PL().labLeft(d.id) : {t: relatedTools(d.id)[0], all: [], left: []}, t = L.t, done = L.all.length - L.left.length;
   return `<div class="card pdr-gate" role="status">
     <div class="pdr-kick">🛠 Before the Knowledge Check</div>
-    <h3 class="pdr-h">Finish Day ${d.id}'s Skill Builder first</h3>
-    <p class="pdr-p">Each day runs lesson → practice → Knowledge Check. The Knowledge Check opens once today's Skill Builder is handed in (any score).</p>
-    <ol class="pdr-list">${tools.map(t => { const p = pp[t.id] || {}, checked = Object.keys(p.parts || {}).length, done = (p.runs || 0) >= 1;
-      return `<li class="${done ? "done" : ""}"><span class="pdr-n">${done ? "✓" : E(t.icon || "🧠")}</span><b>${E(t.title)}</b>
-        <em>${done ? `Handed in · best ${Math.round(p.bestScore || 0)}%` : checked ? `${checked} activit${checked === 1 ? "y" : "ies"} checked` : "Not started"}</em>
-        ${done ? "" : `<button type="button" class="btn btn-primary btn-sm" onclick="goto('tool','${E(t.id)}')">▶ Open Skill Builder</button>`}</li>`; }).join("")}</ol>
+    <h3 class="pdr-h">Finish Day ${d.id}'s Practice Lab first</h3>
+    <p class="pdr-p">Each day runs lessons → 🧪 Practice Lab → ✍️ Knowledge Check. The Knowledge Check opens once every activity of today's Practice Lab${t ? ` (${E(t.icon)} ${E(t.title)})` : ""} is checked. <b>${done} of ${L.all.length} done.</b></p>
+    <ol class="pdr-list">${L.all.map(x => `<li class="${x.done ? "done" : ""}"><span class="pdr-n">${x.done ? "✓" : x.i + 1}</span><b>${E(x.label)}</b>
+        <em>${x.done ? `${x.v}%` : "Not checked yet"}</em>
+        ${x.done ? "" : `<button type="button" class="btn btn-primary btn-sm" onclick="pdPracticeLab.open('${E(t.id)}',${x.i})">▶ Start</button>`}</li>`).join("")}</ol>
   </div>`;
 }
 const __quiz = renderQuiz;

@@ -180,9 +180,21 @@ Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecar
 
 Every tab keeps its own render function; remove the `<script>` tag to go back to one row of tabs.
 
-## 🧭 Standard routing: lesson → practice → Knowledge Check
+## 🧭 Standard routing: lessons → 🧪 Practice Lab → Knowledge Check
 
-A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧠 the day's Skill Builder → 🧑‍🏫 Trainer Checkpoint → ✍️ the Knowledge Check, last. The Knowledge Check waits for the day's Skill Builder (the EA/PA rule, "the Practice Lab comes before the Knowledge Check"): until it is handed in, the check shows **Finish Day N's Skill Builder first** with the Skill Builder, how many of its activities are checked and **▶ Open Skill Builder**. Handed in is the rule the course already uses to open the next day (`dayLabDone`: graded at least once). Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken, a check just submitted, a day with no Skill Builder. It's `js/pd-routing.js`; test: `.github/scripts/routing.cjs`.
+A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧪 the day's **Practice Lab** → ✍️ the Knowledge Check, last. The Practice Lab is its own step, set up the way the CM and EA/PA courses do it, not a slide on the deck: the deck's last page reads **Next: 🧪 Day N Practice Lab →** and opens the lab on its first unfinished activity, and the lab's last activity reads **Next: ✍️ Day N Knowledge Check →**. The Knowledge Check waits for every graded activity of the day's lab: until each has its first check, it shows **Finish Day N's Practice Lab first**, every activity with ✓ and its score or **▶ Start** (which opens the lab on that activity), and how many are done. Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken, a check just submitted, a day with no lab. It's `js/pd-practice-lab.js` and `js/pd-routing.js`; tests: `.github/scripts/practice-lab.cjs`, `.github/scripts/routing.cjs`.
+
+### 🧪 The Practice Lab page
+
+**Practice** in the top bar opens the 🧪 Practice Lab page, as CM's and EA/PA's do: a card per day with its activities (✓ and score, or ▶), a progress bar, **▶ Open lab / Continue / Review** (🔒 until the day opens) and the day's **🛠 Tools for this session**, listed once (the Call Sim, its 🔥 Live Roleplays, LSH CaseWorX, the Email Workspace). **Any day** reaches the claim documents, a quick roleplay call, CaseWorX and **☰ Every practice item, by type** (the old full list).
+
+### 🖥 The PD Specialist Workstation
+
+Every Practice Lab activity is worked the way the job is: on a workstation (`js/pd-workstation.js`). A strip names the trainee, the role, the claim file, what just came in and the in-story date (Day 1 is Mon 09/21/2026, the close-out is Tue 10/20). On the left is where the work came from: Rachel Owens's email, an adjuster's letter from Crestline, a client's call, the release from Riverbank Auto Finance, with its attachments (the claim documents). On the right is the app the work is done in: LSH CaseWorX, the coverage worksheet, the rental ledger, the valuation, Outlook with To / Cc / Subject filled in. The activity's questions, fields and grading are the same; only the frame is new.
+
+## 🖥 One screen, no scrolling
+
+Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080): the dashboard, the Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, and every Practice Lab activity with its activity bar. The window itself never scrolls (`js/lsh-one-screen.js`); `js/pd-fit.js` takes back the room where a page ran over (the back links share one row, the Knowledge Check and the checkpoint are tighter on a short screen). Inside the workstation a long email or worksheet scrolls in its own pane, as a real app's does. Test: `.github/scripts/fit.cjs` (556 steps).
 
 ## ✨ The elite look and 🔠 big and bold type
 
@@ -202,6 +214,8 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - server requests (`requests.cjs`): `get-many` gives a trainee only their own and public records and an Admin every one, reads under the `pd:` prefix, and refuses more than 100 keys. With the checks sped up, a trainee's page loads every day's content in one request, reads their record and the day's task about once per check, checks for a new version rarely, and asks nothing while the tab is in the background (catching up when it's back) or on a quick switch to another tab and back. A server that doesn't answer doesn't sign the trainee out; a revoke does. The Trainee Audit and Trainee Feedback read every record in two requests.
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
 - 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
+- 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
+- 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
 To run them locally:
@@ -216,6 +230,9 @@ node .github/scripts/requests.cjs http://localhost:8787/
 node .github/scripts/graded-calls.cjs http://localhost:8787/
 node .github/scripts/score-table.cjs http://localhost:8787/
 node .github/scripts/scorecard.cjs http://localhost:8787/
+node .github/scripts/routing.cjs http://localhost:8787/
+node .github/scripts/practice-lab.cjs http://localhost:8787/
+node .github/scripts/fit.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.
