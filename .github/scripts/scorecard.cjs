@@ -84,7 +84,7 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
         r.dayProgress = { 1: { score: 90, done: true, date: new Date().toISOString(), history: [{ score: 90, passed: true }] } }; await sharedSet(k, r); });
     await page.evaluate(() => { LSHScorecard.batch(''); return LSHScorecard.reload(); });
     const cell = await page.evaluate(() => { const sec = document.querySelector('#lsc-scores'); if (!sec) return null;
-        const hs = [...sec.querySelectorAll('thead th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 %');
+        const hs = [...sec.querySelectorAll('thead tr.lsc-head th')].map(t => t.textContent.trim()), i = hs.indexOf('Day 1 %');
         const tr = [...sec.querySelectorAll('tbody tr')].find(x => /Hal Late/.test(x.cells[0].textContent)); return tr && i >= 0 ? tr.cells[i].innerText.trim() : null; });
     if (cell == null) fail("Hal Late's row should be in 🏅 Scores once they registered");
     else if (cell !== '90%') fail(`Hal Late's passed Knowledge Check should reach their Day 1 cell without a refresh: "${cell}"`);
