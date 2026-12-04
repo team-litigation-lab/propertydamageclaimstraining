@@ -225,6 +225,8 @@ Every step ends inside the window on a laptop (1366 × 768) and a large screen (
 
 ## 🎨 LSH Nexus design standard
 
+**Lesson content font: League Spartan.** Every lesson page (a day's Objectives, the deck's HTML pages and Quick Checks, Meet the Claim, the Knowledge Check's questions and answers) reads in League Spartan. Buttons, fields and the Previous / Next bars stay in Plus Jakarta Sans, and the Knowledge Check header stays in Merriweather.
+
 `js/pd-nexus.js`, presentation only: Deep Midnight Navy `#1A2238` / `#1E2742` and Slate `#253052` / `#2B3654`, the LSH emblem burnt orange `#D97724`, the gold gradient `#E8B84B → #D49A2A` on the active tab and the CTAs, the canvas `#F4F6F9`, coaching callouts `#FFFBEB` / `#FDE68A` and reference banners `#EFF6FF` / `#BFDBFE`, status pills. Plus Jakarta Sans for every control and reading line (tabular numbers), Merriweather for the flagship headers only (the dashboard hero, ✍️ the Knowledge Check, the Case Profile, the Batch Sheet). Radii: 14px outer cards, 12px inner, 8px bars and text boxes, full pills for tags and nav. No route, link, key, handler or score is changed.
 
 ## 📂 The Case Profile

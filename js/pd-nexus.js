@@ -6,7 +6,8 @@
        solid gold #E8B84B for eyebrows, underlines and active borders;
      · callouts: coaching / grading #FFFBEB on #FDE68A, system reference #EFF6FF on #BFDBFE; status pills
        (available #DCFCE7 / #15803D, coming soon #F1F5F9 / #64748B, free upskill #FEF3C7 / #B45309);
-     · type: Plus Jakarta Sans for every control, title and reading line (tabular numbers everywhere); Merriweather
+     · type: League Spartan for the lesson content (Objectives, deck pages, Quick Checks, the Knowledge Check);
+       Plus Jakarta Sans for every control, title and reading line elsewhere (tabular numbers everywhere); Merriweather
        only for the flagship headers (the dashboard hero, ✍️ the Knowledge Check, the Claim File / Case Profile hero
        and section heading, the Batch Sheet); eyebrows 11–12px, 700, UPPERCASE, .08em, gold;
      · the shell: a #1A2238 top bar with the track name in gold, a translucent pill dock, the active tab in gold;
@@ -18,10 +19,11 @@
 if(typeof document === "undefined") return;
 if(!document.querySelector('link[data-nexus-fonts]')){
   const l = document.createElement("link"); l.rel = "stylesheet"; l.setAttribute("data-nexus-fonts", "");
-  l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Merriweather:wght@700;900&display=swap";
+  l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=League+Spartan:wght@400;500;600;700;800&family=Merriweather:wght@700;900&display=swap";
   document.head.appendChild(l);
 }
 const UI = `'Plus Jakarta Sans','Inter',system-ui,-apple-system,'Segoe UI',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'`;
+const LESSON = `'League Spartan','Plus Jakarta Sans','Inter',system-ui,sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'`;
 const SERIF = `'Merriweather',Georgia,'Times New Roman',serif`;
 const st = document.createElement("style"); st.id = "pd-nexus"; st.textContent = `
 :root{
@@ -39,6 +41,13 @@ body{font-family:${UI};font-variant-numeric:tabular-nums;}
 body :not(code):not(pre):not(kbd):not(samp){font-family:${UI} !important;}
 body #app :is(h1,h2,h3,h4,h5,.display){font-family:${UI} !important;}   /* (over the older serif headings, #toolBody h3 included) */
 body .tabular, body .tag, body [class*="pct"], body [class*="score"]{font-variant-numeric:tabular-nums;}
+
+/* lesson content: League Spartan (a day's Objectives, every deck page and Quick Check, Meet the Claim, the Knowledge
+   Check's questions and answers, the day's headings); buttons, fields and the Previous / Next bars stay in the UI font */
+body.nx-lesson #app > main :not(code):not(pre):not(kbd):not(samp):not(button):not(.btn):not(select):not(option):not(input):not(textarea){font-family:${LESSON} !important;}
+body.nx-lesson #app > main :is(.day-head-compact,.slide-nav,.quiz-nav,.back-link,.nav-back-row) *,
+body.nx-lesson #app > main :is(.day-head-compact,.slide-nav,.quiz-nav,.back-link,.nav-back-row){font-family:${UI} !important;}
+body.nx-lesson #app > main :is(h1,h2,h3,h4){letter-spacing:-.005em;}
 
 /* flagship headers: Merriweather */
 body #app .dash-hero h1, body #app #knowledgeCheckAnchor, body #app .client-header-text h2,
@@ -89,5 +98,11 @@ textarea, .pd-ta, input[type=text], input[type=number], select{border-radius:8px
 .nx-pill.available{background:#DCFCE7;color:#15803D;} .nx-pill.soon{background:#F1F5F9;color:#64748B;} .nx-pill.free{background:#FEF3C7;color:#B45309;}
 `;
 const put = () => document.head.appendChild(st);
+// a lesson page (the day view: Objectives, the deck, the Knowledge Check) gets body.nx-lesson
+const mark = () => { try{ document.body.classList.toggle("nx-lesson", typeof state !== "undefined" && state.view === "day"); }catch(e){} };
+if(typeof window.afterRender === "function"){
+  const __after = window.afterRender;
+  window.afterRender = afterRender = function(){ mark(); const v = __after.apply(this, arguments); mark(); return v; };
+}
 put(); if(document.readyState !== "complete") window.addEventListener("load", put, {once: true});
 })();
