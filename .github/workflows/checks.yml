@@ -97,6 +97,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/fit.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🖥 Hands-on simulators (Document Viewer, LSH CaseWorX side by side)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/simulators.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Graded calls from the CMS Call Simulator (read only by the trainee; the dashboard's Graded calls card)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

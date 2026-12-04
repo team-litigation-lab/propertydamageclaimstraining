@@ -207,6 +207,13 @@ The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`):
 - **Saved** in the trainee's own record (`pd-ai-grades`), so a reload or another device picks up where it left off.
 - **Already automatic:** the Quick Checks, the Knowledge Check and every keyed Practice Lab part are scored the moment they're checked. The 🏅 Scorecard re-reads the records by itself while it's open.
 
+### 🖥 Hands-on simulators
+
+The Practice Lab is worked in the apps (`js/pd-simulators.js`, presentation only; checked by `.github/scripts/simulators.cjs`):
+
+- **📄 Document Viewer:** a claim document's **Open** (the activity packets, the deck's Meet the Claim packet, 📁 Documents, the Case Profile) opens in a Document Viewer window beside the work. The file and URL are the same; **↗ New tab**, Ctrl/⌘-click and middle-click still open a tab, and Esc closes it.
+- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Key this case into LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy. **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
+
 ## 🖥 One screen, no scrolling
 
 Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080). The window itself never scrolls (`js/lsh-one-screen.js`).
