@@ -42,6 +42,9 @@ const failures = []; const fail = (m) => failures.push(m);
             };
             goto('dashboard'); await sleep(150); await check('dashboard');
             goto('practice'); await sleep(150); await check('🧪 Practice Lab page');
+            goto('clientprofile'); await sleep(100);
+            for (const [id, , label] of pdCaseProfile.TABS) { pdCaseProfile.tab(id); await sleep(320); await check(`📂 Case Profile · ${label}`);
+                const b = document.querySelector('.cfp-body'); if (b && b.scrollHeight - b.clientHeight > 2) out.push(`📂 Case Profile · ${label}: its card runs ${b.scrollHeight - b.clientHeight}px past the screen`); }
             for (const d of DAYS) {
                 goto('day', d.id); state.dayViewMode = 'objectives'; render(); await sleep(60); await check(`Day ${d.id} Objectives`);
                 state.dayViewMode = 'slides'; const sl = buildDaySlides(d);
@@ -61,5 +64,5 @@ const failures = []; const fail = (m) => failures.push(m);
     }
     await browser.close();
     if (failures.length) { console.error('One-screen check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity), nothing scrolls the window.`);
+    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity), nothing scrolls the window.`);
 })().catch(e => { console.error(e); process.exit(1); });
