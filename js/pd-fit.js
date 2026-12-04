@@ -22,13 +22,16 @@ const st = document.createElement("style"); st.id = "pd-fit"; st.textContent = `
 .lesson-stage #lessonSlideWrap.pg-anim > *{animation:none !important;}
 
 /* the course name in the top bar is never cut off ("PROPERTY DAMAGE CLAIMS T…"): it wraps to two lines when the bar is tight */
-.topbar .brand{flex:0 1 auto;min-width:150px;}   /* (js/pd-skillbuilders.js gives it container-type: inline-size, so its width is set here, not by the name) */
+@media(min-width:761px){ .topbar .brand{flex:0 1 330px;min-width:250px;} }   /* (js/pd-skillbuilders.js gives it container-type: inline-size, so its width is set here, not by the name) */
+@media(min-width:761px){
 .topbar .brand-text{overflow:visible !important;}
 .topbar .brand-text b{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;display:-webkit-box !important;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:260px;font-size:13px !important;line-height:1.2 !important;letter-spacing:.08em !important;}
-@media(min-width:1181px){ .topbar .brand-text{display:flex !important;} }
-@media(min-width:1181px) and (max-width:1500px){ .topbar .brand-text b{max-width:150px;font-size:12px !important;letter-spacing:.06em !important;} }
-@media(min-width:1501px){ .topbar .brand-text, .topbar .brand-text b{max-width:none !important;width:auto !important;} .topbar .brand-text b{display:block !important;white-space:nowrap !important;font-size:13.5px !important;} .topbar .brand{flex:0 0 330px !important;} .topbar .topbar-right{flex:1 1 auto;min-width:0;justify-content:flex-end;} }
+}
+@media(min-width:1301px){ .topbar .brand-text{display:flex !important;} }
+@media(min-width:761px) and (max-width:1300px){ .topbar .brand{flex:0 0 auto;min-width:0;} }
+@media(min-width:1301px) and (max-width:1500px){ .topbar .brand-text b{max-width:170px;font-size:12px !important;letter-spacing:.06em !important;} }
+@media(min-width:1501px){ .topbar .brand-text, .topbar .brand-text b{max-width:none !important;width:auto !important;} .topbar .brand-text b{display:block !important;white-space:nowrap !important;font-size:13.5px !important;} .topbar .brand{flex:0 0 400px !important;} .topbar .topbar-right{flex:1 1 auto;min-width:0;justify-content:flex-end;} }
 
 /* ✍️ the Knowledge Check reads solid, not washed out: a white card, and Back / Next look like buttons until pressed */
 #quizWrap .quiz-card{background:#FFFFFF !important;backdrop-filter:none !important;opacity:1 !important;border:1px solid #E2E8F0;border-top:3px solid #E8B84B;border-radius:14px;box-shadow:0 4px 20px rgba(26,34,56,.08);}
