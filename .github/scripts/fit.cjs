@@ -45,6 +45,14 @@ const failures = []; const fail = (m) => failures.push(m);
             goto('clientprofile'); await sleep(100);
             for (const [id, , label] of pdCaseProfile.TABS) { pdCaseProfile.tab(id); await sleep(320); await check(`📂 Case Profile · ${label}`);
                 const b = document.querySelector('.cfp-body'); if (b && b.scrollHeight - b.clientHeight > 2) out.push(`📂 Case Profile · ${label}: its card runs ${b.scrollHeight - b.clientHeight}px past the screen`); }
+            // the long pages: they fit, or they turn page by page (js/pd-pager.js) with the bar inside the window
+            const paged = async (name) => { n++; await sleep(450); const m = document.querySelector('#app > main'), P = pdPager.state, bar = document.querySelector('.pg-bar');
+                if (document.scrollingElement.scrollHeight - innerHeight > 2) out.push(`${name}: the window scrolls`);
+                if (m.scrollHeight - m.clientHeight > 2 && !P.on) out.push(`${name}: ${m.scrollHeight - m.clientHeight}px below the fold and not paged`);
+                if (P.on) { if (!bar || bar.hidden || bar.getBoundingClientRect().bottom > innerHeight) out.push(`${name}: its page bar is off screen`);
+                    for (let k = 0; k < P.starts.length; k++) if (P.ends[k] - P.starts[k] > m.clientHeight) out.push(`${name}: page ${k + 1} is taller than the screen`); } };
+            for (const v of ['casedocs', 'tools', 'handouts', 'facilitatorguide', 'calls', 'notes', 'orientation', 'tasks', 'activities']) { try { goto(v); } catch (e) { continue; } await paged(`📄 ${v}`); }
+            for (const t of ['audit', 'scorecard', 'sop', 'cues', 'studio', 'fbstyle']) { try { goto('admin'); setAdminTab(t); render(); } catch (e) { continue; } await sleep(300); await paged(`📄 admin · ${t}`); }
             for (const d of DAYS) {
                 goto('day', d.id); state.dayViewMode = 'objectives'; render(); await sleep(60); await check(`Day ${d.id} Objectives`);
                 state.dayViewMode = 'slides'; const sl = buildDaySlides(d);
@@ -64,5 +72,5 @@ const failures = []; const fail = (m) => failures.push(m);
     }
     await browser.close();
     if (failures.length) { console.error('One-screen check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity), nothing scrolls the window.`);
+    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity), nothing scrolls the window.`);
 })().catch(e => { console.error(e); process.exit(1); });

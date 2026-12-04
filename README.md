@@ -209,7 +209,20 @@ The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`):
 
 ## 🖥 One screen, no scrolling
 
-Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080): the dashboard, the Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, and every Practice Lab activity with its activity bar. The window itself never scrolls (`js/lsh-one-screen.js`); `js/pd-fit.js` takes back the room where a page ran over (the back links share one row, the Knowledge Check and the checkpoint are tighter on a short screen). Inside the workstation a long email or worksheet scrolls in its own pane, as a real app's does. Test: `.github/scripts/fit.cjs` (556 steps).
+Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080). The window itself never scrolls (`js/lsh-one-screen.js`).
+
+- **Built to fit:** the dashboard, the 🧪 Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, every Practice Lab activity (inside the 🖥 workstation a long email or worksheet scrolls in its own pane, as a real app's does), and the 📂 Case Profile's twelve tabs (a long tab sets its type a little smaller, never under 11px). `js/pd-fit.js` takes back the room where a page ran over.
+- **Long pages turn, they don't scroll** (`js/pd-pager.js`, the Nexus "PAGE X OF Y"): 📁 Documents, 🧰 Tools, Handouts, the Facilitator Guide, Activities, Notes, 🎲 Tasks, Orientation and the Admin tabs show one screen at a time with **‹ Previous · PAGE 2 OF 5 · Next ›**. A page is cut between cards, rows and paragraphs, never through one. The wheel, Page Up / Page Down and tabbing to a field turn the page. The elements, links, fields and buttons stay where they were: only the part on screen shows. A phone scrolls as before.
+- **No flicker:** a redraw (Next, Previous, an answer) shows the new page without the old fade from transparent.
+- Test: `.github/scripts/fit.cjs` (610 steps).
+
+## 🎨 LSH Nexus design standard
+
+`js/pd-nexus.js`, presentation only: Deep Midnight Navy `#1A2238` / `#1E2742` and Slate `#253052` / `#2B3654`, the LSH emblem burnt orange `#D97724`, the gold gradient `#E8B84B → #D49A2A` on the active tab and the CTAs, the canvas `#F4F6F9`, coaching callouts `#FFFBEB` / `#FDE68A` and reference banners `#EFF6FF` / `#BFDBFE`, status pills. Plus Jakarta Sans for every control and reading line (tabular numbers), Merriweather for the flagship headers only (the dashboard hero, ✍️ the Knowledge Check, the Case Profile, the Batch Sheet). Radii: 14px outer cards, 12px inner, 8px bars and text boxes, full pills for tags and nav. No route, link, key, handler or score is changed.
+
+## 📂 The Case Profile
+
+The Claim File (`js/pd-case-profile.js`, the same route and Claim File | Documents tabs) is the LSH Nexus dossier: a navy hero (the claim's emblem in a gold frame, the caption in Merriweather, the claim numbers, the posture in gold italics) and twelve tabs in two rows: 📌 Read This First · Case & Vehicle Snapshot · Non-Negotiables & Deadlines · Why This Claim Is Complex · Parties & Contacts · Standing Claim Instructions · Liability & Facts · Claim Timeline · Insurance & Coverage Limits · Damages, Rental & Payoff · Key Documents & Evidence · Quick Reference: Do's and Don'ts. Each opens one white card, with amounts, dates and claim numbers in bold amber. Every fact is `CLIENT_PROFILE_DOC`'s (the single source the graders read) or a document's.
 
 ## ✨ The elite look and 🔠 big and bold type
 
