@@ -128,6 +128,11 @@ function fit(){
   while(b.scrollHeight > b.clientHeight + 1 && fs > 12){ fs -= 0.5; b.style.fontSize = fs + "px"; }
   if(b.scrollHeight > b.clientHeight + 1) b.style.lineHeight = "1.38";   // then the lines a little closer
   while(b.scrollHeight > b.clientHeight + 1 && fs > 11){ fs -= 0.5; b.style.fontSize = fs + "px"; }
+  // still long (a screen with other fonts): a slimmer hero and closer rows give the card more room
+  const c = b.closest(".cfp"); if(!c) return;
+  c.classList.remove("cfp-tight");
+  if(b.scrollHeight > b.clientHeight + 1){ c.classList.add("cfp-tight"); b.style.lineHeight = "1.3"; }
+  while(b.scrollHeight > b.clientHeight + 1 && fs > 10){ fs -= 0.5; b.style.fontSize = fs + "px"; }
 }
 if(typeof window.afterRender === "function"){
   const __after = window.afterRender;
@@ -138,6 +143,11 @@ window.pdCaseProfile = {TABS, fit, tab(id){ state.cfTab = id; if(typeof render =
 
 const st = document.createElement("style"); st.id = "pd-case-profile"; st.textContent = `
 .cfp{display:flex;flex-direction:column;gap:12px;}
+.cfp.cfp-tight{gap:8px;}
+.cfp.cfp-tight .cfp-hero{padding:10px 18px;gap:14px;}
+.cfp.cfp-tight .cfp-emblem{width:52px;height:52px;font-size:28px;}
+.cfp.cfp-tight .cfp-body li{margin-top:1px !important;margin-bottom:1px !important;}
+.cfp.cfp-tight .cfp-body :is(ul,p){margin-top:2px !important;margin-bottom:4px !important;}
 body.one-screen #app > main:has(> .cfp), body.one-screen #app > main:has(.cfp){display:flex;flex-direction:column;}
 body.one-screen #app > main .cfp{flex:1 1 auto;min-height:0;}
 body.one-screen #app > main:has(.cfp) > :not(.cfp){flex:0 0 auto;}
