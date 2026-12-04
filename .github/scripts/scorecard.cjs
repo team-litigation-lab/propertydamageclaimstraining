@@ -52,8 +52,9 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
     // 1–2. the first read, as a trainer opens the page from the top bar
     await page.evaluate(() => { state.isAdmin = true; state.adminData = null; state.view = 'dashboard'; LSHScorecard.refresh(); render(); });
     if (!(await page.$('.topbar .nav-scorecard'))) fail('an admin should have 🏅 Scorecards in the top bar'); else await page.click('.topbar .nav-scorecard');
-    if (!(await page.evaluate(() => state.view === 'admin' && state.adminTab === 'scorecards'))) fail('🏅 Scorecards in the top bar should open Admin → 🏅 Scorecards');
-    if (!(await page.$('.admin-tab-btn.active'))) fail('Admin → 🏅 Scorecards should be an Admin tab, shown as the one open');
+    // (Admin in the EA/PA layout, js/pd-admin-shell.js: the 🏅 Scorecard section, on its 🏅 Scorecards sub-tab)
+    if (!(await page.evaluate(() => state.view === 'admin' && state.adminTab === 'scorecard' && state.scSub === 'cards'))) fail('🏅 Scorecards in the top bar should open Admin → 🏅 Scorecard → 🏅 Scorecards');
+    if (!(await page.$('.eash-pill.on')) || !(await page.$('.eash-sub-b.on'))) fail('Admin → 🏅 Scorecard → 🏅 Scorecards should be shown as the section and sub-tab open');
     await page.waitForFunction(() => LSHScorecard.rows().some(r => r.name === 'Dia New'), null, { timeout: 30000 }).catch(() => fail('🏅 Scorecards never listed the trainees'));
     let s = await shown();
     want(s, 'Ana Old', OLD, 'first read'); want(s, 'Bo Old', OLD, 'first read'); want(s, 'Cal New', SHOW, 'first read'); want(s, 'Dia New', SHOW, 'first read');

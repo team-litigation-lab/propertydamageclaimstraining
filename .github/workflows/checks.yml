@@ -81,6 +81,26 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/scorecard.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🧭 Standard routing (lessons → 🧪 Practice Lab → Knowledge Check; the check waits for every activity of the day's lab)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/routing.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🧪 The Practice Lab is its own step, the CM / EA-PA way (not a deck slide; deck → lab → Knowledge Check; a card per day on the Practice page)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/practice-lab.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⚡ Auto-grade (work the grader didn't answer is kept as handed in, no attempt used, and graded by itself with backoff; Random Tasks handed in on time are never marked Missed)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/auto-grade.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/fit.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🖥 Hands-on simulators (Document Viewer, LSH CaseWorX side by side)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/simulators.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Graded calls from the CMS Call Simulator (read only by the trainee; the dashboard's Graded calls card)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

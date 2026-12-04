@@ -133,6 +133,7 @@ function itemView(it){
   return null;
 }
 window.__pdPracticeItem = itemView;   // (read-only hook for the browser checks: a Practice card's state)
+window.pdPracticePlan = PLAN; window.pdPracticeCats = CATS;   // (read by js/pd-practice-lab.js: each day's tools, once)
 window.pxRoleplay = function(categoryId, topicId){
   state.rpHub = {step:"mode", categoryId, topicId};
   goto("crisisroleplay");

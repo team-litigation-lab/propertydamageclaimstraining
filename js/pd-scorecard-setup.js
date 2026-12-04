@@ -126,7 +126,7 @@ window.renderTopbar = function(){
   const html = __renderTopbar.apply(this, arguments);
   const mine = state.traineeId && !state.isAdmin && !state.adminPreview;
   if(!state.isAdmin && !mine) return html;
-  const active = (state.isAdmin ? state.view === "admin" && state.adminTab === "scorecards" : state.view === "scorecard") ? "active" : "";
+  const active = (state.isAdmin ? state.view === "admin" && (state.adminTab === "scorecards" || state.adminTab === "scorecard") : state.view === "scorecard") ? "active" : "";
   const btn = `<button type="button" class="nav-scorecard ${active}" onclick="openScorecards()" title="${state.isAdmin ? "Every trainee's scores, by batch" : "Your scores, day by day"}">🏅 ${state.isAdmin ? "Scorecards" : "My Scorecard"}</button>`;
   return html.replace(/(<div class="nav">[\s\S]*?)(\s*<\/div>\s*<\/div>\s*<\/div>\s*<\/div>\s*$)/, `$1${btn}$2`);
 };

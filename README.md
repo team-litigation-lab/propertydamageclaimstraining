@@ -169,6 +169,77 @@ The document-heavy folders (`slides/`, `documents/`) are kept in **Cloudflare R2
 
 Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecards** on an admin's top bar) by themselves, with their scores: a new trainee, a new batch and a new score show with nothing done by hand (the page reads every `trainee:<id>` again once a minute while it's open; ↻ Refresh reads at once). A trainee sees their own on **🏅 My Scorecard** in the top bar (`#/scorecard`). It's the standard LSH Scorecard, `js/lsh-scorecard.js`, the same file in every linear LSH course: never edit it here, change it in all of them. What this course grades is `js/pd-scorecard-setup.js`: each day's graded pieces are the rows of Day-by-Day Feedback's *Their work this day* (`dayEvidence`), from the trainee's record and `progress:<id>` plus the Training Portal's grades the course already shows: Day 4's Email Workspace (`simresults:<id>`) and a graded call on the day's PD Call Sim line (`callsim:<id>`, lines from `js/pd-practice.js`). A day's score is the average of its scored pieces; a day is Passed at 70% (the Knowledge Check's pass mark) once every piece is scored, Needs work below it, In progress while one is still to do. The Overall is the average of the days with a score. Test: `.github/scripts/scorecard.cjs`.
 
+**The EA/PA standard (2026-12-03).** `js/lsh-scorecard.js` is EA-PA-TRAINING's current copy: 🏅 Scores as a spreadsheet (lettered columns, each score's cell toned, a key under the table) and the trainee card in the standard format (the name and pills in a navy band, 📅 Day scores as a label · score · how table, each day's results in a band of its own — *Day N: what makes up this score*, blue while open — with 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better side by side, and the trainer's 💬 feedback under each piece; 📐 the rubric profile in the same table).
+
+## 🛡 Admin in the EA/PA layout
+
+`js/pd-admin-shell.js` (EA-PA-TRAINING's `js/eapa-admin-shell.js`, adapted) puts the Admin screen in two sections, as EA/PA, Case Management and Foundational Training have it:
+
+- **🏅 Scorecard** (where Admin opens, and where 🏅 Scorecards on the top bar goes): sub-tabs **🏅 Scorecards** (the standard Scorecard above), **🏆 Rankings**, **👥 Trainees & Actions** (a navy batch banner with every batch button — the batch, Include archived, 🔄 Refresh, ⬇ Cohort Report, 📦 Archive / ↩ Restore, 🙋 who asked for more attempts — then the trainees, every row's buttons in view, and 📈 Activities) and **💬 Trainee Feedback**. The old Rankings, Trainee Feedback and 🏅 Scorecards tabs open this page.
+- **🛡 Admin Master Control**: ⚙ Trainee Audit & Settings, 📁 Batch Folders, 📋 SOP Reference, 🧑‍🏫 Trainer Cues, ✏️ Content Studio, 📋 Activities, 🗣 Feedback Style (and any tab another script adds), each with its heading as the same navy banner and its content on one solid white panel.
+
+Every tab keeps its own render function; remove the `<script>` tag to go back to one row of tabs.
+
+## 🧭 Standard routing: lessons → 🧪 Practice Lab → Knowledge Check
+
+A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧪 the day's **Practice Lab** → ✍️ the Knowledge Check, last. The Practice Lab is its own step, set up the way the CM and EA/PA courses do it, not a slide on the deck: the deck's last page reads **Next: 🧪 Day N Practice Lab →** and opens the lab on its first unfinished activity, and the lab's last activity reads **Next: ✍️ Day N Knowledge Check →**. The Knowledge Check waits for every graded activity of the day's lab: until each has its first check, it shows **Finish Day N's Practice Lab first**, every activity with ✓ and its score or **▶ Start** (which opens the lab on that activity), and how many are done. Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken, a check just submitted, a day with no lab. It's `js/pd-practice-lab.js` and `js/pd-routing.js`; tests: `.github/scripts/practice-lab.cjs`, `.github/scripts/routing.cjs`.
+
+### 🧪 The Practice Lab page
+
+**Practice** in the top bar opens the 🧪 Practice Lab page, as CM's and EA/PA's do: a card per day with its activities (✓ and score, or ▶), a progress bar, **▶ Open lab / Continue / Review** (🔒 until the day opens) and the day's **🛠 Tools for this session**, listed once (the Call Sim, its 🔥 Live Roleplays, LSH CaseWorX, the Email Workspace). **Any day** reaches the claim documents, a quick roleplay call, CaseWorX and **☰ Every practice item, by type** (the old full list).
+
+### 🖥 The PD Specialist Workstation
+
+Every Practice Lab activity is worked the way the job is: on a workstation (`js/pd-workstation.js`). A strip names the trainee, the role, the claim file, what just came in and the in-story date (Day 1 is Mon 09/21/2026, the close-out is Tue 10/20). On the left is where the work came from: Rachel Owens's email, an adjuster's letter from Crestline, a client's call, the release from Riverbank Auto Finance, with its attachments (the claim documents). On the right is the app the work is done in: LSH CaseWorX, the coverage worksheet, the rental ledger, the valuation, Outlook with To / Cc / Subject filled in. The activity's questions, fields and grading are the same; only the frame is new.
+
+## ⚡ Auto-grade: every score fills in by itself
+
+The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`): nothing waits on a second press. It's `js/pd-auto-grade.js`; test: `.github/scripts/auto-grade.cjs`.
+
+- **Practice Lab writing** (the Claim Setup Note, the Coverage Memo, the email to the adjuster, the counter letter, the Closing Note): **Get AI review** hands the work in. If the AI doesn't answer (busy, the shared AI budget, no connection), the trainee reads **⏳ Handed in — it will be graded automatically**. No attempt is used: a first hand-in stays free and a repeat is given back. The part counts toward the day's Practice Lab, so a grader that is down never holds the Knowledge Check.
+- **🎲 Random Tasks** handed in inside their window whose grade didn't come back show **⏳ Handed in · grading** and are never marked Missed while they wait.
+- **Sent again by itself** on the trainee's own page:
+  - a while after the course loads, on coming back to the tab, and every minute while it is open;
+  - backing off 1 minute, 10 minutes, 1 hour, then every 6 hours;
+  - at most 6 failed tries and 40 calls a day, one tab at a time;
+  - work handed in while the page closed before the AI answered is sent at once.
+- **The grade that comes back is the hand-in's:** its score, the work log the trainer's Day-by-Day and 🏅 Scorecard read, and the review under the part, marked 🤖 Autograded. Never run for a trainer or 👁 Trainee view, while typing, or in a hidden tab.
+- **Saved** in the trainee's own record (`pd-ai-grades`), so a reload or another device picks up where it left off.
+- **Already automatic:** the Quick Checks, the Knowledge Check and every keyed Practice Lab part are scored the moment they're checked. The 🏅 Scorecard re-reads the records by itself while it's open.
+
+### 🖥 Hands-on simulators
+
+The Practice Lab is worked in the apps (`js/pd-simulators.js`, presentation only; checked by `.github/scripts/simulators.cjs`):
+
+- **📄 Document Viewer:** a claim document's **Open** (the activity packets, the deck's Meet the Claim packet, 📁 Documents, the Case Profile) opens in a Document Viewer window beside the work. The file and URL are the same; **↗ New tab**, Ctrl/⌘-click and middle-click still open a tab, and Esc closes it.
+- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Key this case into LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy. **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
+
+## 🖥 One screen, no scrolling
+
+Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080). The window itself never scrolls (`js/lsh-one-screen.js`).
+
+- **Built to fit:** the dashboard, the 🧪 Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, every Practice Lab activity (inside the 🖥 workstation a long email or worksheet scrolls in its own pane, as a real app's does), and the 📂 Case Profile's twelve tabs (a long tab sets its type a little smaller, never under 11px). `js/pd-fit.js` takes back the room where a page ran over.
+- **Long pages turn, they don't scroll** (`js/pd-pager.js`, the Nexus "PAGE X OF Y"): 📁 Documents, 🧰 Tools, Handouts, the Facilitator Guide, Activities, Notes, 🎲 Tasks, Orientation and the Admin tabs show one screen at a time with **‹ Previous · PAGE 2 OF 5 · Next ›**. A page is cut between cards, rows and paragraphs, never through one. The wheel, Page Up / Page Down and tabbing to a field turn the page. The elements, links, fields and buttons stay where they were: only the part on screen shows. A phone scrolls as before.
+- **No flicker:** a redraw (Next, Previous, an answer) shows the new page without the old fade from transparent.
+- Test: `.github/scripts/fit.cjs` (610 steps).
+
+## 🎨 LSH Nexus design standard
+
+**Lesson content font: League Spartan.** Every lesson page (a day's Objectives, the deck's HTML pages and Quick Checks, Meet the Claim, the Knowledge Check's questions and answers) reads in League Spartan. Buttons, fields and the Previous / Next bars stay in Plus Jakarta Sans, and the Knowledge Check header stays in Merriweather.
+
+`js/pd-nexus.js`, presentation only: Deep Midnight Navy `#1A2238` / `#1E2742` and Slate `#253052` / `#2B3654`, the LSH emblem burnt orange `#D97724`, the gold gradient `#E8B84B → #D49A2A` on the active tab and the CTAs, the canvas `#F4F6F9`, coaching callouts `#FFFBEB` / `#FDE68A` and reference banners `#EFF6FF` / `#BFDBFE`, status pills. Plus Jakarta Sans for every control and reading line (tabular numbers), Merriweather for the flagship headers only (the dashboard hero, ✍️ the Knowledge Check, the Case Profile, the Batch Sheet). Radii: 14px outer cards, 12px inner, 8px bars and text boxes, full pills for tags and nav. No route, link, key, handler or score is changed.
+
+## 📂 The Case Profile
+
+The Claim File (`js/pd-case-profile.js`, the same route and Claim File | Documents tabs) is the LSH Nexus dossier: a navy hero (the claim's emblem in a gold frame, the caption in Merriweather, the claim numbers, the posture in gold italics) and twelve tabs in two rows: 📌 Read This First · Case & Vehicle Snapshot · Non-Negotiables & Deadlines · Why This Claim Is Complex · Parties & Contacts · Standing Claim Instructions · Liability & Facts · Claim Timeline · Insurance & Coverage Limits · Damages, Rental & Payoff · Key Documents & Evidence · Quick Reference: Do's and Don'ts. Each opens one white card, with amounts, dates and claim numbers in bold amber. Every fact is `CLIENT_PROFILE_DOC`'s (the single source the graders read) or a document's.
+
+## ✨ The elite look and 🔠 big and bold type
+
+- **✨ Elite** (`js/pd-elite.js`, after `js/pd-deck-style.js`, which already dresses the slideshow): the standard LSH design on the rest of a day's work — the Knowledge Check, the Skill Builders, the Practice page and the Objectives on solid white panels with the blue-gold keel along the top (no frosted glass over the photo), the Knowledge Check's heading as a navy banner with the orange rule, the Skill Builder's step tabs as navy pills, its scenarios on warm cream with an orange edge, its tables with the navy header, and one primary button everywhere: dark navy with the gold keel. The Admin banners and the Scorecard keep their own buttons.
+- **🔠 Big and bold** (`js/pd-bold.js`, loaded last): the LSH type standard ("bigger, bolder, prominent fonts in every skill-building activity"), as EA/PA's Practice Lab and Knowledge Check. Every Skill Builder activity reads at 16–16.5px and bold (it was 13px): its title (23px), briefing, scenario, document rows, tables, labels, fields, buttons and step tabs. The Knowledge Check: the question at 21–26px, 800, the answers at 18px on large tiles, the chosen answer orange. Quick Checks at 19–21px, the Objectives page and the dashboard's Day cards heavier. The top bar keeps its sizes so the course name stays whole; phones keep a smaller step.
+
+Both are design only: no text, order, answer, score or saved place changes. Remove a `<script>` tag to go back.
+
 ## Checks
 
 `.github/workflows/checks.yml` runs on every pull request and every push to `main`:
@@ -180,6 +251,9 @@ Every approved trainee is on **Admin → 🏅 Scorecards** (also **🏅 Scorecar
 - server requests (`requests.cjs`): `get-many` gives a trainee only their own and public records and an Admin every one, reads under the `pd:` prefix, and refuses more than 100 keys. With the checks sped up, a trainee's page loads every day's content in one request, reads their record and the day's task about once per check, checks for a new version rarely, and asks nothing while the tab is in the background (catching up when it's back) or on a quick switch to another tab and back. A server that doesn't answer doesn't sign the trainee out; a revoke does. The Trainee Audit and Trainee Feedback read every record in two requests.
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
 - 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
+- 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
+- ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
+- 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
 To run them locally:
@@ -194,6 +268,10 @@ node .github/scripts/requests.cjs http://localhost:8787/
 node .github/scripts/graded-calls.cjs http://localhost:8787/
 node .github/scripts/score-table.cjs http://localhost:8787/
 node .github/scripts/scorecard.cjs http://localhost:8787/
+node .github/scripts/routing.cjs http://localhost:8787/
+node .github/scripts/practice-lab.cjs http://localhost:8787/
+node .github/scripts/auto-grade.cjs http://localhost:8787/
+node .github/scripts/fit.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.
