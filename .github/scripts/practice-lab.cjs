@@ -5,7 +5,11 @@
 //      the lab on its first activity;
 //   3. the lab's last activity's button reads "Next: ✍️ Day N Knowledge Check" and opens the Knowledge Check;
 //   4. the 🧪 Practice Lab page shows a card per day (5), each with ▶ Open lab and its 🛠 Tools for this session;
-//      "☰ Every practice item, by type" still reaches every practice item.
+//      "☰ Every practice item, by type" still reaches every practice item;
+//   5. nothing is mislinked: every button on the Practice Lab page and in each activity calls a function that exists,
+//      and every page it goes to draws something;
+//   6. on a laptop, each activity shows the breadcrumb row and DAY n'S ACTIVITIES (js/pd-lab-layout.js) in LABS order,
+//      and a click on an activity in the list opens it.
 // Usage: node .github/scripts/practice-lab.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -49,10 +53,38 @@ const failures = []; const fail = (m) => failures.push(m);
         pdPracticeLab.all(true); await sleep(150);
         if (document.querySelector('.pxl-grid')) f.push('4. "☰ Every practice item, by type" did not open the full list');
         pdPracticeLab.all(false);
+
+        // 5. nothing mislinked: every button on the Practice Lab page and in every lab activity calls a function that
+        //    exists, and every page it goes to is a real page (it draws something)
+        const calls = new Set(), grab = () => document.querySelectorAll('#app [onclick]').forEach(x => calls.add(x.getAttribute('onclick')));
+        goto('practice'); await sleep(120); grab();
+        for (const id of Object.keys(pdPracticeLab.LABS)) { goto('tool', id); await sleep(120); for (let i = 0; i < pdPracticeLab.LABS[id].length; i++) { wizardGoTo(i); await sleep(60); grab(); } }
+        const pages = new Set();
+        for (const c of calls) {
+            for (const m of c.matchAll(/(?<![\w.$])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g)) {
+                const fn = m[1]; if (/^(if|return|String|Number)$/.test(fn) || /^(event|this|Math|JSON|document|window)\./.test(fn)) continue;
+                if (typeof fn.split('.').reduce((o, k) => o == null ? undefined : o[k], window) !== 'function') f.push(`5. a button calls ${fn}(), which does not exist: ${c.slice(0, 80)}`);
+            }
+            for (const m of c.matchAll(/goto\(\s*'([\w-]+)'/g)) pages.add(m[1]);
+        }
+        for (const v of pages) { goto(v, v === 'day' ? 1 : undefined); await sleep(100); const txt = (document.querySelector('#app > main') || {innerText: ''}).innerText.trim();
+            if (state.view !== v || txt.length < 40) f.push(`5. a button goes to "${v}", which is not a page (${txt.length} characters drawn)`); }
+
+        // 6. on a laptop, the activity in the LSH Academy layout (js/pd-lab-layout.js): the breadcrumb row and DAY n'S
+        //    ACTIVITIES list the lab's activities in order, and a click on one opens it
+        if (innerWidth >= 1001) for (const id of Object.keys(pdPracticeLab.LABS)) {
+            goto('tool', id); await sleep(200); wizardGoTo(0); await sleep(150);
+            const items = [...document.querySelectorAll('.pdl-item b')].map(x => x.textContent.trim()), labels = pdPracticeLab.LABS[id].map(x => x[0]);
+            if (items.join('|') !== labels.join('|')) { f.push(`6. ${id}: the activity list reads ${items.join(' / ') || 'nothing'}`); continue; }
+            document.querySelectorAll('.pdl-item')[2].click(); await sleep(200);
+            const crumb = (document.querySelector('.pdl-crumb') || {textContent: ''}).textContent;
+            if (!/Activity 3 of 4/i.test(crumb) || !crumb.includes(labels[2])) f.push(`6. ${id}: a click on activity 3 shows "${crumb}"`);
+            if (!document.querySelector('.pdl-item.on') || !document.querySelector('.pdl-item.on').textContent.includes(labels[2])) f.push(`6. ${id}: activity 3 is not lit in the list`);
+        }
         return f;
     });
     out.forEach(fail);
     await browser.close();
     if (failures.length) { console.error('Practice Lab check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice Lab page has a card per day with its tools.');
+    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice Lab page has a card per day with its tools, no button is mislinked, and each activity shows the breadcrumb row and the day\'s activity list.');
 })().catch(e => { console.error(e); process.exit(1); });

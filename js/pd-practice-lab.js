@@ -171,7 +171,7 @@ const __hub = window.renderPracticeHub;
 window.renderPracticeHub = function(){
   const cards = (typeof DAYS !== "undefined" ? DAYS : []).map(card).join("");
   const any = `<div class="pxl-any"><b>Any day</b>
-    <button type="button" onclick="goto('documents')">📁 Claim Documents</button><button type="button" onclick="rpLaunchQuickPractice()">🎲 Quick roleplay call</button>
+    <button type="button" onclick="goto('casedocs')">📁 Claim Documents</button><button type="button" onclick="rpLaunchQuickPractice()">🎲 Quick roleplay call</button>
     <button type="button" onclick="openTool('cms')">🗂 LSH CaseWorX</button>${typeof __hub === "function" ? `<button type="button" onclick="pdPracticeLab.all()">☰ Every practice item, by type</button>` : ""}</div>`;
   if(state.pxAll && typeof __hub === "function") return `<div class="pxl-back"><button type="button" class="btn btn-ghost btn-sm" onclick="pdPracticeLab.all(false)">← 🧪 Practice Lab</button></div>` + __hub.apply(this, arguments);
   return `<section class="pxl-page"><div class="pxl-hero"><div><p class="pxl-k">Legal Support Help · Property Damage Claims Track</p><h1>🧪 Practice Lab</h1>
