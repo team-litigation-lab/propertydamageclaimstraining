@@ -4,7 +4,8 @@
      · a breadcrumb row: ← Back to the Practice Lab · PRACTICE LAB · DAY n · ACTIVITY i OF 4 · its name · Return to Day n;
      · DAY n'S ACTIVITIES on the left: the day's four activities, each with its status (✓ its score, ⏳ handed in,
        In progress, Not started, or "Logged in LSH CaseWorX" for one worked there), the open one lit, and 🧪 Every
-       activity (the Practice Lab page);
+       activity (the Practice Lab page), then 🗂 Today in CaseWorX: the day's update to the trainee's assigned
+       LSH CaseWorX case file (js/pd-caseworx-cases.js);
      · the activity on the right: the lab's title bar (with 💾 Save and Return to Progress), the 🖥 workstation and
        its activity bar, as before.
    The left list takes the place of the row of activity tabs; a click on it is the tab's own wizardGoTo(i). Phones and
@@ -46,7 +47,7 @@ function paint(){
     const side = `<h3>Day ${d}'s Activities</h3><ol class="pdl-list">${acts.map((x, j) => { const on = j === i, s = status(x, on);
         return `<li><button type="button" class="pdl-item${on ? " on" : ""}${s.c === "done" && !on ? " done" : ""}"${on ? ' aria-current="step"' : ` onclick="wizardGoTo(${j})"`}>
           <span class="pdl-n">${s.c === "done" && !on ? "✓" : j + 1}</span><span class="pdl-t"><b>${E(x.label)}</b><small class="pdl-s ${s.c}">${E(s.t)}</small></span></button></li>`; }).join("")}</ol>
-      <button type="button" class="pdl-all" onclick="goto('practice')">🧪 Every activity</button>`;
+      <button type="button" class="pdl-all" onclick="goto('practice')">🧪 Every activity</button>${window.pdCaseworx ? pdCaseworx.sideHtml(id) : ""}`;
     let t = m.querySelector(":scope > .pdl-top"); if(!t){ t = document.createElement("div"); t.className = "pdl-top"; m.prepend(t); }
     if(t.innerHTML !== top) t.innerHTML = top;
     // the day's list beside the activity: the page's own blocks (title bar, workstation) move, as they are, into the right column
