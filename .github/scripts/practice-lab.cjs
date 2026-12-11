@@ -5,7 +5,11 @@
 //      the lab on its first activity;
 //   3. the lab's last activity's button reads "Next: ✍️ Day N Knowledge Check" and opens the Knowledge Check;
 //   4. the 🧪 Practice Lab page shows a card per day (5), each with ▶ Open lab and its 🛠 Tools for this session;
-//      "☰ Every practice item, by type" still reaches every practice item.
+//      "☰ Every practice item, by type" still reaches every practice item;
+//   5. nothing is mislinked: every button on the Practice Lab page and in each activity calls a function that exists,
+//      and every page it goes to draws something;
+//   6. on a laptop, each activity shows the breadcrumb row and DAY n'S ACTIVITIES (js/pd-lab-layout.js) in LABS order,
+//      and a click on an activity in the list opens it.
 // Usage: node .github/scripts/practice-lab.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
