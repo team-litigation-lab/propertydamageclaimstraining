@@ -9,7 +9,10 @@
 //   5. nothing is mislinked: every button on the Practice Lab page and in each activity calls a function that exists,
 //      and every page it goes to draws something;
 //   6. on a laptop, each activity shows the breadcrumb row and DAY n'S ACTIVITIES (js/pd-lab-layout.js) in LABS order,
-//      and a click on an activity in the list opens it.
+//      and a click on an activity in the list opens it;
+//   7. the trainee's assigned LSH CaseWorX case (js/pd-caseworx-cases.js): the Practice Lab page names it (its case
+//      number, never the MC id), each day's activity shows 🗂 Today in CaseWorX for it, and Open my case opens LSH
+//      CaseWorX on that Training Library file (?mock=<MC id>&program=pd), with the file's facts and the day's steps above it.
 // Usage: node .github/scripts/practice-lab.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -81,10 +84,40 @@ const failures = []; const fail = (m) => failures.push(m);
             if (!/Activity 3 of 4/i.test(crumb) || !crumb.includes(labels[2])) f.push(`6. ${id}: a click on activity 3 shows "${crumb}"`);
             if (!document.querySelector('.pdl-item.on') || !document.querySelector('.pdl-item.on').textContent.includes(labels[2])) f.push(`6. ${id}: activity 3 is not lit in the list`);
         }
+
+        // 7. the assigned LSH CaseWorX case
+        const cw = window.pdCaseworx && pdCaseworx.assigned();
+        if (!cw) f.push('7. no assigned LSH CaseWorX case (window.pdCaseworx)');
+        else {
+            state.isAdmin = false; goto('practice'); await sleep(200);   // as the trainee sees it
+            const chip = (document.querySelector('.pxl-hero .cw-chip') || {textContent: ''}).textContent;
+            if (!chip.includes(cw.no)) f.push(`7. the Practice Lab page doesn't name the assigned case ${cw.no}: "${chip.trim().slice(0, 80)}"`);
+            if (/MC-\d/.test(chip)) f.push('7. a trainee sees the Training Library id on the Practice Lab page');
+            state.isAdmin = true;
+            if (innerWidth >= 1001) for (const id of Object.keys(pdPracticeLab.LABS)) {
+                goto('tool', id); await sleep(200);
+                const side = document.querySelector('.pdl-side .cw-side');
+                if (!side || !side.textContent.includes(cw.no) || !side.querySelector('.cw-open')) f.push(`7. ${id}: no 🗂 Today in CaseWorX for ${cw.no}`);
+            }
+            const was = window.openTool; let got = null;
+            window.openTool = function (id, mode, extra) { got = [id, mode, extra]; };
+            try { pdCaseworx.open(); } finally { window.openTool = was; }
+            if (!got || got[0] !== 'cms' || got[2] !== 'mock=' + cw.id) f.push(`7. Open my case calls openTool(${JSON.stringify(got)})`);
+            pdCaseworx.open(); await sleep(150);
+            const fr = [...document.querySelectorAll('#pd-toolframe iframe')].find(x => x.style.display !== 'none');
+            const src = fr ? fr.getAttribute('src') : '';
+            if (!/[?&]program=pd(&|$)/.test(src) || !src.includes('mock=' + cw.id)) f.push(`7. LSH CaseWorX doesn't open on the file: ${src || 'no frame'}`);
+            const strip = (document.querySelector('#pd-toolframe .sim-keywrap') || {textContent: ''}).textContent;
+            if (!strip.includes(cw.no)) f.push(`7. the strip above LSH CaseWorX doesn't show ${cw.no}`);
+            if (document.querySelectorAll('#pd-toolframe .sim-keywrap .cw-steps li').length < 2) f.push("7. the strip above LSH CaseWorX doesn't list the day's steps on the file");
+            openTool('cms'); await sleep(150);
+            if ((document.querySelector('#pd-toolframe .sim-keywrap') || {textContent: ''}).textContent.includes(cw.no)) f.push('7. a plain LSH CaseWorX opening still shows the assigned case strip');
+            closeToolFrame();
+        }
         return f;
     });
     out.forEach(fail);
     await browser.close();
     if (failures.length) { console.error('Practice Lab check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice Lab page has a card per day with its tools, no button is mislinked, and each activity shows the breadcrumb row and the day\'s activity list.');
+    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice Lab page has a card per day with its tools, no button is mislinked, each activity shows the breadcrumb row and the day\'s activity list, and the trainee\'s assigned LSH CaseWorX case is named and opens on its file.');
 })().catch(e => { console.error(e); process.exit(1); });

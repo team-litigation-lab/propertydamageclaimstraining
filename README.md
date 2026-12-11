@@ -216,6 +216,37 @@ On a laptop or larger, a day's Practice Lab reads the way the LSH Academy tracks
 
 The list takes the place of the row of activity tabs; a click on it calls the tab's own `wizardGoTo(i)`. Phones keep the tabs. `.github/scripts/practice-lab.cjs` checks the list and the breadcrumb, and that no Practice Lab button is mislinked.
 
+### 🗂 Your CaseWorX case (Training Library files)
+
+Each trainee is assigned one of the existing Property Damage files in the **LSH CaseWorX Training Library**. The Practice Lab works it every day (`js/pd-caseworx-cases.js`). The activities themselves are still built on Angela Carter's documents.
+
+The library files tagged for the PD program are:
+
+| Level | Files |
+|---|---|
+| Starter | MC-12 William Harris, MC-01 Maria Santos |
+| Intermediate | MC-04 Robert Chen, MC-08 Tomás Rivera |
+| Advanced | MC-25 Jose Hernandez, MC-53 John Doe, MC-56 Victor Salazar |
+
+The list in the script has to stay in step with CaseWorX's `mock-cases.js`.
+
+- **🧪 Practice page:** the header names the trainee's file by its case number and client, with **Open my case**. Trainees never see the MC id; only admins do, as CaseWorX does.
+- **Each day's lab:** under DAY n'S ACTIVITIES, **🗂 Today in CaseWorX** names the file and that day's update to it:
+  - Day 1: set up the PD file;
+  - Day 2: confirm the coverage;
+  - Day 3: rental, tow and shop;
+  - Day 4: the estimate or the total loss;
+  - Day 5: close out the PD.
+
+  **Open my case ◧** opens LSH CaseWorX beside the activity, already on that file. The link is `?mock=<MC id>&program=pd`.
+- **The strip above LSH CaseWorX:** while CaseWorX is open on the file, the strip shows the file's facts to copy and the day's steps (Property Damage tab, Tasks, Notes, then Save Case). A plain CaseWorX opening still shows Angela's facts. Save Case in CaseWorX keeps the trainee's work as their own case for that library file.
+- **Assignment:** an admin chooses the file per trainee in 🧰 Training Tools → **Admin: CaseWorX case assignments**. The choice is saved in the shared key `settings:cms` under `cwcases`, which trainees can read. A trainee left on **Automatic** gets a fixed pick from their ID, so their file never changes between visits.
+
+`.github/scripts/practice-lab.cjs` (check 7) checks three things:
+- the page names the case without its MC id;
+- every day's lab shows Today in CaseWorX;
+- Open my case opens LSH CaseWorX on the file with `program=pd`, and the strip shows the file and the day's steps.
+
 ### 🖥 Hands-on simulators
 
 The Practice Lab is worked in the apps (`js/pd-simulators.js`, presentation only; checked by `.github/scripts/simulators.cjs`):
