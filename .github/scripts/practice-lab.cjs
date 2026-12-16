@@ -110,6 +110,20 @@ const failures = []; const fail = (m) => failures.push(m);
             const strip = (document.querySelector('#pd-toolframe .sim-keywrap') || {textContent: ''}).textContent;
             if (!strip.includes(cw.no)) f.push(`7. the strip above LSH CaseWorX doesn't show ${cw.no}`);
             if (document.querySelectorAll('#pd-toolframe .sim-keywrap .cw-steps li').length < 2) f.push("7. the strip above LSH CaseWorX doesn't list the day's steps on the file");
+            // Day 1: the file is already on file, so CaseWorX opens on its search and the strip names the case to find
+            closeToolFrame(); goto('tool', 'pdSetup1'); await sleep(200);
+            const d1 = document.querySelector('.pdl-side .cw-open');
+            if (!d1 || !/Find my case/.test(d1.textContent)) f.push(`7. Day 1's button doesn't say Find my case: "${d1 ? d1.textContent : ''}"`);
+            got = null; window.openTool = function (id, mode, extra) { got = [id, mode, extra]; };
+            try { pdCaseworx.open(); } finally { window.openTool = was; }
+            if (!got || got[0] !== 'cms' || got[2]) f.push(`7. Day 1 doesn't open LSH CaseWorX on its search: openTool(${JSON.stringify(got)})`);
+            pdCaseworx.open(); await sleep(150);
+            const s1 = (document.querySelector('#pd-toolframe .sim-keywrap') || {textContent: ''}).textContent;
+            if (!/Find your case/.test(s1) || !s1.includes(cw.no) || !/Search LSH CaseWorX for/.test(s1)) f.push(`7. Day 1's strip doesn't say to search for ${cw.no}: "${s1.slice(0, 120)}"`);
+            if (/Create Angela|Start a New Case/.test(document.getElementById('app').textContent)) f.push('7. Day 1 still asks the trainee to create a case in LSH CaseWorX');
+            const step = [...document.querySelectorAll('#app .pd-cms')].map(x => x.textContent).join(' ');
+            if (step && !step.includes(cw.no)) f.push(`7. Day 1's LSH CaseWorX step doesn't name the trainee's case ${cw.no}`);
+            closeToolFrame();
             openTool('cms'); await sleep(150);
             if ((document.querySelector('#pd-toolframe .sim-keywrap') || {textContent: ''}).textContent.includes(cw.no)) f.push('7. a plain LSH CaseWorX opening still shows the assigned case strip');
             closeToolFrame();

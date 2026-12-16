@@ -60,7 +60,8 @@ const byId = id => CASES.find(c => c.id === id) || null;
 /* Each day's update to the assigned file, in the CaseWorX tabs a PD trainee can edit (Parties, Police, Insurance,
    Property Damage, Doc Hub, Notes, Tasks). */
 const DAY_WORK = {
-  pdSetup1: {t: "Set up the PD file", do: c => [
+  pdSetup1: {t: "Set up the PD file", search: true, do: c => [
+    `Search LSH CaseWorX for <b>${E(c.client)}</b> (case <b>${E(c.no)}</b>) and open the file. It is already on file: there is nothing to key in or upload.`,
     `On the <b>Property Damage</b> tab, check the client's vehicle (${E(c.vehicle)}: year, make, model, plate, owner, driver) and the other vehicle against the file. Fix or fill anything missing.`,
     `Check the PD claim line: carrier, claim number, adjuster and phone (${E(c.claim)}).`,
     "Add a <b>Task</b> for every follow-up still open and a <b>Note</b> with your claim setup summary. <b>Save Case</b>."]},
@@ -101,13 +102,17 @@ async function load(){
 }
 
 /* ---------- open the file in LSH CaseWorX ---------- */
-let current = null;
-function open(id, mode){
+let current = null, searching = false;
+// Day 1's lab (DAY_WORK .search): CaseWorX opens on its search, not on the file, so the trainee finds the case first
+const searchDay = () => { const w = S().view === "tool" && DAY_WORK[S().toolId]; return !!(w && w.search); };
+function open(id, mode, opts){
   const c = byId(id) || assigned();
   if(typeof window.openTool !== "function") return;
-  current = c;
+  const find = opts && opts.search != null ? !!opts.search : (id == null && searchDay());
   if(mode !== "tab") window.__simSplit = mode === "split" || (mode == null && S().view === "tool" && innerWidth >= 1100);
-  window.openTool("cms", mode === "tab" ? "tab" : null, "mock=" + encodeURIComponent(c.id));
+  current = c;
+  window.openTool("cms", mode === "tab" ? "tab" : null, find ? "" : "mock=" + encodeURIComponent(c.id));
+  current = c; searching = find;   // (a plain opening clears current: put it back, the strip names the file to find)
   strip();
 }
 if(typeof window.openTool === "function"){
@@ -115,7 +120,7 @@ if(typeof window.openTool === "function"){
   window.openTool = function(id, mode, extra){
     // New tab ↗ from the frame's bar keeps the file open there
     if(!id && mode === "tab" && current && !extra) return __open.call(this, id, mode, "mock=" + encodeURIComponent(current.id));
-    if((id || "cms") === "cms" && mode !== "tab" && !/(^|&)mock=/.test(extra || "")) current = null;   // a plain CaseWorX opening: Angela's strip again
+    if((id || "cms") === "cms" && mode !== "tab" && !/(^|&)mock=/.test(extra || "")){ current = null; searching = false; }   // a plain CaseWorX opening: Angela's strip again
     const r = __open.apply(this, arguments);
     try{ strip(); }catch(e){}
     return r;
@@ -129,7 +134,7 @@ function strip(){
   if(current){
     if(saved == null && !k.dataset.cw) saved = k.innerHTML;
     const c = current, F = [["Case", c.no], ["Client", c.client], ["Date of loss", c.dol], ["Vehicle", c.vehicle], ["Carrier", c.carrier], ["PD claim", c.claim], ["Adjuster", c.adjuster]];
-    const html = `<div class="sim-key"><span class="sim-key-h">🗂 Your CaseWorX case</span>${F.map(([a, v]) =>
+    const html = `<div class="sim-key"><span class="sim-key-h">${searching ? "🔎 Find your case" : "🗂 Your CaseWorX case"}</span>${F.map(([a, v]) =>
       `<button type="button" class="sim-chip" data-copy="${E(v)}" title="Copy ${E(a)}"><small>${E(a)}</small>${E(v)}</button>`).join("")}</div>${stepsHtml()}`;
     if(k.innerHTML !== html) k.innerHTML = html;
     k.dataset.cw = c.id;
@@ -152,7 +157,7 @@ function sideHtml(toolId){
   return `<section class="cw-side" aria-label="Today in LSH CaseWorX" title="${E(c.focus)}"><h4>🗂 Today in CaseWorX</h4>
     <p class="cw-case"><b>${E(c.no)}</b> · ${E(c.client)}</p>
     <p class="cw-what">${E(w.t)}</p>
-    <button type="button" class="cw-open" onclick="pdCaseworx.open()">Open my case ◧</button></section>`;
+    <button type="button" class="cw-open" onclick="pdCaseworx.open()">${w.search ? "🔎 Find my case in CaseWorX ◧" : "Open my case ◧"}</button></section>`;
 }
 // the day's steps on the file (shown above LSH CaseWorX)
 function stepsHtml(){
@@ -209,7 +214,7 @@ if(typeof window.renderTrainingTools === "function"){
   if(window.renderCmsSimulator === __tools) window.renderCmsSimulator = window.renderTrainingTools;
 }
 
-window.pdCaseworx = {CASES, DAY_WORK, assigned, open, sideHtml, chip, saveAssignments, load, strip};
+window.pdCaseworx = {CASES, DAY_WORK, assigned, open, searching: () => searching, sideHtml, chip, saveAssignments, load, strip};
 
 const st = document.createElement("style"); st.id = "pd-caseworx-cases"; st.textContent = `
 .cw-hrow{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;}

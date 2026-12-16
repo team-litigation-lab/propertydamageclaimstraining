@@ -135,14 +135,14 @@ if(typeof window.closeToolFrame === "function"){
   const __close = window.closeToolFrame;
   window.closeToolFrame = function(){ const r = __close.apply(this, arguments); split(false); return r; };
 }
-window.pdKeyInCms = function(){ window.__simSplit = wide(); window.openTool("cms"); };
+window.pdKeyInCms = function(){ window.__simSplit = wide(); if(window.pdCaseworx) window.pdCaseworx.open(null, "split"); else window.openTool("cms"); };
 
 /* "Key this case into LSH CaseWorX" under every document packet (the deck's Meet the Claim, the Practice Lab) */
 function packets(){
   document.querySelectorAll("#app .pd-docs").forEach(p => {
     if(p.querySelector(".sim-cms")) return;
-    p.insertAdjacentHTML("beforeend", `<div class="sim-cms"><span>🗂 This claim lives in <b>LSH CaseWorX</b>: open it beside these documents and key Angela's PD file from them.</span>
-      <button type="button" class="btn btn-navy btn-sm" onclick="pdKeyInCms()">Key this case into LSH CaseWorX ◧</button></div>`);
+    p.insertAdjacentHTML("beforeend", `<div class="sim-cms"><span>🗂 Work your case in <b>LSH CaseWorX</b> beside these documents: it is already on file.</span>
+      <button type="button" class="btn btn-navy btn-sm" onclick="pdKeyInCms()">Open LSH CaseWorX ◧</button></div>`);
   });
 }
 if(typeof window.afterRender === "function"){
