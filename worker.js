@@ -7,7 +7,10 @@
  *
  * Secrets (set once with `wrangler secret put <NAME>`):
  *   GEMINI_API_KEY10   — the PD course's own Gemini key: the reviewer behind every AI feature.
- *                        Required (GEMINI_API_KEY is used instead only if GEMINI_API_KEY10 isn't set).
+ *                        Required unless AI_GATEWAY_SECRET is set (GEMINI_API_KEY is used instead only if
+ *                        GEMINI_API_KEY10 isn't set).
+ *   AI_GATEWAY_SECRET  — optional; when set, every AI call goes to the Main Portal's shared AI gateway instead
+ *                        (viaGateway below), and no Gemini key of this Worker's own is needed.
  *   GEMINI_MODEL       — optional, default "gemini-3.8-flash" (falls back to gemini-3.5-flash-lite)
 
  *   MASTER_ADMIN_PASSWORD — admin sign-in (the LSH Training Portal's master admin password: one password on every platform). Setting this switches the portal
@@ -544,7 +547,7 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
-        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${geminiKey(env) ? (env.GEMINI_API_KEY10 ? "GEMINI_API_KEY10 · " : "GEMINI_API_KEY · ") + "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : "none — add GEMINI_API_KEY10"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${gatewayOn(env) ? "the Main Portal's shared AI gateway (AI_GATEWAY_SECRET, module pd)" : geminiKey(env) ? (env.GEMINI_API_KEY10 ? "GEMINI_API_KEY10 · " : "GEMINI_API_KEY · ") + "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : "none — add AI_GATEWAY_SECRET or GEMINI_API_KEY10"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {
         const res = (await docFromR2(env, request, path)) || (await env.ASSETS.fetch(request));
@@ -691,7 +694,8 @@ export default {
       /* ---------- AI proxy (signed-in users only, so strangers can't spend your credits) ---------- */
       // (the path keeps its old name so pages already open in browsers keep working)
       if (path === "/api/claude" || path === "/api/ai") {
-        if (!geminiKey(env)) return json({ error: "No AI key is configured on this Worker. Add GEMINI_API_KEY10 as a Secret in Cloudflare." }, 500);
+        // (the shared AI gateway needs no Gemini key of this Worker's own: callGemini sends every call there when it is set)
+        if (!geminiKey(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker. Add GEMINI_API_KEY10 (or AI_GATEWAY_SECRET, the shared AI gateway) as a Secret in Cloudflare." }, 500);
         return await callGemini(env, await request.text(), tok && tok.id);
       }
 
