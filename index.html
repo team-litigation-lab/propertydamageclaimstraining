@@ -1586,14 +1586,6 @@ button.module-more span{font-size:14px;margin-left:2px;}
 /* Headline marker highlight */
 .dash-hero h1 span.hl{background:linear-gradient(transparent 0%, #F0C08A 0%);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 6px;border-radius:3px;}
 
-/* Presenter character on every training slide — one fixed spot, lower right,
-   flipped so she points left toward the lesson. Content gets right padding so
-   she never covers text or the Next button. */
-.slide-presenter{position:fixed;right:max(18px, calc((100vw - 1400px) / 2 + 18px));bottom:0;width:clamp(170px,16vw,250px);height:auto;transform:scaleX(-1);
-  z-index:5;pointer-events:none;user-select:none;filter:drop-shadow(0 10px 18px rgba(38,43,69,.18));}
-main.has-presenter{padding-right:calc(clamp(170px,16vw,250px) + 16px);}
-@media(max-width:1000px){.slide-presenter{display:none;} main.has-presenter{padding-right:20px;}}
-
 /* =================== MOBILE (phones) =================== */
 .mobile-menu-btn{display:none;}
 @media(max-width:760px){
@@ -1613,7 +1605,6 @@ main.has-presenter{padding-right:calc(clamp(170px,16vw,250px) + 16px);}
   .topbar.nav-open .nav button{text-align:left;padding:12px 12px;font-size:15px;}
   /* page spacing */
   main{padding:18px 12px 56px;}
-  main.has-presenter{padding-right:12px;}
   main{overflow-x:clip;}
   input,select,textarea{font-size:16px !important;} /* stops iOS zooming into fields */
   .btn{min-height:40px;}
@@ -7824,8 +7815,8 @@ function render(){
   else if(state.view==="calls") body=renderCallSimulator();
   else if(state.view==="activities") body = typeof renderActivitiesPage==="function" ? renderActivitiesPage() : "";
   else if(state.view==="orientation") body = state.isAdmin ? renderOrientation() : renderDashboard();
-  const presenterView = false;   // the presenter now lives inside the lesson stage
-  app.innerHTML = renderTopbar() + `<main class="${state.view==="dashboard"?"main-dash":""}${presenterView?" has-presenter":""}"><div id="navBackSlot"></div>${body}</main>` + (presenterView ? `<img class="slide-presenter" src="${PRESENTER_IMG}" alt="" aria-hidden="true">` : "")
+  // (the presenter lives inside the lesson stage: renderDaySlideshow's .stage-presenter)
+  app.innerHTML = renderTopbar() + `<main class="${state.view==="dashboard"?"main-dash":""}"><div id="navBackSlot"></div>${body}</main>`
     + ((state.traineeId && !state.isAdmin && !["login","pendingApproval","registrationDenied","dashboard","day"].includes(state.view)) ? `<button type="button" class="tfb-fab" onclick="openTraineeFeedback(${state.view==="day"?state.dayId:"null"})" title="Share feedback about the platform, lessons or facilitator" aria-label="Share feedback">💬<span class="fab-label"> Feedback</span></button>` : "")
     + renderFooter();
   afterRender();
@@ -7856,7 +7847,7 @@ function bookmarkView(){
 /* ============================================================
    OPEN IN A NEW TAB
    Every page has its own address (#/day/3, #/tool/<id>, #/notes …), so a
-   trainee can duplicate the tab (or use ⧉ in the top bar) and review a lesson
+   trainee can duplicate the tab (or use 📑 Review lessons in a new tab) and review a lesson
    while answering a Knowledge Check, the Client Profile or a Skill Builders.
    Tabs stay in sync: when one tab saves, the others pick the change up (the
    browser's "storage" event), so an older tab never overwrites newer progress.
@@ -7869,7 +7860,7 @@ function routeHash(){
   if(routeViews().includes(state.view)) return "#/"+state.view;
   return "";
 }
-// The address this tab opened with (a duplicated tab, or ⧉ "open in new tab"). Nothing may
+// The address this tab opened with (a duplicated tab, or 📑 "Review lessons in a new tab"). Nothing may
 // overwrite it until start-up has opened that page (state.routeReady).
 const BOOT_ROUTE_HASH = String(location.hash||"");
 function restoreBootRouteHash(){
@@ -7946,7 +7937,6 @@ function openRouteFromHash(){
   goto(r.view, r.id);
   return true;
 }
-function openInNewTab(){ syncRouteHash(); window.open(location.href, "_blank"); }
 function openRouteInNewTab(hash){ window.open(location.pathname + location.search + hash, "_blank"); }
 window.addEventListener("hashchange", ()=>{
   if(!(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
@@ -7966,7 +7956,7 @@ window.addEventListener("storage", (e)=>{
   if(key==="slide-progress" && state.view==="day" && state.dayId && !state.isAdmin) state.maxSlideReached = Math.max(state.maxSlideReached||0, val[state.dayId]||0);
   if(key==="notes" && state.view==="notes" && !(typeof isTyping==="function" && isTyping())) render();
 });
-Object.assign(window, {openInNewTab, openRouteInNewTab});
+Object.assign(window, {openRouteInNewTab});
 function resumeLabel(){
   const lv = state.lastView; if(!lv) return "";
   if(lv.view==="day" && lv.dayId){ const idx = resumeSlideFor(lv.dayId); const d = DAYS.find(x=>x.id===lv.dayId); const sl = buildDaySlides(d)[idx]; return `Day ${lv.dayId} · ${sl ? daySlideTitle(d, sl) : "Lesson"}`; }
@@ -8553,7 +8543,7 @@ window.applyUpdate = applyUpdate;
     const status = await getApprovalStatus(state.traineeId);
     if(status==="approved"){
       // Returning trainee: reopen the page they were on (refresh / closed tab).
-      // A page address in the URL (a duplicated tab, or ⧉ "open in new tab") wins over the bookmark.
+      // A page address in the URL (a duplicated tab, or 📑 "Review lessons in a new tab") wins over the bookmark.
       restoreBootRouteHash();
       if(parseRouteHash()){ state.resumePending = true; setTimeout(()=>{ state.resumePending = false; if(!openRouteFromHash()) resumeWhereLeftOff(state.lastView); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
       else if(state.lastView && RESUMABLE_VIEWS.includes(state.lastView.view) && state.lastView.view!=="clientprofile"){ const lv = state.lastView; state.resumePending = true; setTimeout(()=>{ resumeWhereLeftOff(lv); state.routeReady = true; syncRouteHash(); fillNavBack(); }, 0); }
