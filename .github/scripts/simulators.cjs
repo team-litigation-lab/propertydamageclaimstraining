@@ -3,7 +3,7 @@
 //     and its ↗ New tab link is the same file;
 //   · LSH CaseWorX opens side by side with the activity (the activity still on screen, the 📋 Case to key strip
 //     with the Claim File's facts), ⛶ Full screen / ◧ Side by side switches, ✕ Close ends the split;
-//   · every document packet offers "Key this case into LSH CaseWorX"; the window never scrolls.
+//   · every document packet offers "Open LSH CaseWorX"; the window never scrolls.
 // Usage: node .github/scripts/simulators.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
 const signIn = require('./sign-in.cjs');
@@ -20,7 +20,7 @@ const failures = []; const fail = m => failures.push(m);
     await page.evaluate(() => { state.isAdmin = true; goto('tool', relatedTools(1)[0].id); }); await page.waitForTimeout(700);
     const pre = await page.evaluate(() => ({ docs: document.querySelectorAll('#app a[href^="documents/"]').length, packs: document.querySelectorAll('#app .pd-docs').length, keys: document.querySelectorAll('#app .pd-docs .sim-cms').length }));
     if (!pre.docs) fail('no claim document links in the Practice Lab activity');
-    if (pre.packs !== pre.keys) fail(`${pre.packs - pre.keys} document packet(s) without "Key this case into LSH CaseWorX"`);
+    if (pre.packs !== pre.keys) fail(`${pre.packs - pre.keys} document packet(s) without "Open LSH CaseWorX"`);
     // 📄 the Document Viewer
     const link = await page.$('#app a[href^="documents/"]:visible');
     if (link) {
@@ -62,5 +62,5 @@ const failures = []; const fail = m => failures.push(m);
     await page.evaluate(() => closeToolFrame());
     await browser.close();
     if (failures.length) { console.error('Simulators check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 Simulators: ${pre.docs} claim documents open in the Document Viewer (same URL, Esc closes), LSH CaseWorX opens beside the activity with the Case to key strip, Full screen / Side by side / Close work, ${pre.keys} packet(s) offer "Key this case into LSH CaseWorX".`);
+    console.log(`🖥 Simulators: ${pre.docs} claim documents open in the Document Viewer (same URL, Esc closes), LSH CaseWorX opens beside the activity with the Case to key strip, Full screen / Side by side / Close work, ${pre.keys} packet(s) offer "Open LSH CaseWorX".`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -9637,7 +9637,6 @@ function renderToolCards(tools){
 function toolHead(t){
   const relatedDayId = t.relates ? parseInt(t.relates.replace(/[^0-9]/g,""), 10) : null;
   return `
-    <a class="back-link" onclick="goto('practice')">&larr; Back to Skill Builders</a>
     ${relatedDayId ? `<div class="tool-day-banner">[ Day ${relatedDayId} Skill Builders ]</div>` : ""}
     <div class="card tool-shell">
       <div class="toolhead">
@@ -9645,7 +9644,6 @@ function toolHead(t){
         <div class="toolhead-actions">
           <span class="lab-save-status" id="labSaveStatus">💾 Auto-save on</span>
           <button class="btn btn-ghost btn-sm" onclick="saveLabNow()">💾 Save</button>
-          ${relatedDayId ? `<button class="btn btn-ghost btn-sm" onclick="returnToLessonCard(${relatedDayId})">Return to Progress</button>` : ""}
         </div>
       </div>
       <div id="toolBody"></div>
@@ -10166,14 +10164,17 @@ function wizardGoTo(i, keepScroll){
   if(!keepScroll) window.scrollTo({top:0, behavior:"smooth"});
 }
 window.wizardGoTo = wizardGoTo;
-/* Bottom navigation for every lab: Back · Next: <next activity> · and on the last activity, Return to Progress */
+/* Bottom navigation for every lab: ← Back to Progress (the one way back, on every part) · ← Previous · Next: <next activity>;
+   the last activity's primary button is ✓ Back to Progress itself (a Practice Lab's is Next: Knowledge Check, js/pd-practice-lab.js) */
+const progressGo = dayId => dayId ? `returnToLessonCard(${dayId})` : `goto('practice')`;
 function wizardNavHtml(i){
   const labels = toolState.wizardLabels || [], n = labels.length, dayId = toolState.wizardDayId;
   return `
-      <button class="btn btn-ghost" ${i===0?'disabled':''} onclick="wizardGoTo(${i-1})">&larr; Back</button>
+      ${i<n-1 ? `<button class="btn btn-ghost nav-progress" onclick="${progressGo(dayId)}">&larr; Back to Progress</button>` : ""}
+      <button class="btn btn-ghost" ${i===0?'disabled':''} onclick="wizardGoTo(${i-1})">&larr; Previous</button>
       <span class="wizard-nav-counter">${i+1} / ${n}</span>
       ${i<n-1 ? `<button class="btn btn-primary" onclick="wizardGoTo(${i+1})">Next: ${esc(labels[i+1]||"")} &rarr;</button>`
-              : `<button class="btn btn-primary" onclick="${dayId ? `returnToLessonCard(${dayId})` : `goto('practice')`}">✓ Return to Progress</button>`}
+              : `<button class="btn btn-primary" onclick="${progressGo(dayId)}">✓ Back to Progress</button>`}
     `;
 }
 /* ============================================================
@@ -17338,18 +17339,18 @@ window.addEventListener("unhandledrejection", (ev)=>{ const e = ev.reason; if(e 
 window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message && !/ResizeObserver|Script error/.test(ev.message)) showActionError(new Error(ev.message), ""); });
 
 </script>
-<script src="js/pd-updates.js?v=6"></script>
+<script src="js/pd-updates.js?v=7"></script>
 <script src="js/pd-documents.js?v=1"></script>
-<script src="js/pd-skillbuilders.js?v=7"></script>
+<script src="js/pd-skillbuilders.js?v=8"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
 <script src="js/pd-case-profile.js?v=3"></script>   <!-- 📂 the Claim File as the LSH Nexus Case Profile: hero, 12 tabs, one dossier card (one screen) -->
-<script src="js/pd-simulators.js?v=1"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
+<script src="js/pd-simulators.js?v=2"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
 <script src="js/pd-practice.js?v=4"></script>
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
 <script src="js/pd-canva.js?v=7"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=3"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
-<script src="js/pd-caseworx-cases.js?v=1"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
+<script src="js/pd-practice-lab.js?v=4"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-caseworx-cases.js?v=2"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
 <script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
@@ -17389,7 +17390,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/pd-nexus.js?v=2"></script>   <!-- 🎨 LSH Nexus: the master design standard (navy #1A2238, gold gradient, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="js/pd-fit.js?v=2"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
 <script src="js/pd-pager.js?v=1"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
-<script src="js/pd-lab-layout.js?v=2"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
+<script src="js/pd-lab-layout.js?v=3"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>
 </body>

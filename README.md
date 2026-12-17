@@ -210,9 +210,10 @@ The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`):
 ### 🧭 The activity layout
 
 On a laptop or larger, a day's Practice Lab reads the way the LSH Academy tracks draw it (`js/pd-lab-layout.js`, presentation only):
-- **The breadcrumb row:** ← Back to the Practice Lab · PRACTICE LAB · DAY n · ACTIVITY i OF 4 · the activity's name · Return to Day n.
+- **The breadcrumb row:** PRACTICE LAB · DAY n · ACTIVITY i OF 4 · the activity's name.
 - **DAY n'S ACTIVITIES** on the left: the day's four activities, each with its status (✓ its score, ⏳ handed in, In progress, Not started, or "Work it in LSH CaseWorX, then log it"). The open activity is lit, and **🧪 Every activity** opens the Practice Lab page.
-- **The activity on the right:** the lab's title bar (💾 Save, Return to Progress), then the workstation and its activity bar.
+- **The activity on the right:** the lab's title bar (💾 Save), then the workstation and its activity bar.
+- **One way back:** **← Back to Progress** sits at the left of the activity bar at the foot of every part (and every Skill Builder), back to the trainee's place in the day. The bar's other buttons are ← Previous and Next (on the last activity, Next: ✍️ Knowledge Check). There is no back or return button at the top.
 
 The list takes the place of the row of activity tabs; a click on it calls the tab's own `wizardGoTo(i)`. Phones keep the tabs. `.github/scripts/practice-lab.cjs` checks the list and the breadcrumb, and that no Practice Lab button is mislinked.
 
@@ -239,20 +240,22 @@ The list in the script has to stay in step with CaseWorX's `mock-cases.js`.
   - Day 5: close out the PD.
 
   **Open my case ◧** opens LSH CaseWorX beside the activity, already on that file. The link is `?mock=<MC id>&program=pd`.
+  **Day 1 is a search:** the file is already on file, so Day 1's button is **🔎 Find my case in CaseWorX ◧**. It opens LSH CaseWorX on its search (no `mock=`), and the strip names the client and case number to search for. From Day 2 the button opens the file directly. Nothing is created or uploaded: Day 1's and Day 5's 🗂 LSH CaseWorX steps (`pdSetup1:cms`, `pdClose5:cms`) are worked on the trainee's own file, the way the activity just did it for Angela.
 - **The strip above LSH CaseWorX:** while CaseWorX is open on the file, the strip shows the file's facts to copy and the day's steps (Property Damage tab, Tasks, Notes, then Save Case). A plain CaseWorX opening still shows Angela's facts. Save Case in CaseWorX keeps the trainee's work as their own case for that library file.
 - **Assignment:** an admin chooses the file per trainee in 🧰 Training Tools → **Admin: CaseWorX case assignments**. The choice is saved in the shared key `settings:cms` under `cwcases`, which trainees can read. A trainee left on **Automatic** gets a fixed pick from their ID, so their file never changes between visits.
 
 `.github/scripts/practice-lab.cjs` (check 7) checks three things:
 - the page names the case without its MC id;
 - every day's lab shows Today in CaseWorX;
-- Open my case opens LSH CaseWorX on the file with `program=pd`, and the strip shows the file and the day's steps.
+- Open my case opens LSH CaseWorX on the file with `program=pd`, and the strip shows the file and the day's steps;
+- on Day 1, LSH CaseWorX opens on its search, the strip says which case to find, and no step asks to create a case.
 
 ### 🖥 Hands-on simulators
 
 The Practice Lab is worked in the apps (`js/pd-simulators.js`, presentation only; checked by `.github/scripts/simulators.cjs`):
 
 - **📄 Document Viewer:** a claim document's **Open** (the activity packets, the deck's Meet the Claim packet, 📁 Documents, the Case Profile) opens in a Document Viewer window beside the work. The file and URL are the same; **↗ New tab**, Ctrl/⌘-click and middle-click still open a tab, and Esc closes it.
-- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Key this case into LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy. **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
+- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Open LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy. **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
 
 ## 🖥 One screen, no scrolling
 

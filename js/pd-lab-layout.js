@@ -1,12 +1,12 @@
 /* ============================================================
    🧭 THE PRACTICE LAB ACTIVITY, THE LSH ACADEMY LAYOUT (as the Settlement & Liens track draws it).
    On a laptop or larger, a day's Practice Lab (view "tool" for a lab in js/pd-practice-lab.js) reads:
-     · a breadcrumb row: ← Back to the Practice Lab · PRACTICE LAB · DAY n · ACTIVITY i OF 4 · its name · Return to Day n;
+     · a breadcrumb row: PRACTICE LAB · DAY n · ACTIVITY i OF 4 · its name (the way back is ← Back to Progress, under it);
      · DAY n'S ACTIVITIES on the left: the day's four activities, each with its status (✓ its score, ⏳ handed in,
        In progress, Not started, or "Logged in LSH CaseWorX" for one worked there), the open one lit, and 🧪 Every
        activity (the Practice Lab page), then 🗂 Today in CaseWorX: the day's update to the trainee's assigned
        LSH CaseWorX case file (js/pd-caseworx-cases.js);
-     · the activity on the right: the lab's title bar (with 💾 Save and Return to Progress), the 🖥 workstation and
+     · the activity on the right: the lab's title bar (with 💾 Save), the 🖥 workstation and
        its activity bar, as before.
    The left list takes the place of the row of activity tabs; a click on it is the tab's own wizardGoTo(i). Phones and
    small windows keep the tabs and the scrolling page. Presentation only: no route, handler, key or score changes.
@@ -41,9 +41,7 @@ function paint(){
   try{
     const d = dayOf(id), acts = pdPracticeLab.acts(id), i = Math.min(cur(), acts.length - 1), a = acts[i] || {label: ""};
     document.body.classList.add("pdl-on");
-    const top = `<button type="button" class="pdl-pill" onclick="goto('practice')">← Back to the Practice Lab</button>
-      <nav class="pdl-crumb" aria-label="Breadcrumb"><span>Practice Lab</span><span>Day ${d}</span><span>Activity ${i + 1} of ${acts.length}</span><b>${E(a.label)}</b></nav>
-      <button type="button" class="pdl-pill" onclick="goto('day',${d})">Return to Day ${d}</button>`;
+    const top = `<nav class="pdl-crumb" aria-label="Breadcrumb"><span>Practice Lab</span><span>Day ${d}</span><span>Activity ${i + 1} of ${acts.length}</span><b>${E(a.label)}</b></nav>`;   // the way back is ← Back to Progress, under the activity
     const side = `<h3>Day ${d}'s Activities</h3><ol class="pdl-list">${acts.map((x, j) => { const on = j === i, s = status(x, on);
         return `<li><button type="button" class="pdl-item${on ? " on" : ""}${s.c === "done" && !on ? " done" : ""}"${on ? ' aria-current="step"' : ` onclick="wizardGoTo(${j})"`}>
           <span class="pdl-n">${s.c === "done" && !on ? "✓" : j + 1}</span><span class="pdl-t"><b>${E(x.label)}</b><small class="pdl-s ${s.c}">${E(s.t)}</small></span></button></li>`; }).join("")}</ol>

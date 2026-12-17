@@ -115,9 +115,10 @@ if(typeof window.wizardNavHtml === "function"){
   window.wizardNavHtml = function(i){
     let html = __nav.apply(this, arguments);
     const dayId = typeof toolState !== "undefined" ? toolState.wizardDayId : 0;
-    if(dayId && LABS[state.toolId] && /returnToLessonCard\(/.test(html))
-      html = html.replace(/<button class="btn btn-primary" onclick="returnToLessonCard\(\d+\)">[^<]*<\/button>/,
-        `<button class="btn btn-primary" onclick="pdPracticeLab.toKC(${dayId})">Next: ✍️ Day ${dayId} Knowledge Check &rarr;</button>`);
+    const last = /<button class="btn btn-primary" onclick="returnToLessonCard\(\d+\)">[^<]*<\/button>/;
+    if(dayId && LABS[state.toolId] && last.test(html))
+      html = `<button class="btn btn-ghost nav-progress" onclick="returnToLessonCard(${dayId})">&larr; Back to Progress</button>` +   // the one way back stays on the last activity too
+        html.replace(last, `<button class="btn btn-primary" onclick="pdPracticeLab.toKC(${dayId})">Next: ✍️ Day ${dayId} Knowledge Check &rarr;</button>`);
     return html;
   };
   try{ wizardNavHtml = window.wizardNavHtml; }catch(e){}
