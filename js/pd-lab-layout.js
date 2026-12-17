@@ -111,6 +111,7 @@ body.pd-split.pdl-on .pdl-body{grid-template-columns:minmax(0,1fr);}
 body.pd-split.pdl-on .pdl-side{display:none;}
 body.pd-split.pdl-on #toolBody .wizard-tabs{display:flex !important;}
 body.pd-split .pdl-crumb > span{display:none;}
+body.pd-split .pdl-crumb > b::before{content:none;}   /* (its "·" followed the hidden parts) */
 @media print{ .pdl-top, .pdl-side{display:none !important;} }
 `; document.head.appendChild(st);
 
