@@ -944,14 +944,12 @@ window.afterRender = function(){
 window.toolHead = function(t){
   const d = t.relates ? parseInt(String(t.relates).replace(/[^0-9]/g,""), 10) : null;
   return `
-    <a class="back-link" onclick="goto('practice')">&larr; Back to Practice</a>
     <section class="page-hero lab-hero">
       <div class="lab-hero-top">
         <p class="eyebrow">${(()=>{ const c = window.pdToolCategory ? pdToolCategory(t.id) : null, lab = c ? `${c.icon} ${c.short}` : "Skill Builder"; return d ? `Day ${d} · ${lab}` : lab; })()}</p>
         <div class="lab-hero-actions">
           <span class="lab-save-status" id="labSaveStatus">💾 Auto-save on</span>
           <button class="btn btn-sm lab-hbtn" onclick="saveLabNow()">💾 Save</button>
-          ${d ? `<button class="btn btn-sm lab-hbtn" onclick="returnToLessonCard(${d})">Return to Progress</button>` : ""}
         </div>
       </div>
       <h1><span class="lab-ic">${t.icon}</span>${esc(t.title)}</h1>

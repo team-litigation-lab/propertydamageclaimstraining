@@ -210,9 +210,10 @@ The LSH standard, as the Case Management course runs it (`js/cm-auto-grade.js`):
 ### 🧭 The activity layout
 
 On a laptop or larger, a day's Practice Lab reads the way the LSH Academy tracks draw it (`js/pd-lab-layout.js`, presentation only):
-- **The breadcrumb row:** ← Back to the Practice Lab · PRACTICE LAB · DAY n · ACTIVITY i OF 4 · the activity's name · Return to Day n.
+- **The breadcrumb row:** PRACTICE LAB · DAY n · ACTIVITY i OF 4 · the activity's name.
 - **DAY n'S ACTIVITIES** on the left: the day's four activities, each with its status (✓ its score, ⏳ handed in, In progress, Not started, or "Work it in LSH CaseWorX, then log it"). The open activity is lit, and **🧪 Every activity** opens the Practice Lab page.
-- **The activity on the right:** the lab's title bar (💾 Save, Return to Progress), then the workstation and its activity bar.
+- **The activity on the right:** the lab's title bar (💾 Save), then the workstation and its activity bar.
+- **One way back:** **← Back to Progress** sits at the left of the activity bar at the foot of every part (and every Skill Builder), back to the trainee's place in the day. The bar's other buttons are ← Previous and Next (on the last activity, Next: ✍️ Knowledge Check). There is no back or return button at the top.
 
 The list takes the place of the row of activity tabs; a click on it calls the tab's own `wizardGoTo(i)`. Phones keep the tabs. `.github/scripts/practice-lab.cjs` checks the list and the breadcrumb, and that no Practice Lab button is mislinked.
 
