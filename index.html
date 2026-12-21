@@ -13519,7 +13519,7 @@ function renderAdminRow(rec, day, practice){
           <button class="btn btn-sm btn-primary" onclick="openFeedbackFor('${rec.id}')" title="Write and send feedback to this trainee">✍ Feedback</button>
           <button class="btn btn-sm btn-ghost" onclick="adminOpenCertificate('${rec.id}')" title="Preview / download this trainee's Certificate of Completion">🎓 Certificate</button>
           <button class="btn btn-sm btn-ghost" title="Give this trainee a fresh set of ${LAB_ATTEMPT_CAP} Skill Builders repeat attempts" onclick="resetTraineeLabAttempts('${rec.id}')">↺ Reset Attempts${typeof rec.labAttemptsGlobal==="number" ? ` (${Math.max(0,LAB_ATTEMPT_CAP-rec.labAttemptsGlobal)} left)` : ""}</button>
-          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', '${esc(rec.name||"this trainee").replace(/'/g,"\\'")}')">Revoke</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${esc(rec.id)}', '${esc(String(rec.name||"this trainee").replace(/\\/g,"\\\\").replace(/'/g,"\\'"))}')">Revoke</button>
         </div>
       </div>
       ${renderAuditStrip(rec)}
