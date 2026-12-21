@@ -186,9 +186,10 @@ window.LSH_BLUEPRINT = {
   }
 };
 
-/* The Handouts card describes this course: the shared engine still carries the EA/PA course's wording
-   ("Ten days … Executive & Personal Assistant", a 10-day roadmap). Done here, not in index.html, so a
-   rebuild of the page keeps it. The Trainee blueprint needs none of this any more — its slides are
+/* The Handouts card and the 🧭 Orientation deck (orientSlides, the deck a trainer shares with trainees on day
+   one, and its PDF) describe this course: the shared engine still carries the EA/PA course's wording
+   ("Ten days … Executive & Personal Assistant", a 10-day roadmap, "Days 1–10"). Done here, not in index.html,
+   so a rebuild of the page keeps it. The Trainee blueprint needs none of this any more — its slides are
    written for this course above. */
 (function () {
   const days = () => (typeof DAYS !== 'undefined' ? DAYS.length : 5);
@@ -208,6 +209,9 @@ window.LSH_BLUEPRINT = {
   };
   function apply() {
     wrap('renderHandouts', fix);
+    wrap('orientSlides', (slides) => Array.isArray(slides)
+      ? slides.map((x) => (x && typeof x === 'object' ? Object.assign({}, x, { h: fix(x.h || ''), body: fix(x.body || '') }) : x))
+      : slides);
   }
   apply();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else setTimeout(apply, 0);

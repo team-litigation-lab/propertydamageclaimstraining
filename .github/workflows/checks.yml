@@ -73,6 +73,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/blueprint.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🧭 The Orientation deck describes this course (5 days, the PD claim), not the EA/PA course's 10 days
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/orientation-words.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: Server requests (sparing, batched, none in the background)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
