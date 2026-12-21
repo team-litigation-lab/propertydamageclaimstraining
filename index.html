@@ -9437,7 +9437,7 @@ function renderQuizNextStep(d, passed){
     title = isLast ? "Program complete — you passed the final Knowledge Check." : `Passed — Day ${d.id} is marked complete ✓`;
     if(!isLast) lines.push(cleared ? `<b>Next step:</b> you're cleared to proceed to <b>Day ${nextId}</b>.`
                                    : `<b>Next step:</b> complete the <b>Day ${d.id} Skill Builders</b>${labTool?` (“${esc(labTool.title)}”)`:""} — that unlocks Day ${nextId}. Any score counts.`);
-    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/10 so far) to unlock your certificate.`);
+    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/${certData().total} so far) to unlock your certificate.`);
   }else{
     tone = cleared ? "warn" : "stop";
     title = `Not yet passing — 70% is required to mark Day ${d.id} complete.`;
@@ -9474,7 +9474,7 @@ function renderQuizResult(d){
         ${d.id<DAYS.length ? (dayUnlocked(d.id+1)
             ? `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Continue to Day ${d.id+1} &rarr;</button>`
             : `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Do the Day ${d.id} Skill Builders to unlock Day ${d.id+1} &rarr;</button>`) : ""}
-        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/10 passed)</button>` : "")}
+        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/${certData().total} passed)</button>` : "")}
       </div>
       ${history.length ? `
       <div class="quiz-history">
