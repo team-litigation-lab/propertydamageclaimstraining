@@ -30,6 +30,8 @@ jobs:
         run: node .github/scripts/check-site.mjs
       - name: Batch IDs are B + MMDDYY (the page and the Worker read them the same way; older codes keep working)
         run: node .github/scripts/batch-id.cjs
+      - name: The cohort ranking is the trainee's whole batch, whatever form its Batch ID was saved in (no record, no list)
+        run: node .github/scripts/ranking.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
