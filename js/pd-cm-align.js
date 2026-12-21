@@ -173,7 +173,7 @@ html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{margin:0 !important
 /* on a computer the day cards take the height that is left (the strip above, the rows under them), never less than 220px */
 @media(min-width:1001px){
   html body main.main-dash .dash-main${XXX}{display:flex !important;flex-direction:column !important;min-height:0;}
-  html body main.main-dash .dash-main > .module-grid${XXX}${X}{flex:1 1 0 !important;min-height:220px !important;grid-auto-rows:minmax(0,1fr) !important;}
+  html body main.main-dash .dash-main > .module-grid${XXX}${X}{flex:1 1 0 !important;min-height:220px !important;max-height:460px;grid-auto-rows:minmax(0,1fr) !important;}
   html body main.main-dash .dash-main > .module-grid > .module-card.mc-clean${XXX}${X}{min-height:0 !important;height:auto !important;}
 }
 /* the theme under a day's icon drops a line at a time as its card gets shorter, so a line is never cut in half */

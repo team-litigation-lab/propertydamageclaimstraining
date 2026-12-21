@@ -257,7 +257,7 @@ body.one-screen #app > main:has(> .pxl-page) > :not(.pxl-page){flex:0 0 auto;ali
 .pxl-cm .pxl-hero{align-items:center;padding:12px 20px;}
 .pxl-cm .pxl-ht{min-width:0;flex:1 1 360px;}
 .pxl-cm .pxl-hero h1{font-size:28px;margin:0;}
-.pxl-cm .pxl-any{flex:0 1 auto;justify-content:flex-end;}
+.pxl-cm .pxl-any{flex:1 1 100%;justify-content:flex-start;}
 .pxl-cm .pxl-any button{font-size:14.5px;padding:8px 14px;}
 .pxl-tabs{display:grid;grid-template-columns:repeat(var(--pxl-n,5),minmax(0,1fr));gap:10px;flex:0 0 auto;}
 .pxl-tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:9px 14px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#1E2340;cursor:pointer;text-align:left;
