@@ -72,7 +72,9 @@ const failures = []; const fail = (m) => failures.push(m);
           else { out.ext++; if (!/\./.test(u.hostname)) out.bad.push(`${at}: "${h}" is not a well-formed address`); } }
       } else if (it.tag === 'a' && !it.oc) out.bad.push(`${at}: a link with no href and nothing to do`);
       if (it.oc) {
-        const calls = [...it.oc.matchAll(/(^|[^\w$.'"`])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g)].map(m => m[2]);
+        // text inside quotes (a trainee's name passed to a button, say) is data, not a call
+        const code = it.oc.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, "''");
+        const calls = [...code.matchAll(/(^|[^\w$.'"`])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g)].map(m => m[2]);
         for (const c of calls) { const root = c.split('.')[0]; if (SKIP.has(root) || /^(this|event|document|window\.event)\b/.test(c)) continue;
           if (c.split('.').length > 1 && ['document', 'window', 'location', 'history', 'navigator', 'console', 'localStorage', 'sessionStorage', 'state'].includes(root)) continue;
           out.calls++;
