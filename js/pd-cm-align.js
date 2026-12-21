@@ -1,0 +1,190 @@
+/* ============================================================
+   🏛 THE CASE MANAGEMENT WAY, on the Property Damage track (with js/lsh-academy-ui.js, the CM course's own file)
+   ------------------------------------------------------------
+   What CM's top bar, dashboard and Practice page do, on this course. Presentation only: no route, hash, storage key,
+   API call, grade or score is touched, and every page is still reached (each button keeps its own onclick).
+     • Top bar, CM's order (lsh-academy-ui.js): Dashboard · Claim File · Practice · Tools ▾ · Guides ▾ · Scorecard ·
+       Switch View · LSH Academy Index. A trainer's 👁 Trainee view and 🛡 Back to Admin view are ONE 👁 Switch View (as
+       in CM); in the Trainee view the trainer-only pages (🧭 Orientation, the Facilitator Guide) are not in Guides;
+       a trainee is never offered the 🛡 Admin sign-in (trainers come in from the Portal, /?admin=1, as in CM);
+       📋 Activities moves from the bar to the 🧪 Practice page's "Any day" row (CM keeps it off the bar too).
+     • Dashboard: the hero never shrinks under the bar of day cards (it was cut off at 1366 × 768); CM's 🧰 Know Your
+       Tools card beside the scores (it opens 🧰 Tools); and CM's 🧪 Next activity under the day cards: the first
+       Practice Lab activity not checked yet, on a day the trainee may open (pdPracticeLab.open, as its ▶ Start).
+   window.pdCmAlign
+   ============================================================ */
+(function(){
+"use strict";
+if(typeof window === "undefined" || typeof state === "undefined") return;
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+
+/* ---------- the top bar ---------- */
+function bar(){
+  const nav = document.querySelector(".topbar .nav"); if(!nav) return;
+  const sw = [...nav.querySelectorAll(":scope > .nav-viewswitch")];
+  if(state.adminPreview){
+    // one 👁 Switch View, back to the trainer's view
+    sw.forEach(b => { if(/setAdminViewMode\('trainee'\)/.test(b.getAttribute("onclick") || "")) b.remove(); });
+    const back = nav.querySelector(":scope > .nav-viewswitch");
+    if(back && back.textContent !== "👁 Switch View"){ back.textContent = "👁 Switch View"; back.title = "Switch back to the trainer (admin) view"; }
+    // the trainer's own pages are not part of what a trainee sees
+    nav.querySelectorAll("[onclick=\"goto('orientation')\"], [onclick=\"goto('facilitatorguide')\"]").forEach(b => { b.hidden = true; b.classList.add("pdca-off"); });
+  }else if(state.isAdmin){
+    sw.forEach(b => { if(b.textContent !== "👁 Switch View"){ b.textContent = "👁 Switch View"; } });
+  }else{
+    // a trainee: no admin sign-in on the bar
+    nav.querySelectorAll(":scope > [onclick=\"openAdmin()\"]").forEach(b => b.remove());
+  }
+  // 📋 Activities lives on the 🧪 Practice page (its "Any day" row)
+  nav.querySelectorAll(":scope > [onclick=\"goto('activities')\"]").forEach(b => { b.hidden = true; b.classList.add("pdca-off"); });
+  // a Guides menu whose every item is hidden is not shown
+  nav.querySelectorAll(":scope > .lsh-grp").forEach(g => { const items = [...g.querySelectorAll("button")].slice(1); const any = items.some(b => !b.hidden);
+    if(items.length && g.hidden === any) g.hidden = !any; });
+}
+
+/* ---------- the dashboard ---------- */
+function knowTools(){
+  const dm = document.querySelector("main.main-dash .dash-main"); if(!dm || dm.querySelector(".kt-card")) return;
+  const c = document.createElement("div"); c.className = "kt-card pdca-kt";
+  c.innerHTML = `<span class="kt-card-ic" aria-hidden="true">🧰</span><div><b>Know Your Tools</b><small>Every tool the course uses: LSH CaseWorX, the Call Sim, the Email Workspace and the claim's documents.</small></div>`
+    + `<button type="button" class="btn" onclick="goto('tools')">Start</button>`;
+  dm.insertBefore(c, dm.firstChild);
+}
+function next(){
+  const PL = window.pdPracticeLab; if(!PL || typeof PL.labLeft !== "function" || typeof DAYS === "undefined") return null;
+  for(const d of DAYS){
+    if(!(state.isAdmin || typeof dayUnlocked !== "function" || dayUnlocked(d.id))) continue;
+    const L = PL.labLeft(d.id); if(!L.t || !L.left.length) continue;
+    const x = L.left[0]; return {dayId: d.id, tool: L.t.id, i: x.i, title: x.label};
+  }
+  return null;
+}
+function go(){ const n = next(); if(n) window.pdPracticeLab.open(n.tool, n.i); }
+function nextFoot(){
+  if(state.view !== "dashboard") return;
+  const main = document.querySelector("#app main.main-dash"), grid = main && main.querySelector(".dash-main .module-grid"); if(!grid) return;
+  const n = next(), row = main.querySelector(".cm-next-foot");
+  if(!n){ if(row) row.remove(); return; }
+  const html = `🧪 Next activity<span>Day ${n.dayId}: ${E(n.title)}</span>`;
+  const old = row && row.querySelector(".cm-next-btn");
+  if(old){ if(old.innerHTML !== html) old.innerHTML = html; }
+  else{
+    const r = document.createElement("div"); r.className = "cm-next-foot";
+    const b = document.createElement("button"); b.type = "button"; b.className = "dash-resume-btn cm-next-btn"; b.title = "Open your next unfinished Practice Lab activity";
+    b.innerHTML = html; b.onclick = go; r.appendChild(b); grid.after(r);
+  }
+  // the 🎓 Certificate line joins the row (it is the same element, moved: its own button goes with it), so the day cards keep their room
+  const r = main.querySelector(".cm-next-foot"), cert = main.querySelector(".dash-main > .bottom-actions");
+  if(r && cert && cert.parentNode !== r) r.appendChild(cert);
+}
+
+/* ---------- the day's first page: CM's 📋 Training Agenda (one screen) ----------
+   What the page says is the same (the day, its objective, its topics, its Practice Lab and its Knowledge Check, the
+   ungraded warm-up), laid out as CM's agenda: Part 1 · the lessons as numbered rows, Part 2 · the daily loop
+   (🧪 Practice Lab → ✍️ Knowledge Check). Start Day N → and ← Dashboard are the same buttons. */
+if(typeof window.renderDayIntro === "function"){
+  const __intro = window.renderDayIntro;
+  window.renderDayIntro = function(d){
+    if(!d || !Array.isArray(d.lessons)) return __intro.apply(this, arguments);
+    const PL = window.pdPracticeLab, L = PL && PL.labLeft ? PL.labLeft(d.id) : {t: null, all: []}, t = L.t || (typeof relatedTools === "function" ? relatedTools(d.id)[0] : null);
+    const nActs = t && PL && PL.LABS && PL.LABS[t.id] ? PL.LABS[t.id].length : 0;
+    const warm = (d.quickChecks || []).slice(0, 2);
+    const rows = d.lessons.map((l, i) => `<li><span class="pda-n">${String(i + 1).padStart(2, "0")}</span><span class="pda-t">${E(l.h)}</span></li>`).join("");
+    const k = d.lessons.length + 1;
+    return `<div class="lesson-stage day-intro pda-agenda">
+      <div class="lesson-slide"><div class="card lesson-card">
+        <div class="pda-h"><h2>📋 Training Agenda</h2><div class="pda-band">Property Damage Claims Training · Day ${d.id} of ${DAYS.length}</div></div>
+        <div class="pda-theme"><b>${E(d.title)}</b><p>${E(d.objective || d.theme || "")}</p></div>
+        <div class="pda-part"><b>Part 1 · 📚 Lessons</b><span>${d.lessons.length} topics, then the deck's Quick Checks</span></div>
+        <ol class="pda-rows">${rows}</ol>
+        <div class="pda-part"><b>Part 2 · 🔁 The daily loop</b><span>then the day is done</span></div>
+        <ol class="pda-loop"><li><span class="pda-n">${String(k).padStart(2, "0")}</span><span class="pda-t">🧪 Practice Lab${t ? `: ${E(t.title)}` : ""}${nActs ? ` <small>· ${nActs} activities</small>` : ""}</span></li>
+          <li><span class="pda-n">${String(k + 1).padStart(2, "0")}</span><span class="pda-t">✍️ Knowledge Check <small>· ${(d.quiz || []).length} questions · 70% to pass</small></span></li>
+          ${warm.length && typeof warmupQuestionHtml === "function" ? `<li class="pda-wli"><details class="di-warm pda-warm"><summary>🧠 Warm-up <small>· ${warm.length} ungraded questions</small></summary>
+          <div class="pda-wpop">${warm.map((q, i) => warmupQuestionHtml(d.id, q, i)).join("")}</div></details></li>` : ""}</ol>
+      </div></div>
+      <div class="slide-nav"><button class="btn btn-ghost" onclick="goto('dashboard')">← Dashboard</button><span class="slide-counter">Training Agenda</span><button class="btn btn-primary" onclick="startDayFromIntro(${d.id})">Start Day ${d.id} →</button></div>
+    </div>`;
+  };
+  try{ renderDayIntro = window.renderDayIntro; }catch(e){}
+}
+
+function apply(){ try{ bar(); knowTools(); nextFoot(); }catch(e){ if(window.console) console.warn("pd-cm-align:", e); } }
+if(typeof window.afterRender === "function"){
+  const __after = window.afterRender;
+  window.afterRender = function(){ const r = __after.apply(this, arguments); apply(); return r; };
+}
+// the bar is also repainted by other files after a render (the Guides menu, 🎓 LSH Academy Index): once more when they settle
+const mo = new MutationObserver(() => { mo.disconnect(); apply(); watch(); });
+function watch(){ const tb = document.querySelector(".topbar"); if(tb) mo.observe(tb, {childList: true, subtree: true}); else setTimeout(watch, 300); }
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { apply(); watch(); }); else { apply(); watch(); }
+
+const X = ":not(#pdca):not(.pdca1):not(.pdca2):not(.pdca3):not(.pdca4)", XXX = X + X + X;
+const st = document.createElement("style"); st.id = "pd-cm-align"; st.textContent = `
+html body .topbar .nav .pdca-off{display:none !important;}
+/* CM's order (lsh-academy-ui.js) for this course's own Scorecard button (it opens through openScorecards()) */
+html body .topbar .nav > .nav-scorecard{order:7;}
+/* the hero keeps its height (the dashboard's column used to squeeze it to a sliver), as CM's: the mark, the eyebrow and the title */
+html body main.main-dash > .dash-top${XXX}{flex:0 0 auto !important;}
+@media(min-width:1001px){
+  html body main.main-dash .dash-top .step-timeline${XXX}{display:none !important;}
+  html body main.main-dash .dash-top .dash-hero-text > p:not(.eyebrow)${XXX}{display:none !important;}
+}
+/* the deck's dock is white in CM's layout (lsh-academy-ui.js): its step counter reads in navy on it */
+html body .lesson-stage .slide-nav .slide-counter${XXX}, html body .lesson-stage .slide-nav .step-pick${XXX}{color:#1E293B !important;background:#F1F5F9 !important;border-color:#CBD5E1 !important;}
+/* 📋 the Training Agenda (CM's first slide of a day) */
+html body .pda-agenda .lesson-card${XXX}{display:flex;flex-direction:column;gap:8px;padding:14px 20px !important;text-align:left;}
+html body .pda-agenda .pda-h{display:flex;align-items:center;gap:14px;}
+html body .pda-agenda .pda-h h2${XXX}{flex:0 0 auto;margin:0;font:800 26px/1.2 'Plus Jakarta Sans','Inter',sans-serif !important;color:#0F172A !important;text-align:left;border-left:5px solid #F59E0B;padding-left:12px;}
+html body .pda-agenda .pda-band{flex:1 1 auto;background:#1E293B;color:#fff;border-bottom:3px solid #F59E0B;border-radius:10px;padding:7px 14px;text-align:center;font:800 15px 'Plus Jakarta Sans','Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;}
+html body .pda-agenda .pda-theme{background:#FFFBF2;border:2px solid #F2C46B;border-radius:12px;padding:8px 16px;}
+html body .pda-agenda .pda-theme b{display:block;text-align:center;font:800 15px 'Plus Jakarta Sans','Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#B45309;}
+html body .pda-agenda .pda-theme p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 0;font:700 16px/1.45 'League Spartan','Inter',sans-serif;color:#0F172A;}
+html body .pda-agenda .pda-part{display:flex;align-items:baseline;justify-content:center;gap:12px;border-bottom:1px solid #CBD5E1;padding:2px 0 4px;}
+html body .pda-agenda .pda-part b{font:800 17px 'Plus Jakarta Sans','Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#0F172A;}
+html body .pda-agenda .pda-part span{font:700 14px 'Plus Jakarta Sans','Inter',sans-serif;color:#475569;}
+html body .pda-agenda ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+html body .pda-agenda .pda-rows{grid-template-columns:repeat(4,minmax(0,1fr));}
+html body .pda-agenda .pda-loop{grid-template-columns:repeat(var(--pda-k,3),minmax(0,1fr));max-width:none;margin:0 auto;width:100%;}
+html body .pda-agenda ol li::before, html body .pda-agenda ol li::after{content:none !important;display:none !important;}
+html body .pda-agenda .pda-rows .pda-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html body .pda-agenda ol li${XXX}{margin:0 !important;}
+html body .pda-agenda ol li{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 10px;border-radius:12px;background:#1E293B;border:1px solid #334155;color:#fff;}
+html body .pda-agenda .pda-n{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F59E0B;color:#0F172A;font:800 13px 'JetBrains Mono',ui-monospace,monospace;}
+html body .pda-agenda .pda-t{font:800 15px/1.25 'League Spartan','Inter',sans-serif;color:#fff;min-width:0;}
+html body .pda-agenda .pda-t small{font-weight:600;color:#CBD5E1;}
+html body .pda-agenda .pda-loop li.pda-wli{background:#FFFBF2;border:1px dashed #F2C46B;position:relative;}
+html body .pda-agenda .pda-warm{margin:0;border:0;padding:0;background:none;width:100%;}
+html body .pda-agenda .pda-warm summary{cursor:pointer;font:800 15px 'League Spartan','Inter',sans-serif;color:#0F172A;list-style:none;}
+html body .pda-agenda .pda-warm summary small{font-weight:600;color:#475569;}
+html body .pda-agenda .pda-wpop{position:absolute;right:0;bottom:calc(100% + 8px);width:min(620px,90vw);max-height:60vh;overflow:auto;z-index:5;background:#fff;border:1px solid #CBD5E1;border-top:3px solid #F59E0B;border-radius:12px;padding:10px 14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.45);}
+@media(max-height:820px){ html body .pda-agenda .lesson-card${XXX}{gap:6px;padding:10px 18px !important;} html body .pda-agenda .pda-h h2${XXX}{font-size:22px !important;}
+  html body .pda-agenda ol li{padding:3px 10px;} html body .pda-agenda ol{gap:6px;} html body .pda-agenda .pda-n{width:26px;height:26px;} html body .pda-agenda .pda-t{font-size:14px;}
+  html body .pda-agenda .pda-theme{padding:6px 14px;} html body .pda-agenda .pda-theme p{font-size:15px;margin-top:2px;} html body .pda-agenda .pda-part{padding:0 0 2px;} html body .pda-agenda .pda-band{padding:5px 12px;} }
+@media(max-width:1100px){ html body .pda-agenda .pda-rows{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:640px){ html body .pda-agenda .pda-rows, html body .pda-agenda .pda-loop{grid-template-columns:minmax(0,1fr);} }
+/* the hero's title in white, its sparkles gold (CM's) */
+html body .dash-hero h1 .hl${XXX}, html body .dash-hero h1${XXX}{color:#FFFFFF !important;-webkit-text-fill-color:#FFFFFF !important;background:none !important;}
+/* 🧪 Next activity: under the day cards, centred (CM's row) */
+html body .dash-main > .cm-next-foot${XXX}{display:flex;justify-content:center;padding:8px 0 0;flex:0 0 auto;order:2 !important;}
+html body main.main-dash .dash-main:has(> .cm-next-foot) > .module-grid${XXX}{grid-auto-rows:minmax(max(230px, calc(var(--lsha-cardh,280px) - 52px)),auto) !important;}
+html body .dash-main > .cm-next-foot${XXX}{align-items:center;gap:12px;flex-wrap:wrap;}
+html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{margin:0 !important;padding:0 !important;}
+/* on a computer the day cards take the height that is left (the strip above, the rows under them), never less than 220px */
+@media(min-width:1001px){
+  html body main.main-dash .dash-main${XXX}{display:flex !important;flex-direction:column !important;min-height:0;}
+  html body main.main-dash .dash-main > .module-grid${XXX}${X}{flex:1 1 0 !important;min-height:220px !important;grid-auto-rows:minmax(0,1fr) !important;}
+  html body main.main-dash .dash-main > .module-grid > .module-card.mc-clean${XXX}${X}{min-height:0 !important;height:auto !important;}
+}
+/* the theme under a day's icon drops a line at a time as its card gets shorter, so a line is never cut in half */
+@container (max-height:170px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:2 !important;} }
+@container (max-height:136px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:1 !important;} }
+@container (max-height:100px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:none !important;} }
+html body .cm-next-btn${X}{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:8px 20px;font:800 15px 'Plus Jakarta Sans','Inter',sans-serif;cursor:pointer;
+  background:linear-gradient(135deg,#F6CD6A,#E9A93A) !important;color:#0F172A !important;box-shadow:0 6px 16px -8px rgba(245,158,11,.7);}
+html body .cm-next-btn span{font-weight:600;font-size:14px;color:#1E293B;}
+html body .cm-next-btn span::before{content:"· ";}
+`;
+document.head.appendChild(st);
+window.pdCmAlign = {apply, next, go};
+})();

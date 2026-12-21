@@ -4,7 +4,8 @@
 //   2. no day's deck carries a Practice Lab slide; its last page's button reads "Next: 🧪 Day N Practice Lab" and opens
 //      the lab on its first activity;
 //   3. the lab's last activity's button reads "Next: ✍️ Day N Knowledge Check" and opens the Knowledge Check;
-//   4. the 🧪 Practice Lab page shows a card per day (5), each with ▶ Open lab and its 🛠 Tools for this session;
+//   4. the 🧪 Practice page, the Case Management way: a Day tab per day (5); each day's panel has ▶ Open the lab, its 🛠 Tools
+//      for this session (each tool once) and an OPEN → per activity; 📋 Activities is on its "Any day" row;
 //      "☰ Every practice item, by type" still reaches every practice item;
 //   5. nothing is mislinked: every button on the Practice Lab page and in each activity calls a function that exists,
 //      and every page it goes to draws something;
@@ -50,9 +51,20 @@ const failures = []; const fail = (m) => failures.push(m);
             else { kc.click(); await sleep(150); if (state.view !== 'day' || state.dayId !== d.id || state.dayViewMode !== 'knowledgeCheck') f.push(`3. Day ${d.id}'s lab button opened ${state.view}/${state.dayViewMode}`); }
         }
         goto('practice'); await sleep(150);
-        const cards = [...document.querySelectorAll('.pxl-card')];
-        if (cards.length !== DAYS.length) f.push(`4. the Practice Lab page shows ${cards.length} cards, not ${DAYS.length}`);
-        cards.forEach((c, i) => { if (!c.querySelector('button')) f.push(`4. card ${i + 1} has no button`); if (!/Tools for this session/.test(c.textContent)) f.push(`4. card ${i + 1} has no 🛠 Tools for this session`); });
+        // CM's Practice page: a Day tab per day; the picked day's panel has its 🛠 Tools once and an OPEN → per activity
+        const tabs = [...document.querySelectorAll('.pxl-tab')];
+        if (tabs.length !== DAYS.length) f.push(`4. the Practice page shows ${tabs.length} Day tabs, not ${DAYS.length}`);
+        for (const d of DAYS) {
+            pdPracticeLab.day(d.id); await sleep(80);
+            const c = document.querySelector('.pxl-panel'), t = (relatedTools(d.id) || []).find(x => pdPracticeLab.LABS[x.id]);
+            if (!c || c.id !== `pxl-day-${d.id}`) { f.push(`4. the Day ${d.id} tab did not show Day ${d.id}'s lab`); continue; }
+            if (!c.querySelector('.pxl-open')) f.push(`4. Day ${d.id}'s panel has no ▶ Open the lab`);
+            if (!/Tools for this session/.test(c.textContent)) f.push(`4. Day ${d.id}'s panel has no 🛠 Tools for this session`);
+            const go = c.querySelectorAll('.pxl-acts .pxl-go');
+            if (t && go.length !== pdPracticeLab.LABS[t.id].length) f.push(`4. Day ${d.id}'s panel has ${go.length} OPEN buttons for ${pdPracticeLab.LABS[t.id].length} activities`);
+            const seen = new Set(); c.querySelectorAll('.pxl-tool').forEach(b => { const k = b.getAttribute('onclick'); if (seen.has(k)) f.push(`4. Day ${d.id}'s Tools row offers ${b.textContent.trim()} twice`); seen.add(k); });
+        }
+        if (!document.querySelector(".pxl-any [onclick=\"goto('activities')\"]")) f.push('4. 📋 Activities is not on the Practice page');
         pdPracticeLab.all(true); await sleep(150);
         if (document.querySelector('.pxl-grid')) f.push('4. "☰ Every practice item, by type" did not open the full list');
         pdPracticeLab.all(false);
@@ -133,5 +145,5 @@ const failures = []; const fail = (m) => failures.push(m);
     out.forEach(fail);
     await browser.close();
     if (failures.length) { console.error('Practice Lab check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice Lab page has a card per day with its tools, no button is mislinked, each activity shows the breadcrumb row and the day\'s activity list, and the trainee\'s assigned LSH CaseWorX case is named and opens on its file.');
+    console.log('🧪 Practice Lab: its own step (no deck slide), deck → lab → Knowledge Check buttons work for every day, LABS match the activities drawn, the Practice page has a Day tab per day, each day with its tools once and an OPEN per activity, no button is mislinked, each activity shows the breadcrumb row and the day\'s activity list, and the trainee\'s assigned LSH CaseWorX case is named and opens on its file.');
 })().catch(e => { console.error(e); process.exit(1); });
