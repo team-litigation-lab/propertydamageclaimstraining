@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/ranking.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: A request the Worker can't read is refused with a 4xx, never a crash with its stack trace
+        run: node .github/scripts/bad-requests.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
       - name: Claim documents and handouts exist, document references resolve
