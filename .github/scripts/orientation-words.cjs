@@ -1,11 +1,12 @@
 // 🧭 The Orientation deck (orientSlides: the deck a trainer shares with trainees on day one, and its PDF) describes this
 // course. The shared engine's copy said "Ten days to work like a strategic, trusted Executive & Personal Assistant …
 // from Day 1 to Day 10", "short topics across 10 days", "Your 10-day roadmap" and "Days 1–10": js/blueprint-content.js
-// rewrote that wording on the Handouts card only. This reads every Orientation slide and fails on the EA/PA course's words.
+// rewrote that wording on the Handouts card only; and its last slide told trainees to sign in with their name and batch
+// code, a form this program no longer has (they sign in on the LSH Training Portal). This reads every Orientation slide and fails on the EA/PA course's words.
 // Usage: node .github/scripts/orientation-words.cjs http://localhost:8787/
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:8787/';
-const WRONG = /Executive|Personal Assistant|Elias|Thorne|\bTen days\b|\b10 days\b|10-day roadmap|Days 1–10|Day 10\b/i;
+const WRONG = /Executive|Personal Assistant|Elias|Thorne|\bTen days\b|\b10 days\b|10-day roadmap|Days 1–10|Day 10\b|your batch code/i;
 (async () => {
     const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
     const failures = [];

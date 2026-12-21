@@ -199,6 +199,9 @@ window.LSH_BLUEPRINT = {
     .replace(/short topics across 10 days/g, `short topics across ${days()} days`)
     .replace(/Your 10-day roadmap/g, `Your ${days()}-day roadmap`)
     .replace(/Days 1–10 ·/g, `Days 1–${days()} ·`)
+    // (trainees sign in on the LSH Training Portal only: there is no name + batch form here any more, js/portal-gate.js)
+    .replace(/<b>Sign in<\/b><span>Last name, first name and your batch code\.<\/span>/,
+      '<b>Sign in</b><span>Sign in on the LSH Training Portal and open this program from there.</span>')
     .replace(/How the portal works — the 10-day roadmap, how each day runs, grading, certificate and ground rules\./,
       `How the portal works: the ${days()}-day roadmap, how each day runs, the Claim File, practice, grading, the certificate and the ground rules.`);
   const wrap = (name, each) => {
