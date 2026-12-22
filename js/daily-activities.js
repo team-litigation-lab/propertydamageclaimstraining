@@ -226,7 +226,7 @@ function renderDaForm(e){
   const s = daState();
   return `<div class="card da-form" id="daForm">
     <h3 style="margin:0 0 10px;color:var(--navy);font-size:16px;">${e.id ? "Edit activity" : "New activity"} · Day ${s.adminDay}</h3>
-    <label>Title<input type="text" id="daf_title" value="${esc(e.title || "")}" placeholder="e.g. Draft Elias's Monday briefing email"></label>
+    <label>Title<input type="text" id="daf_title" value="${esc(e.title || "")}" placeholder="e.g. Request Angela Carter's rental receipts"></label>
     <label>Instructions <span>(what the trainee should do — paste from your document; **bold**, "- " bullets and links work)</span><textarea id="daf_instr" rows="10">${esc(e.instructions || "")}</textarea></label>
     <div class="da-form-row"><b>Trainee answers with</b>
       <label class="da-check"><input type="checkbox" id="daf_text" ${!e.response || e.response.text !== false ? "checked" : ""}> Written answer</label>
