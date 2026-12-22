@@ -128,7 +128,7 @@ cats, personas = cats_personas.split("const ROLEPLAY_PERSONAS")
 replace_block("const ROLEPLAY_CATEGORIES = [", "\n];\n", cats.strip() + "\n")
 replace_block("const ROLEPLAY_PERSONAS= [", "\n];\n", "const ROLEPLAY_PERSONAS" + personas.strip() + "\n")
 replace_block("const CRISIS_SCENARIO_SETS = {", "\n};\n", "const CRISIS_SCENARIO_SETS = " + crisis.strip() + "\n")
-replace_block("const QUICK_PRACTICE_TOPIC_IDS = [", "];", 'const QUICK_PRACTICE_TOPIC_IDS = ["wheresmycar","rentalends","deductible","liabilitystall","supplementdelay","rentalcounter","lienholder","recordedstatement","storagedispute"];')
+replace_block("const QUICK_PRACTICE_TOPIC_IDS = [", "];", 'const QUICK_PRACTICE_TOPIC_IDS = ["wheresmycar","rentalends","deductible","liabilitystall","supplementdelay","rentalcounter","lienholder","recordedstatement","storagedispute","findthecar","releasepaperwork","teardownsupplement","partsbackorder"];')
 
 # ---------- 3. scripts: the PD pack (relative paths, so the page also works from a subfolder) ----------
 s = re.sub(r'<script src="/js/cm-mindset\.js[^"]*"></script>\n?', '', s)

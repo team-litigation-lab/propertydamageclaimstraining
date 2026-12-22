@@ -145,6 +145,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/roleplay-session.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔧🚛 Body shop and tow yard calls (five caller categories, each played by its own persona, old topic ids resolve, the prompt carries the role and the case, every day's Practice Lab lists its calls)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/shop-tow-calls.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
