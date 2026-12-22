@@ -9737,6 +9737,7 @@ function friendlyAiError(e){
   const m = String((e && e.message) || e || "");
   const trainer = !!(state.isAdmin || state.view==="admin");
   if(aiErrorIsRefusal(e)) return "The AI coach couldn't answer that one. Rephrase it and try again.";
+  if(e && e.unreadable) return "The AI coach's reply couldn't be read. Your work is saved — try again in a minute.";
   if(/GEMINI_API_KEY|ANTHROPIC_API_KEY|not configured|No AI key/i.test(m)) return trainer ? `No AI key is set on the server — add ANTHROPIC_API_KEY as a Secret on the Worker (${AI_SECRETS_PATH}).` : AI_UNAVAILABLE_MSG;
   if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return trainer ? (/gemini/i.test(m) ? `Claude didn't answer and the backup Gemini key is invalid — check ANTHROPIC_API_KEY (and GEMINI_API_KEY10, the backup) on the Worker (${AI_SECRETS_PATH}).` : `The AI key on the server is invalid — replace ANTHROPIC_API_KEY on the Worker (${AI_SECRETS_PATH}).`) : AI_UNAVAILABLE_MSG;
   if(/credit balance|billing|insufficient.{0,12}credit|balance is too low/i.test(m)) return trainer ? "The Anthropic account is out of credit — add credit under Billing in the Anthropic Console, then retry." : AI_UNAVAILABLE_MSG;
@@ -9822,6 +9823,32 @@ const GRADE_TIER_COLOR = {
   "Requires Remediation": "var(--danger)",
   "Not Yet — Keep Building": "var(--danger)"
 };
+/* The grader's JSON read the way it was meant (QA 2026-12: [{...}] or "30/35" saved 0 / NaN and spent the hand-in): a
+   one-element array is unwrapped, "30/35" (or "30 points") reads as 30, each score is held to its part's max. null when
+   a score is still missing or unreadable: never saved as 0 or NaN. */
+function readRubricReply(raw, maxes){
+  if(Array.isArray(raw) && raw.length===1) raw = raw[0];
+  if(!raw || typeof raw!=="object" || Array.isArray(raw)) return null;
+  const out = {};
+  for(const [k, max] of Object.entries(maxes)){
+    let v = raw[k];
+    if(typeof v==="string"){ const m = v.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:(?:\/|out of)\s*\d+(?:\.\d+)?|points?|pts?)?\.?$/i); v = m ? parseFloat(m[1]) : NaN; }
+    if(typeof v!=="number" || !isFinite(v)) return null;
+    out[k] = Math.max(0, Math.min(max, Math.round(v)));
+  }
+  const list = (x)=> Array.isArray(x) ? x.filter(y=>typeof y==="string" && y.trim()) : (typeof x==="string" && x.trim() ? [x] : []);
+  out.strengths = list(raw.strengths); out.blindspots = list(raw.blindspots); out.growthSuggestions = list(raw.growthSuggestions);
+  return out;
+}
+/* Ask the grader; a reply in the wrong shape is asked for once more, then it is an error (the hand-in is kept as
+   "⏳ Handed in" with no attempt used: js/pd-auto-grade.js), never a 0. */
+async function gradeRubricJson(prompt, maxes){
+  for(let i=0;i<2;i++){
+    const r = readRubricReply(await callAIJson(prompt, 900, undefined, "grading"), maxes);
+    if(r) return r;
+  }
+  const err = new Error("The grader's reply couldn't be read (no scores in it)."); err.unreadable = true; throw err;
+}
 async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionText, criteriaNotes){
   const quality = assessSubmissionQuality(submissionText);
   if(!quality.ok){
@@ -9861,11 +9888,8 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
-  const accuracyScore = Math.max(0, Math.min(35, Math.round(raw.accuracyScore||0)));
-  const presenceScore = Math.max(0, Math.min(30, Math.round(raw.presenceScore||0)));
-  const riskScore = Math.max(0, Math.min(20, Math.round(raw.riskScore||0)));
-  const efficiencyScore = Math.max(0, Math.min(15, Math.round(raw.efficiencyScore||0)));
+  const raw = await gradeRubricJson(prompt, {accuracyScore:35, presenceScore:30, riskScore:20, efficiencyScore:15});
+  const {accuracyScore, presenceScore, riskScore, efficiencyScore} = raw;
   const totalScore = accuracyScore + presenceScore + riskScore + efficiencyScore;
   return {
     accuracyScore, presenceScore, riskScore, efficiencyScore, totalScore,
@@ -9977,11 +10001,8 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
-  const blufScore = Math.max(0, Math.min(25, Math.round(raw.blufScore||0)));
-  const riskPrivilegeScore = Math.max(0, Math.min(25, Math.round(raw.riskPrivilegeScore||0)));
-  const composureScore = Math.max(0, Math.min(25, Math.round(raw.composureScore||0)));
-  const actProtocolScore = Math.max(0, Math.min(25, Math.round(raw.actProtocolScore||0)));
+  const raw = await gradeRubricJson(prompt, {blufScore:25, riskPrivilegeScore:25, composureScore:25, actProtocolScore:25});
+  const {blufScore, riskPrivilegeScore, composureScore, actProtocolScore} = raw;
   const totalScore = blufScore + riskPrivilegeScore + composureScore + actProtocolScore;
   return {
     blufScore, riskPrivilegeScore, composureScore, actProtocolScore, totalScore,
