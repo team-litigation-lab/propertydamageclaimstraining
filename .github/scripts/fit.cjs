@@ -1,6 +1,7 @@
 // 🖥 One screen, no scrolling (js/lsh-one-screen.js, js/pd-fit.js, js/pd-workstation.js, js/pd-practice-lab.js): on a
 // laptop (1366 × 768) and a large screen (1920 × 1080), every step of the course ends inside the window:
-//   · the dashboard, the 🧪 Practice page, each day's 📋 Training Agenda (the page a day opens on) and Objectives;
+//   · the dashboard (as a trainee, in a trainer's 👁 Trainee view and as a trainer), the 🧪 Practice page (and its
+//     "☰ Every practice item" list, every filter turned page by page, with one back button), each day's 📋 Training Agenda (the page a day opens on) and Objectives;
 //   · every deck page and Quick Check (after its pictures load), with the Previous / Next bar inside the window;
 //   · the Knowledge Check (its first question with Back / Next) and the checkpoint before it;
 //   · every Practice Lab activity (the 🖥 workstation), with its activity bar inside the window.
@@ -23,7 +24,6 @@ const failures = []; const fail = (m) => failures.push(m);
         const r = await page.evaluate(async () => {
             const sleep = ms => new Promise(res => setTimeout(res, ms));
             const pics = async () => { for (let k = 0; k < 40; k++) { const im = [...document.querySelectorAll('#app > main img')]; if (im.every(i => i.complete)) break; await sleep(50); } await sleep(30); };
-            state.isAdmin = true; state.adminPreview = false;   // every day open; the checkpoint is checked below as a trainee
             const out = []; let n = 0;
             const check = async (name, navSel) => {
                 n++;
@@ -40,6 +40,18 @@ const failures = []; const fail = (m) => failures.push(m);
                     else { const b = nav.getBoundingClientRect().bottom, mb = m.getBoundingClientRect().bottom; if (b > Math.min(mb, innerHeight) + 1) out.push(`${name}: its bar ends ${Math.round(b - Math.min(mb, innerHeight))}px below the window`); }
                 }
             };
+            // the dashboard as a trainee sees it (the ranking, 💬 Your feedback, the Competency Profile) and in a trainer's
+            // 👁 Trainee view (with its banner), once the cohort ranking has come in; then as a trainer
+            const names = (name) => { document.querySelectorAll('.rank-list .nm').forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.push(`${name}: the ranking cuts the name "${x.textContent}"`); });
+                // the row under the day cards (🧪 Next activity, ▶ Resume, 🎓 Certificate, 💬 feedback) on one line, nothing past its edge
+                const row = document.querySelector('main.main-dash .cm-next-foot'); if (!row) return;
+                const R = row.getBoundingClientRect();
+                row.querySelectorAll('button, .cert-hero-locked').forEach(b => { const q = b.getBoundingClientRect(); if (q.width && (q.right > R.right + 1 || q.left < R.left - 1 || q.height > 52)) out.push(`${name}: "${b.textContent.trim().slice(0, 30)}" in the row under the day cards is squeezed or past its edge`); }); };
+            state.isAdmin = false; state.adminPreview = false; goto('dashboard'); await sleep(1500); await check('dashboard (trainee)'); names('dashboard (trainee)');
+            // a returning trainee: ▶ Resume where you left off joins the row
+            goto('day', 1); state.dayViewMode = 'slides'; render(); nextSlide(); await sleep(100); goto('dashboard'); await sleep(900); await check('dashboard (trainee, ▶ Resume)'); names('dashboard (trainee, ▶ Resume)');
+            state.adminPreview = true; goto('dashboard'); await sleep(1500); await check('dashboard (👁 Trainee view)'); names('dashboard (👁 Trainee view)');
+            state.isAdmin = true; state.adminPreview = false;   // every day open; the checkpoint is checked below as a trainee
             goto('dashboard'); await sleep(150); await check('dashboard');
             goto('practice'); await sleep(150); await check('🧪 Practice Lab page');
             goto('clientprofile'); await sleep(100);
@@ -51,6 +63,13 @@ const failures = []; const fail = (m) => failures.push(m);
                 if (m.scrollHeight - m.clientHeight > 2 && !P.on) out.push(`${name}: ${m.scrollHeight - m.clientHeight}px below the fold and not paged`);
                 if (P.on) { if (!bar || bar.hidden || bar.getBoundingClientRect().bottom > innerHeight) out.push(`${name}: its page bar is off screen`);
                     for (let k = 0; k < P.starts.length; k++) if (P.ends[k] - P.starts[k] > m.clientHeight) out.push(`${name}: page ${k + 1} is taller than the screen`); } };
+            // 🧪 Practice → "☰ Every practice item": the old list, every filter, turned page by page, with one way back
+            goto('practice'); pdPracticeLab.all(); await sleep(100);
+            for (const [g, v] of [['day', 'all'], ['day', '1'], ['day', '3'], ['day', 'all'], ['cat', 'think'], ['cat', 'talk'], ['cat', 'do'], ['cat', 'all']]) {
+                pxSetFilter(g, v); const name = `🧪 Every practice item · ${g} ${v}`; await paged(name);
+                const backs = [...document.querySelectorAll('#app > main button')].filter(b => b.offsetParent && /^←/.test(b.textContent.trim()));
+                if (backs.length !== 1) out.push(`${name}: ${backs.length} back buttons (${backs.map(b => b.textContent.trim()).join(' · ')})`); }
+            pdPracticeLab.all(false);
             for (const v of ['casedocs', 'tools', 'handouts', 'facilitatorguide', 'calls', 'notes', 'orientation', 'tasks', 'activities']) { try { goto(v); } catch (e) { continue; } await paged(`📄 ${v}`); }
             for (const t of ['audit', 'scorecard', 'sop', 'cues', 'studio', 'fbstyle']) { try { goto('admin'); setAdminTab(t); render(); } catch (e) { continue; } await sleep(300); await paged(`📄 admin · ${t}`); }
             for (const d of DAYS) {
@@ -73,5 +92,5 @@ const failures = []; const fail = (m) => failures.push(m);
     }
     await browser.close();
     if (failures.length) { console.error('One-screen check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity, each day's Training Agenda), nothing scrolls the window.`);
+    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard as a trainee, in 👁 Trainee view and as a trainer, Practice Lab page, every filter of its "☰ Every practice item" list, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity, each day's Training Agenda), nothing scrolls the window.`);
 })().catch(e => { console.error(e); process.exit(1); });

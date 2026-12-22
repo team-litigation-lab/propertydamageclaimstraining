@@ -153,6 +153,22 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/links.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 📋 Start on a day card opens the day's Training Agenda first, then the deck (a trainee mid-deck resumes on their page)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/day-agenda.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⬅ Back / Forward return to the right page (pages with no address of their own get their own history entry; one top-bar button lit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/history.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 💬 The Feedback and "Return to LSH CaseWorX" pills sit in the footer line, never over the page or the footer's text
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/pills.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🛡 Admin on one screen (🏅 Scorecards' page 1 starts its table, Admin Master Control's sub-tabs on one row, one top-bar button lit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-layout.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 Hands-on simulators (Document Viewer, LSH CaseWorX side by side)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

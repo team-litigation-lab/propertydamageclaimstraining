@@ -265,6 +265,11 @@ const st = document.createElement("style"); st.id = "pd-admin-shell"; st.textCon
    frosted glass over the photo), stat tiles and tables in the same navy-and-white look */
 .eash-amc .eash-tabs{background:transparent;border-radius:0;padding:0;margin:0;}
 .eash-amc .eash-sub-b.admin-tab-btn{border-radius:0;box-shadow:none;}
+/* its seven sub-tabs on one row (they wrapped, leaving 🗣 Feedback Style alone on a second line); on a narrower window
+   they share the rows evenly */
+.eash-amc .admin-tabs.eash-subs{flex-wrap:nowrap;gap:2px;}
+.eash-amc .admin-tabs.eash-subs > .eash-sub-b.admin-tab-btn{flex:0 1 auto;margin:0 0 -2px !important;padding:10px 14px;white-space:nowrap;}
+@media(max-width:1300px){ .eash-amc .admin-tabs.eash-subs{flex-wrap:wrap;} .eash-amc .admin-tabs.eash-subs > .eash-sub-b.admin-tab-btn{flex:1 1 auto;padding:8px 10px;font-size:14px;} }
 .eash-amc-banner .eash-sub{max-width:90ch;font-size:14px;line-height:1.5;color:#D9DDEA;margin:4px 0 0;} .eash-amc-banner .eash-sub b{color:#fff;}
 .eash-amc-banner .eash-acts .btn{background:#262B45 !important;border:1px solid #5A6080 !important;color:#fff !important;font-weight:800;box-shadow:none !important;}
 .eash-amc-banner .eash-acts .btn:hover{background:#343A5C !important;}

@@ -9,7 +9,7 @@
      · nothing moves in the page: the same elements, links, fields and buttons, only the part on screen shows, so
        every handler, link and saved field works as before. A phone (no one-screen) scrolls as it always did.
    The dashboard, the deck, the Knowledge Check, the Practice Lab, the 🧪 Practice Lab page and the 📂 Case Profile are
-   built to fit on their own and are never paged. Presentation only. Checked by .github/scripts/fit.cjs.
+   built to fit on their own and are never paged (the 🧪 Practice page's "☰ Every practice item" list is, a filter at a time). Presentation only. Checked by .github/scripts/fit.cjs.
    window.pdPager: {run, go, state}.
    ============================================================ */
 (function(){
@@ -21,7 +21,9 @@ let P = {view: "", key: "", starts: [], ends: [], i: 0, on: false};
 let bar = null, spacer = null, busy = false;
 
 const main = () => document.querySelector("#app > main");
-const keyOf = () => [state.view, state.adminTab || "", state.scSub || "", state.dayId || ""].join("|");
+// (the 🧪 Practice page's "☰ Every practice item" list is a long page: it is paged, per filter)
+const keyOf = () => [state.view, state.adminTab || "", state.scSub || "", state.dayId || "", state.view === "practice" && state.pxAll ? "all:" + JSON.stringify(state.pxFilter || {}) : ""].join("|");
+const skip = () => SKIP.has(state.view) && !(state.view === "practice" && state.pxAll);
 const off = m => { m.classList.remove("pg-paged"); m.style.clipPath = ""; m.style.paddingBottom = ""; if(spacer && spacer.parentNode) spacer.remove(); if(bar) bar.hidden = true; P.on = false; };
 
 function units(el, avail, depth, out){
@@ -30,7 +32,10 @@ function units(el, avail, depth, out){
     const cs = getComputedStyle(c);
     if(cs.display === "none" || cs.position === "fixed" || cs.position === "absolute") continue;
     const h = c.offsetHeight; if(!h) continue;
-    if(h > Math.min(avail, 220) && depth < 7 && c.children.length > 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName)) units(c, avail, depth + 1, out);
+    // (a wrapper with one child, such as a table's scroll box, is opened up too, and a table always is: a table is cut
+    // between its rows, so a screen that has room for some of them starts the table)
+    if(depth < 7 && ((h > Math.min(avail, 220) && c.children.length >= 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName))
+      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1) || (c.children.length === 1 && c.firstElementChild.tagName === "TABLE"))) units(c, avail, depth + 1, out);
     else out.push(c);
   }
   return out;
@@ -46,7 +51,9 @@ function build(m){
   const starts = [0]; let s = 0;
   for(const u of U){
     if(u.b - s <= avail) continue;
-    if(u.t > s + 1){ s = Math.max(s + 1, u.t - 6); starts.push(s); }
+    // a block that fits a screen starts the next one; a block taller than a screen is cut anyway, so it starts where
+    // the page is (a page is never left with only its heading)
+    if(u.t > s + 1 && u.b - u.t <= avail){ s = Math.max(s + 1, u.t - 6); starts.push(s); }
     while(u.b - s > avail){ s += avail; starts.push(s); }   // a block taller than the screen: cut at the screen's height
   }
   const ends = starts.map((st, k) => Math.min(st + avail, k + 1 < starts.length ? starts[k + 1] : end + 8));
@@ -79,7 +86,7 @@ function run(keep){
   const m = main(); if(!m) return;
   const oneScreen = document.body.classList.contains("one-screen");
   const k = keyOf();
-  if(!oneScreen || SKIP.has(state.view) || document.body.classList.contains("ws-fit")){ off(m); P.key = k; return; }
+  if(!oneScreen || skip() || document.body.classList.contains("ws-fit")){ off(m); P.key = k; return; }
   const was = P.on && P.key === k ? P.i : 0;
   off(m); m.scrollTop = 0;
   if(m.scrollHeight - m.clientHeight <= 2){ P.key = k; return; }

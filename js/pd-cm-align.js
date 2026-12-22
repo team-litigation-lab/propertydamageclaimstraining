@@ -63,19 +63,46 @@ function go(){ const n = next(); if(n) window.pdPracticeLab.open(n.tool, n.i); }
 function nextFoot(){
   if(state.view !== "dashboard") return;
   const main = document.querySelector("#app main.main-dash"), grid = main && main.querySelector(".dash-main .module-grid"); if(!grid) return;
-  const n = next(), row = main.querySelector(".cm-next-foot");
-  if(!n){ if(row) row.remove(); return; }
-  const html = `🧪 Next activity<span>Day ${n.dayId}: ${E(n.title)}</span>`;
-  const old = row && row.querySelector(".cm-next-btn");
-  if(old){ if(old.innerHTML !== html) old.innerHTML = html; }
+  const n = next();
+  let r = main.querySelector(".cm-next-foot");
+  if(!r){ r = document.createElement("div"); r.className = "cm-next-foot"; grid.after(r); }
+  const old = r.querySelector(".cm-next-btn");
+  if(!n){ if(old) old.remove(); }
   else{
-    const r = document.createElement("div"); r.className = "cm-next-foot";
-    const b = document.createElement("button"); b.type = "button"; b.className = "dash-resume-btn cm-next-btn"; b.title = "Open your next unfinished Practice Lab activity";
-    b.innerHTML = html; b.onclick = go; r.appendChild(b); grid.after(r);
+    const html = `🧪 Next activity<span>Day ${n.dayId}: ${E(n.title)}</span>`;
+    if(old){ if(old.innerHTML !== html) old.innerHTML = html; }
+    else{
+      const b = document.createElement("button"); b.type = "button"; b.className = "dash-resume-btn cm-next-btn"; b.title = "Open your next unfinished Practice Lab activity";
+      b.innerHTML = html; b.onclick = go; r.insertBefore(b, r.firstChild);
+    }
+    const b = r.querySelector(".cm-next-btn"), t = `Open your next unfinished Practice Lab activity: Day ${n.dayId}, ${n.title}`; if(b.title !== t) b.title = t;
   }
-  // the 🎓 Certificate line joins the row (it is the same element, moved: its own button goes with it), so the day cards keep their room
-  const r = main.querySelector(".cm-next-foot"), cert = main.querySelector(".dash-main > .bottom-actions");
-  if(r && cert && cert.parentNode !== r) r.appendChild(cert);
+  // the 🎓 Certificate line and the 💬 feedback card join the row (the same elements, moved: their own buttons go with
+  // them), so the day cards keep their room and the dashboard stays one screen
+  const cert = main.querySelector(".dash-main > .bottom-actions");
+  if(cert && cert.parentNode !== r) r.appendChild(cert);
+  const res = r.querySelector(".resume-btn"); if(res){ const t = res.textContent.replace(/\s+/g, " ").trim(); if(res.title !== t) res.title = t; }
+  const below = main.querySelector(".dash-main > .lsha-below");
+  if(below){ [...below.querySelectorAll(":scope > .tfb-dash")].forEach(x => { r.appendChild(x); const sub = x.querySelector(":scope > .sub"); if(sub && !x.title) x.title = sub.textContent.trim(); });
+    if(!below.children.length) below.remove(); }
+  if(!r.children.length) r.remove();
+}
+/* a trainee's dashboard (the ranking, 💬 Your feedback, the Competency Profile) fits one screen at 1366 × 768 too: the
+   Competency Profile goes beside 🧰 Know Your Tools (a row) in the strip's left column, the ranking's formula moves to
+   its tooltip, and the graded-calls / simulators tiles are one slim row under the scores */
+function compact(){
+  if(state.view !== "dashboard") return;
+  const dm = document.querySelector("#app main.main-dash .dash-main"), util = dm && dm.querySelector(".lsha-strip > .lsha-util");
+  if(!util) return;
+  const comp = dm.querySelector(":scope > .comp-strip");
+  if(comp && comp.parentNode !== util) util.appendChild(comp);
+  const empty = util.querySelector(".comp-strip-empty");
+  if(empty && empty.title !== empty.textContent.trim()) empty.title = empty.textContent.trim();
+  const rank = dm.querySelector(".rank-card"), f = rank && rank.querySelector(":scope > .sub");
+  if(f){ const t = "My Scorecard · " + f.textContent.trim(); if(rank.title !== t) rank.title = t; }
+  const ex = [...dm.querySelectorAll(".lsha-strip .dash-side .lsha-extra:not(.tfb-dash)")].sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0));
+  ex.forEach((c, i) => { const l = c.querySelector(".lbl"); if(l && !c.title) c.title = l.textContent.trim();
+    const rest = ex.length === 2 && i === 0; if(c.classList.contains("pdca-rest") !== rest) c.classList.toggle("pdca-rest", rest); });
 }
 
 /* ---------- the day's first page: CM's 📋 Training Agenda (one screen) ----------
@@ -109,7 +136,7 @@ if(typeof window.renderDayIntro === "function"){
   try{ renderDayIntro = window.renderDayIntro; }catch(e){}
 }
 
-function apply(){ try{ bar(); knowTools(); nextFoot(); }catch(e){ if(window.console) console.warn("pd-cm-align:", e); } }
+function apply(){ try{ bar(); knowTools(); nextFoot(); compact(); }catch(e){ if(window.console) console.warn("pd-cm-align:", e); } }
 if(typeof window.afterRender === "function"){
   const __after = window.afterRender;
   window.afterRender = function(){ const r = __after.apply(this, arguments); apply(); return r; };
@@ -117,7 +144,12 @@ if(typeof window.afterRender === "function"){
 // the bar is also repainted by other files after a render (the Guides menu, 🎓 LSH Academy Index): once more when they settle
 const mo = new MutationObserver(() => { mo.disconnect(); apply(); watch(); });
 function watch(){ const tb = document.querySelector(".topbar"); if(tb) mo.observe(tb, {childList: true, subtree: true}); else setTimeout(watch, 300); }
-if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { apply(); watch(); }); else { apply(); watch(); }
+// the dashboard's own blocks (the scores, 💬 feedback, the Competency Profile) are put in place by other files after a
+// render, some a moment later (the cohort ranking): the dashboard's rows are laid out again once they settle
+let dashPending = 0;
+const dashMo = new MutationObserver(() => { if(state.view === "dashboard" && !dashPending) dashPending = requestAnimationFrame(() => { dashPending = 0; try{ nextFoot(); compact(); }catch(e){} }); });
+function watchDash(){ const app = document.getElementById("app"); if(app) dashMo.observe(app, {childList: true, subtree: true}); else setTimeout(watchDash, 300); }
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { apply(); watch(); watchDash(); }); else { apply(); watch(); watchDash(); }
 
 const X = ":not(#pdca):not(.pdca1):not(.pdca2):not(.pdca3):not(.pdca4)", XXX = X + X + X;
 const st = document.createElement("style"); st.id = "pd-cm-align"; st.textContent = `
@@ -180,6 +212,62 @@ html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{margin:0 !important
 @container (max-height:170px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:2 !important;} }
 @container (max-height:136px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:1 !important;} }
 @container (max-height:100px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:none !important;} }
+/* the row under the day cards: 🧪 Next activity · 🎓 Certificate · 💬 feedback, one line on a computer */
+html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{margin:0 !important;display:flex !important;flex-direction:row !important;align-items:center !important;gap:10px !important;flex:0 1 auto;min-width:0;
+  padding:6px 12px !important;background:#FFFFFF !important;border:1px solid #E2E8F0 !important;border-top:3px solid #F59E0B !important;border-radius:14px !important;box-shadow:0 6px 16px -10px rgba(15,23,42,.35) !important;}
+html body .dash-main > .cm-next-foot > .tfb-dash .lbl${XXX}{margin:0 !important;white-space:nowrap;font-size:12px !important;font-weight:800 !important;letter-spacing:.08em !important;text-transform:uppercase;color:#0F172A !important;}
+html body .dash-main > .cm-next-foot > .tfb-dash > .sub${XXX}{display:none !important;}
+html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-stars${XXX}{margin:0 !important;white-space:nowrap;}
+html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-stars button{color:#D97706 !important;font-size:17px !important;}
+html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-actions${XXX}{display:flex;gap:6px;margin:0 !important;}
+html body .dash-main > .cm-next-foot > .tfb-dash .btn${XXX}{white-space:nowrap;padding:5px 12px !important;font-size:13px !important;margin:0 !important;}
+@media(min-width:1001px){
+  html body .dash-main > .cm-next-foot${XXX}{flex-wrap:nowrap !important;}
+  /* each button keeps its name whole; what it points at (the activity, the page to resume) ends in "…" when the row is full */
+  html body .dash-main > .cm-next-foot > .cm-next-btn${XXX}, html body .dash-main > .cm-next-foot .resume-btn${XXX}{flex:0 1 auto;min-width:0;white-space:nowrap !important;display:inline-flex !important;align-items:center;gap:6px;}
+  html body .dash-main > .cm-next-foot > .cm-next-btn span${XXX}, html body .dash-main > .cm-next-foot .resume-btn span${XXX}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{flex:0 1 auto;min-width:0;display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:10px;}
+  html body .dash-main > .cm-next-foot > .bottom-actions > *${XXX}{margin:0 !important;}
+  html body .dash-main > .cm-next-foot > .bottom-actions > .cert-hero-locked${XXX}{flex:0 0 auto;}
+  html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{flex:0 0 auto;}
+}
+/* with ▶ Resume in the row too, the stars wait inside ✍ Write feedback (a narrower screen) */
+@media(max-width:1600px){ html body .dash-main > .cm-next-foot:has(.resume-btn) > .tfb-dash .tfb-dash-stars${XXX}{display:none !important;} }
+/* a trainee's strip: 🧰 Know Your Tools as a row, the Competency Profile under it (4 × 2), beside the scores */
+html body .lsha-strip > .lsha-util:has(> .comp-strip)${XXX}{display:flex !important;flex-direction:column;gap:8px;}
+@media(min-width:1001px){
+html body .lsha-util:has(> .comp-strip) > .kt-card.lsha-ucard${XXX}${X}{flex:0 0 auto;flex-direction:row !important;align-items:center !important;gap:12px !important;padding:8px 12px !important;}
+html body .lsha-util:has(> .comp-strip) > .kt-card.lsha-ucard > div${XXX}{flex:1 1 auto;flex-direction:row !important;align-items:center !important;gap:10px !important;}
+html body .lsha-util:has(> .comp-strip) > .kt-card.lsha-ucard > div > b${XXX}{flex:0 0 auto;white-space:nowrap;}
+html body .lsha-util:has(> .comp-strip) > .kt-card.lsha-ucard > div > small${XXX}{font-size:12.5px !important;line-height:1.35 !important;}
+html body .lsha-util:has(> .comp-strip) > .kt-card.lsha-ucard > .btn${XXX}${X}{flex:0 0 auto;width:auto !important;padding:7px 18px !important;}
+}
+html body .lsha-util > .comp-strip${XXX}{flex:1 1 auto;margin:0 !important;padding:8px 12px !important;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-content:start;
+  background:#0F172A !important;border:1px solid rgba(245,158,11,.30) !important;border-radius:16px !important;box-shadow:none !important;}
+html body .lsha-util > .comp-strip > .comp-strip-head${XXX}{grid-column:1 / -1;margin:0 !important;flex-wrap:nowrap;align-items:baseline;}
+html body .lsha-util > .comp-strip:has(> .comp-strip-empty) > .comp-strip-head${XXX}{grid-column:1;}
+html body .lsha-util > .comp-strip:has(> .comp-strip-empty) > .comp-strip-head > span${XXX}{display:none;}
+html body .lsha-util > .comp-strip > .comp-strip-head h3${XXX}{white-space:nowrap;font-size:12px !important;}
+html body .lsha-util > .comp-strip > .comp-strip-head > span${XXX}{font-size:11px !important;white-space:nowrap;}
+html body .lsha-util > .comp-strip > .comp-strip-empty${XXX}{grid-column:2;margin:0 !important;font-size:11.5px !important;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+html body .lsha-util > .comp-strip > .comp-strip-grid${XXX}{grid-column:1 / -1;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px 12px !important;}
+html body .lsha-util > .comp-strip .comp-cell-top${XXX}{font-size:11px !important;line-height:1.25 !important;min-height:0 !important;}
+html body .lsha-util > .comp-strip .comp-track${XXX}{height:5px !important;margin-top:3px !important;}
+@media(max-width:760px){ html body .lsha-util > .comp-strip > .comp-strip-grid${XXX}{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} }
+/* the ranking tile: its formula in the tooltip, the names on one line each, a little wider than the other scores */
+@media(min-width:1001px){
+  html body .lsha-strip .dash-side:has(> .dash-side-inner > .rank-card.lsha-kpi):not(.lsha-few)${XXX}${X}{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.55fr) !important;}
+}
+html body .lsha-strip .dash-side .rank-card.lsha-kpi > .sub${XXX}${X}{display:none !important;}
+html body .lsha-strip .dash-side .rank-card.lsha-kpi .lbl${XXX}${X}{white-space:normal !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;letter-spacing:.03em !important;}
+html body .lsha-strip .dash-side .rank-card .rank-list${XXX}{margin:4px 0 0 !important;}
+html body .lsha-strip .dash-side .rank-card .rank-list li${XXX}{padding:1px 4px !important;font-size:11.5px !important;gap:5px !important;line-height:1.35;}
+html body .lsha-strip .dash-side .rank-card .rank-list li .rk${XXX}{width:18px !important;font-size:12px !important;flex:0 0 auto;}
+/* the graded calls / simulators tiles: one slim line each under the scores (the first, the longer, a little wider) */
+html body .lsha-strip .dash-side .lsha-extra:not(.tfb-dash):not(.lsha-wide)${XXX}${X}{grid-column:span 2 !important;}
+html body .lsha-strip .dash-side .lsha-extra.pdca-rest:not(.tfb-dash):not(.lsha-wide)${XXX}${X}{grid-column:span 3 !important;}
+html body .lsha-strip .dash-side .lsha-extra:not(.tfb-dash)${XXX}${X}{align-items:center !important;padding:5px 10px !important;min-width:0;}
+html body .lsha-strip .dash-side .lsha-extra:not(.tfb-dash) .lbl${XXX}${X}{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
 html body .cm-next-btn${X}{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:8px 20px;font:800 15px 'Plus Jakarta Sans','Inter',sans-serif;cursor:pointer;
   background:linear-gradient(135deg,#F6CD6A,#E9A93A) !important;color:#0F172A !important;box-shadow:0 6px 16px -8px rgba(245,158,11,.7);}
 html body .cm-next-btn span{font-weight:600;font-size:14px;color:#1E293B;}

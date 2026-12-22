@@ -6276,7 +6276,7 @@ function renderTopbar(){
         <div class="nav">
           ${views.map(([id,label])=>`<button class="${state.view===id?'active':''}" onclick="goto('${id}')">${label}${id==="tasks" && openTasksCount() ? `<span class="nav-badge">${openTasksCount()}</span>` : ""}</button>`).join("")}
           ${(state.traineeId && !state.isAdmin) ? `<button type="button" class="nav-focus" onclick="openFocusPanel()" title="My Focus — trainer feedback and what to work on next">🎯 Focus${focusNewCount()?`<span class="nav-badge">${focusNewCount()}</span>`:""}</button>` : ""}
-          ${(state.portalOnly && !state.isAdmin) ? "" : `<button class="${state.view==='admin'?'active':''}" onclick="openAdmin()">🛡 Admin</button>`}
+          ${(state.portalOnly && !state.isAdmin) ? "" : `<button class="${state.view==='admin' && !adminOnScorecards()?'active':''}" onclick="openAdmin()">🛡 Admin</button>`}
         </div>
       </div>
     </div>
@@ -7963,14 +7963,27 @@ const BOOT_ROUTE_HASH = String(location.hash||"");
 function restoreBootRouteHash(){
   if(BOOT_ROUTE_HASH.indexOf("#/")===0 && location.hash!==BOOT_ROUTE_HASH){ try{ history.replaceState(history.state, "", location.pathname + location.search + BOOT_ROUTE_HASH); }catch(e){} }
 }
+// A page without an address of its own (🧰 All tools, 📞 the Call Sim, 🛡 Admin, 🏅 Scorecards…) is told apart by its
+// view (🛡 Admin by its section: 🏅 Scorecards or Admin Master Control), kept in its history entry's state.
+const ADMIN_SCORE_TABS = ["scorecard","scorecards","rankings","tfeedback","rankreport"];
+function adminOnScorecards(){ return ADMIN_SCORE_TABS.includes(state.adminTab || "scorecard"); }
+function routeLessEntry(){ return {key: state.view==="admin" ? "admin:" + (adminOnScorecards() ? "scorecards" : "control") : state.view, view: state.view, adminTab: state.adminTab || null}; }
 function syncRouteHash(){
   if(!state.routeReady) return;
   const h = routeHash();
   if(!h){
-    // A page without its own address: drop the old one so a duplicated tab doesn't open the wrong page.
-    if(String(location.hash).indexOf("#/")===0 && !state.resumePending && (state.traineeId || state.isAdmin) && !["login","pendingApproval","registrationDenied"].includes(state.view)){
-      try{ history.replaceState(history.state, "", location.pathname + location.search); }catch(e){}
-    }
+    // A page without its own address: the old address goes (so a duplicated tab doesn't open the wrong page), and the
+    // page gets its own history entry (same URL, its view in the entry's state), so Back returns to the page before it
+    // and Forward comes back here (popstate below).
+    if(state.resumePending || !(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
+    const st = history.state || {}, e = routeLessEntry(), depth = routeDepth();
+    if(st.lshView && st.lshView.key===e.key && !location.hash) return;
+    try{
+      if(String(location.hash).indexOf("#/")===0 || st.lshView){
+        routeTrailSet(depth+1, "");
+        history.pushState({lshDepth:depth+1, lshView:e}, "", location.pathname + location.search);
+      }else history.replaceState(Object.assign({}, st, {lshDepth:depth, lshView:e}), "", location.pathname + location.search);
+    }catch(err){}
     return;
   }
   if(location.hash===h) return;
@@ -7978,7 +7991,7 @@ function syncRouteHash(){
   // Back / Forward buttons (and the in-page "← Back to …" button) return to the previous page.
   const from = String(location.hash||""), depth = routeDepth();
   try{
-    if(from.indexOf("#/")===0 && !state.resumePending){
+    if((from.indexOf("#/")===0 || (history.state && history.state.lshView)) && !state.resumePending){
       routeTrailSet(depth+1, h);
       history.pushState({lshDepth:depth+1}, "", location.pathname + location.search + h);
     }else{
@@ -8036,6 +8049,16 @@ function openRouteFromHash(){
 }
 function openInNewTab(){ syncRouteHash(); window.open(location.href, "_blank"); }
 function openRouteInNewTab(hash){ window.open(location.pathname + location.search + hash, "_blank"); }
+// Back / Forward onto a page without an address (its entry has no hash): open that page again.
+window.addEventListener("popstate", (ev)=>{
+  if(!(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
+  const v = ev.state && ev.state.lshView;
+  if(location.hash || !v || !v.view) return;   // (a page with an address: the hashchange below opens it)
+  if(v.view==="admin" && !state.isAdmin) return;
+  if(v.view==="admin" && v.adminTab) state.adminTab = v.adminTab;
+  if(routeLessEntry().key===v.key && state.view===v.view) return;
+  goto(v.view);
+});
 window.addEventListener("hashchange", ()=>{
   if(!(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
   if(location.hash && location.hash!==routeHash()) openRouteFromHash();
@@ -12754,7 +12777,8 @@ window.downloadNotesPdf = downloadNotesPdf;
    ============================================================ */
 
 function openAdmin(){
-  if(state.isAdmin){ goto("admin"); return; }
+  // (🏅 Scorecards has its own top-bar button: 🛡 Admin opens Admin Master Control)
+  if(state.isAdmin){ if(adminOnScorecards()) state.adminTab = "audit"; goto("admin"); return; }
   const overlay=document.createElement("div");
   overlay.className="overlay";
   overlay.innerHTML=`
@@ -17479,18 +17503,18 @@ window.addEventListener("unhandledrejection", (ev)=>{ const e = ev.reason; if(e 
 window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message && !/ResizeObserver|Script error/.test(ev.message)) showActionError(new Error(ev.message), ""); });
 
 </script>
-<script src="js/pd-updates.js?v=8"></script>
+<script src="js/pd-updates.js?v=9"></script>
 <script src="js/pd-documents.js?v=1"></script>
 <script src="js/pd-skillbuilders.js?v=10"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
 <script src="js/pd-case-profile.js?v=3"></script>   <!-- 📂 the Claim File as the LSH Nexus Case Profile: hero, 12 tabs, one dossier card (one screen) -->
-<script src="js/pd-simulators.js?v=2"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
-<script src="js/pd-practice.js?v=5"></script>
+<script src="js/pd-simulators.js?v=3"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
+<script src="js/pd-practice.js?v=6"></script>
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
-<script src="js/pd-canva.js?v=7"></script>
+<script src="js/pd-canva.js?v=8"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=5"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
-<script src="js/pd-caseworx-cases.js?v=2"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
+<script src="js/pd-practice-lab.js?v=6"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-caseworx-cases.js?v=3"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
 <script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
@@ -17513,7 +17537,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🏅 Scorecards (Admin) and 🏅 My Scorecard: the standard LSH Scorecard (the same file in every linear course), and what this course grades -->
 <script src="/js/lsh-scorecard.js?v=2026.12.03-blue"></script>
 <script src="js/pd-scorecard-setup.js?v=3"></script>
-<script src="js/pd-admin-shell.js?v=1"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
+<script src="js/pd-admin-shell.js?v=2"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
 <script src="/js/portal-link.js?v=4"></script>
 <script src="/js/show-password.js?v=1"></script>
 <script src="/js/lsh-card-frame.js?v=3"></script>
@@ -17525,13 +17549,13 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-hero-logo.js?v=3"></script>
 <script src="/js/lsh-nexus-design.js"></script>   <!-- 🎨 LSH Nexus design standard: the shared look (navy, gold, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="/js/lsh-academy-ui.js?v=1"></script>   <!-- 🏛 LSH Academy UI: the Case Management course's layout and tokens (top bar, dashboard strip, day overview, deck dock), presentation only -->
-<script src="js/pd-cm-align.js?v=1"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
+<script src="js/pd-cm-align.js?v=3"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="js/pd-bold.js?v=1"></script>   <!-- 🔠 big and bold: the LSH type standard (loaded last) -->
 <script src="js/pd-nexus.js?v=2"></script>   <!-- 🎨 LSH Nexus: the master design standard (navy #1A2238, gold gradient, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
-<script src="js/pd-fit.js?v=2"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
-<script src="js/pd-pager.js?v=1"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
+<script src="js/pd-fit.js?v=3"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
+<script src="js/pd-pager.js?v=4"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
 <script src="js/pd-lab-layout.js?v=4"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>

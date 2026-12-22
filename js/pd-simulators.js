@@ -88,7 +88,7 @@ function facts(){
 function keyStrip(){
   const F = facts(); if(!F.length) return "";
   return `<div class="sim-key"><span class="sim-key-h">📋 Case to key</span>${F.map(([k, v]) =>
-    `<button type="button" class="sim-chip" data-copy="${E(v)}" title="Copy ${E(k)}"><small>${E(k)}</small>${E(v)}</button>`).join("")}
+    `<button type="button" class="sim-chip" data-copy="${E(v)}" title="Copy ${E(k)}: ${E(v)}"><small>${E(k)}</small><span class="sim-chip-v">${E(v)}</span></button>`).join("")}
     <button type="button" class="sim-chip sim-chip-file" onclick="goto('clientprofile')" title="The whole Claim File"><small>More</small>📂 Claim File</button></div>`;
 }
 function dress(){
@@ -188,6 +188,8 @@ body.pd-split #pd-docviewer:not(.max){left:14px;right:auto;width:calc(50vw - 28p
 .sim-key-h{color:#E8B84B;font:800 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding-right:4px;}
 .sim-chip{flex:0 0 auto;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:3px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);
   background:rgba(255,255,255,.07);color:#fff;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:copy;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;}
+/* a value too long for its chip (the Lienholder, with its payoff and per diem) ends in "…"; the tooltip has it whole */
+.sim-chip > .sim-chip-v{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sim-chip small{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#E8B84B;}
 .sim-chip:hover{background:rgba(232,184,75,.18);}
 .sim-chip-file{cursor:pointer;}
