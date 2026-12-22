@@ -9707,14 +9707,17 @@ function initTool(id){
   else if(id==="coldcalling4") initColdCalling4(body);
 }
 
-async function bumpPracticeProgress(toolId, score){
+async function bumpPracticeProgress(toolId, score, opts){
   state.practiceProgress = state.practiceProgress || {};
   const cur = state.practiceProgress[toolId] || {runs:0, bestScore:0, history:[]};
-  cur.runs = (cur.runs||0) + 1;
   cur.history = cur.history || [];
+  // (opts.sameRun: a Practice Lab's next part check in the same pass updates that run, js/pd-skillbuilders.js scorePart)
+  const same = !!(opts && opts.sameRun) && cur.history.length > 0 && (cur.runs||0) > 0;
+  if(!same) cur.runs = (cur.runs||0) + 1;
   if(typeof score==="number"){
     cur.bestScore = Math.max(cur.bestScore||0, score);
-    cur.history.push({score, date: new Date().toISOString()});
+    if(same) Object.assign(cur.history[cur.history.length-1], {score, date: new Date().toISOString()});
+    else cur.history.push({score, date: new Date().toISOString()});
   }
   state.practiceProgress[toolId] = cur;
   await storeSet("practice-progress", state.practiceProgress);
