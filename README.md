@@ -313,6 +313,8 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - 🏃 lab runs (`lab-runs.cjs`): a Practice Lab run is one pass through the lab (its part checks update that run), so the dashboard's "Avg across all attempts" and the Scorecard's "best of N runs" count whole passes; saved histories still load
 - ✍️ the Knowledge Check's fail line (`kc-fail-message.cjs`): chosen by the score, not at random — "So close!" only within 2 questions of a pass
 - ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
+- AI errors (`ai-errors.cjs`): a missing or invalid key, no credit and a refusal are asked once, never retried, with the plain message for a trainee and the Claude fix for a trainer; a Practice Lab review in the wrong shape (`[{…}]`, `"30/35"`) is read the way it was meant, and one with no readable scores is asked again once, then kept as ⏳ Handed in (no attempt used), never saved as 0
+- the roleplays (`roleplay-attempts.cjs`, `roleplay-session.cjs`): chatting in the Practice Lab's live call never spends a repeat attempt (a repeated debrief spends one, given back if it fails), and its debrief is practice (no Skill Builder score, no run, no day unlocked); a reply that doesn't come back is said outside the transcript with the trainee's text back in the box; 🎲 Quick Practice's caller fits the situation; the 🎯 2-Part Challenge's debrief grades Part 2; the 🔥 debrief is in view on a paged screen
 - 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - 🔗 links (`links.cjs`): every link and button resolves, as above
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
@@ -337,6 +339,9 @@ node .github/scripts/day-unlock.cjs http://localhost:8787/
 node .github/scripts/lab-runs.cjs http://localhost:8787/
 node .github/scripts/kc-fail-message.cjs http://localhost:8787/
 node .github/scripts/auto-grade.cjs http://localhost:8787/
+node .github/scripts/ai-errors.cjs http://localhost:8787/
+node .github/scripts/roleplay-attempts.cjs http://localhost:8787/
+node .github/scripts/roleplay-session.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
 node .github/scripts/links.cjs http://localhost:8787/
 ```
@@ -350,7 +355,7 @@ The smoke and requests tests need Playwright.
 3. Secrets (the same as the CM course):
    - `MASTER_ADMIN_PASSWORD`: admin sign-in (the LSH Training Portal's master admin password: one password on every platform); setting it switches on secure mode. Set it as a Secret.
   - `AI_GATEWAY_SECRET`: optional (a Secret; the same value as on the Portal). When set, every AI call goes to the Main Portal's shared AI gateway (`/api/ai-gateway`): one master key pool and one shared budget for every call flow, counted per program. Without it this Worker uses its own `GEMINI_API_KEY` pool.
-   - `ANTHROPIC_API_KEY`: Claude answers every AI feature (the call and email simulators, roleplays, AI grading) when it is set; `ANTHROPIC_MODEL` and `ANTHROPIC_EFFORT` tune it. If Claude is unavailable the Gemini key below takes over. `/version` shows which one is answering.
+   - `ANTHROPIC_API_KEY`: Claude answers every AI feature (the call and email simulators, roleplays, AI grading) when it is set; `ANTHROPIC_MODEL` and `ANTHROPIC_EFFORT` tune it. If Claude is unavailable the Gemini key below takes over. `/version` shows which one is answering. When the AI can't answer because of its setup (no key, an invalid key, no credit) or declines a request, the page asks once, never again: a trainee reads "The AI coach is unavailable right now — your work is saved; try again in a minute", a trainer the fix (`ANTHROPIC_API_KEY` on the Worker; credit under Billing in the Anthropic Console). Busy / rate-limited / overloaded replies are still retried with backoff.
    - `GEMINI_API_KEY10`: the PD course's own Gemini key, the backup (or the only AI key, without `ANTHROPIC_API_KEY`); the secret saved as `Gemini_API_Key10` is read too. If it isn't set, the Worker falls back to `GEMINI_API_KEY`.
    - `SESSION_SECRET`: optional.
 4. The Training Portal already lists PD (prefix `pd:`, 5 days) in `functions/api/program-progress.js` and `functions/_attendance.js`: change `days` there if the day count changes.
