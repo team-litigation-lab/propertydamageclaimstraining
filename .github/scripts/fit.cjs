@@ -1,6 +1,6 @@
 // 🖥 One screen, no scrolling (js/lsh-one-screen.js, js/pd-fit.js, js/pd-workstation.js, js/pd-practice-lab.js): on a
 // laptop (1366 × 768) and a large screen (1920 × 1080), every step of the course ends inside the window:
-//   · the dashboard, the 🧪 Practice page, each day's 📋 Training Agenda (the page a day opens on) and Objectives;
+//   · the dashboard (as a trainee, in a trainer's 👁 Trainee view and as a trainer), the 🧪 Practice page, each day's 📋 Training Agenda (the page a day opens on) and Objectives;
 //   · every deck page and Quick Check (after its pictures load), with the Previous / Next bar inside the window;
 //   · the Knowledge Check (its first question with Back / Next) and the checkpoint before it;
 //   · every Practice Lab activity (the 🖥 workstation), with its activity bar inside the window.
@@ -23,7 +23,6 @@ const failures = []; const fail = (m) => failures.push(m);
         const r = await page.evaluate(async () => {
             const sleep = ms => new Promise(res => setTimeout(res, ms));
             const pics = async () => { for (let k = 0; k < 40; k++) { const im = [...document.querySelectorAll('#app > main img')]; if (im.every(i => i.complete)) break; await sleep(50); } await sleep(30); };
-            state.isAdmin = true; state.adminPreview = false;   // every day open; the checkpoint is checked below as a trainee
             const out = []; let n = 0;
             const check = async (name, navSel) => {
                 n++;
@@ -40,6 +39,12 @@ const failures = []; const fail = (m) => failures.push(m);
                     else { const b = nav.getBoundingClientRect().bottom, mb = m.getBoundingClientRect().bottom; if (b > Math.min(mb, innerHeight) + 1) out.push(`${name}: its bar ends ${Math.round(b - Math.min(mb, innerHeight))}px below the window`); }
                 }
             };
+            // the dashboard as a trainee sees it (the ranking, 💬 Your feedback, the Competency Profile) and in a trainer's
+            // 👁 Trainee view (with its banner), once the cohort ranking has come in; then as a trainer
+            const names = (name) => document.querySelectorAll('.rank-list .nm').forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.push(`${name}: the ranking cuts the name "${x.textContent}"`); });
+            state.isAdmin = false; state.adminPreview = false; goto('dashboard'); await sleep(1500); await check('dashboard (trainee)'); names('dashboard (trainee)');
+            state.adminPreview = true; goto('dashboard'); await sleep(1500); await check('dashboard (👁 Trainee view)'); names('dashboard (👁 Trainee view)');
+            state.isAdmin = true; state.adminPreview = false;   // every day open; the checkpoint is checked below as a trainee
             goto('dashboard'); await sleep(150); await check('dashboard');
             goto('practice'); await sleep(150); await check('🧪 Practice Lab page');
             goto('clientprofile'); await sleep(100);
@@ -73,5 +78,5 @@ const failures = []; const fail = (m) => failures.push(m);
     }
     await browser.close();
     if (failures.length) { console.error('One-screen check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity, each day's Training Agenda), nothing scrolls the window.`);
+    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard as a trainee, in 👁 Trainee view and as a trainer, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity, each day's Training Agenda), nothing scrolls the window.`);
 })().catch(e => { console.error(e); process.exit(1); });
