@@ -6499,6 +6499,7 @@ window.rpLaunchRoleplay = rpLaunchRoleplay;
 // deliberately high-intensity crisis topics, since those are meant to be
 // chosen deliberately, not landed on randomly for quick practice.
 const QUICK_PRACTICE_TOPIC_IDS = ["wheresmycar","rentalends","deductible","liabilitystall","supplementdelay","rentalcounter","lienholder","recordedstatement","storagedispute"];
+const QUICK_PRACTICE_PERSONA_OF = {client:"client", adjuster:"adjuster", vendors:"vendor"};   // category → the persona who calls about it
 function rpLaunchQuickPractice(){
   const pool = [];
   ROLEPLAY_CATEGORIES.forEach(c=>{
@@ -6507,7 +6508,10 @@ function rpLaunchQuickPractice(){
     });
   });
   const pick = pool[Math.floor(Math.random()*pool.length)];
-  const persona = ROLEPLAY_PERSONAS[Math.floor(Math.random()*ROLEPLAY_PERSONAS.length)];
+  // the caller fits the situation: a client topic is played by the client, an adjuster topic by the adjuster,
+  // a tow-yard / rental / lender topic by that rep (QA 2026-12: "Where's My Car?" was played by the adjuster)
+  const fits = ROLEPLAY_PERSONAS.filter(p=>p.id===(QUICK_PRACTICE_PERSONA_OF[pick.category.id]||p.id));
+  const persona = fits[Math.floor(Math.random()*fits.length)];
   const mode = ROLEPLAY_MODES.find(m=>m.id==="guided");
   state.rpSession = {
     category: pick.category, topic: pick.topic, mode, persona,
@@ -6913,7 +6917,12 @@ async function rpEndDebrief(){
   if((s.chatHistory||[]).filter(m=>m.role==="ea").length < 1){ toast("Say or type at least one reply before ending the call."); return; }
   VoiceCall.hangup();
   el.innerHTML = `<div class="ai-loading">Reviewing the exchange…</div>`;
-  const transcript = s.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
+  let transcript = s.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
+  // 🎯 2-Part Challenge: the full-session debrief grades Part 2 too (each rapid task and the trainee's answer)
+  if(s.mode && s.mode.id==="twopart" && (s.rapidResponses||[]).length){
+    transcript = "PART 1 — CRISIS CALL:\n" + transcript + "\n\nPART 2 — RAPID DELEGATION (incoming tasks back-to-back; the PD Specialist's written handling of each):\n"
+      + s.rapidResponses.map((r,i)=>`TASK ${i+1}: ${r.task}\nPD SPECIALIST: ${r.response}`).join("\n");
+  }
   try{
     if(s.isQuickPractice){
       const summary = await runQuickPracticeSummary(s, transcript);
