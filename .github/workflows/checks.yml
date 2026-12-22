@@ -113,6 +113,18 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/auto-grade.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: AI errors (no key, a bad key, no credit and a refusal are asked once, never retried; a trainee reads a plain message, a trainer the fix; a review in the wrong shape is read or held, never saved as 0)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/ai-errors.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Practice Lab roleplay (chatting spends no attempts; the debrief is practice, no Skill Builder score or unlock; a failed reply goes back in the box)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-attempts.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔥 Live Roleplay sessions (Quick Practice callers fit; the 2-Part Challenge grades Part 2; a failed reply goes back in the box; the debrief is in view)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-session.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
