@@ -309,7 +309,7 @@ function flagTable(key, rows, options){
   const st = pdState()[key] = pdState()[key] || {};
   return `<table class="pd-table" id="tbl_${key.replace(/\W/g,"_")}"><thead><tr><th>Item</th><th>What the documents show</th><th style="width:170px">Your call</th></tr></thead><tbody>
     ${rows.map((r,i)=>`<tr id="row_${key.replace(/\W/g,"_")}_${i}"><td><b>${E(r.item)}</b></td><td>${E(r.shows)}<span class="pd-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></td>
-      <td><select onchange="pdSet('${key}',${i},this.value)"><option value="">— choose —</option>${options.map(o=>`<option ${st[i]===o?"selected":""}>${E(o)}</option>`).join("")}</select></td></tr>`).join("")}
+      <td><select id="sbsel_${key.replace(/\W/g,"_")}_${i}" onchange="pdSet('${key}',${i},this.value)" oninput="pdSet('${key}',${i},this.value)"><option value="">— choose —</option>${options.map(o=>`<option ${st[i]===o?"selected":""}>${E(o)}</option>`).join("")}</select></td></tr>`).join("")}
   </tbody></table><button class="btn btn-ghost btn-sm" onclick="pdCheckFlags('${key}')">Check my calls</button><div class="pd-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.pdSet = function(key, i, v){ const s = pdState()[key] = pdState()[key] || {}; s[i] = v; };
@@ -331,7 +331,7 @@ function sorter(key, items, zones, colLabel){
   const st = pdState()[key] = pdState()[key] || {};
   return `<table class="pd-table" id="tbl_${key.replace(/\W/g,"_")}"><thead><tr><th>${E(colLabel||"Document / item")}</th><th style="width:240px">Where does it go?</th></tr></thead><tbody>
     ${items.map((it,i)=>{ const d = it.doc ? pdDoc(it.doc) : null; return `<tr id="row_${key.replace(/\W/g,"_")}_${i}"><td><b>${E(it.t)}</b>${d?` <a href="${pdDocUrl(d)}" target="_blank" rel="noopener" style="font-size:12px">open ↗</a>`:""}<span class="pd-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></td>
-      <td><select onchange="pdSet('${key}',${i},this.value)"><option value="">— choose —</option>${zones.map(z=>`<option ${st[i]===z?"selected":""}>${E(z)}</option>`).join("")}</select></td></tr>`; }).join("")}
+      <td><select id="sbsel_${key.replace(/\W/g,"_")}_${i}" onchange="pdSet('${key}',${i},this.value)" oninput="pdSet('${key}',${i},this.value)"><option value="">— choose —</option>${zones.map(z=>`<option ${st[i]===z?"selected":""}>${E(z)}</option>`).join("")}</select></td></tr>`; }).join("")}
   </tbody></table><button class="btn btn-ghost btn-sm" onclick="pdCheckSort('${key}')">Check my sort</button><div class="pd-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.pdCheckSort = async function(key){
@@ -350,7 +350,7 @@ window.pdCheckSort = async function(key){
 function checklist(key, items, btnLabel){
   PD_UI[key] = {type:"check", items};
   const st = pdState()[key] = pdState()[key] || {};
-  return `<div id="chk_${key.replace(/\W/g,"_")}">${items.map((it,i)=>`<label class="pd-check" id="row_${key.replace(/\W/g,"_")}_${i}"><input type="checkbox" ${st[i]?"checked":""} onchange="pdSet('${key}',${i},this.checked)"><span>${E(it.t)}<span class="pd-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></span></label>`).join("")}</div>
+  return `<div id="chk_${key.replace(/\W/g,"_")}">${items.map((it,i)=>`<label class="pd-check" id="row_${key.replace(/\W/g,"_")}_${i}"><input type="checkbox" id="sbchk_${key.replace(/\W/g,"_")}_${i}" ${st[i]?"checked":""} onchange="pdSet('${key}',${i},this.checked)"><span>${E(it.t)}<span class="pd-why" id="why_${key.replace(/\W/g,"_")}_${i}"></span></span></label>`).join("")}</div>
     <button class="btn btn-ghost btn-sm" onclick="pdCheckList('${key}')">${E(btnLabel||"Check my selections")}</button><div class="pd-res" id="res_${key.replace(/\W/g,"_")}"></div>`;
 }
 window.pdCheckList = async function(key){
@@ -393,9 +393,11 @@ window.pdCheckCalc = async function(key){
 function choice(key, opts){
   PD_UI[key] = {type:"choice", opts};
   const st = pdState()[key] = pdState()[key] || {};
-  return `<div class="pd-radio">${opts.map((o,i)=>`<label><input type="radio" name="rad_${key.replace(/\W/g,"_")}" ${st.v===i?"checked":""} onchange="pdSetChoice('${key}',${i})"><span>${o}</span></label>`).join("")}</div>`;
+  return `<div class="pd-radio">${opts.map((o,i)=>`<label><input type="radio" id="sbrad_${key.replace(/\W/g,"_")}_${i}" name="rad_${key.replace(/\W/g,"_")}" ${st.v===i?"checked":""} onchange="pdSetChoice('${key}',${i})"><span>${o}</span></label>`).join("")}</div>`;
 }
-window.pdSetChoice = function(key, i){ (pdState()[key] = pdState()[key]||{}).v = i; };
+window.pdSetChoice = function(key, i){ (pdState()[key] = pdState()[key]||{}).v = i;
+  // the lab auto-save hears only the button just picked: save the whole group, so the one picked before isn't restored as well
+  if(typeof captureLabField==="function") document.getElementsByName("rad_"+key.replace(/\W/g,"_")).forEach(r=>captureLabField(r)); };
 const choiceText = (key)=>{ const c = PD_UI[key], s = pdState()[key]; return c && s && s.v!=null ? c.opts[s.v].replace(/<[^>]+>/g,"") : "(no option selected)"; };
 
 /* ---------------- building block: AI-graded writing ---------------- */
