@@ -26,7 +26,7 @@ const keyOf = () => [state.view, state.adminTab || "", state.scSub || "", state.
 const skip = () => SKIP.has(state.view) && !(state.view === "practice" && state.pxAll);
 const off = m => { m.classList.remove("pg-paged"); m.style.clipPath = ""; m.style.paddingBottom = ""; if(spacer && spacer.parentNode) spacer.remove(); if(bar) bar.hidden = true; P.on = false; };
 
-function units(el, avail, depth, out){
+function units(el, avail, depth, out, lead){
   for(const c of el.children){
     if(c === spacer) continue;
     const cs = getComputedStyle(c);
@@ -35,8 +35,9 @@ function units(el, avail, depth, out){
     // (a wrapper with one child, such as a table's scroll box, is opened up too, and a table always is: a table is cut
     // between its rows, so a screen that has room for some of them starts the table)
     if(depth < 7 && ((h > Math.min(avail, 220) && c.children.length >= 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName))
-      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1) || (c.children.length === 1 && c.firstElementChild.tagName === "TABLE"))) units(c, avail, depth + 1, out);
-    else out.push(c);
+      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1) || (c.children.length === 1 && c.firstElementChild.tagName === "TABLE"))) units(c, avail, depth + 1, out, lead || c);
+    else out.push({el: c, lead});
+    lead = null;   // (the first piece of an opened box starts where the box does, so its border and padding show with it)
   }
   return out;
 }
@@ -44,7 +45,7 @@ function build(m){
   const avail = m.clientHeight - BAR_H - GAP;
   if(avail < 160) return null;
   const top0 = m.getBoundingClientRect().top - m.scrollTop;
-  const U = units(m, avail, 0, []).map(u => { const r = u.getBoundingClientRect(); return {t: r.top - top0, b: r.bottom - top0, head: u.tagName === "THEAD"}; })
+  const U = units(m, avail, 0, []).map(({el: u, lead}) => { const r = u.getBoundingClientRect(), t = lead ? Math.min(r.top, lead.getBoundingClientRect().top) : r.top; return {t: t - top0, b: r.bottom - top0, head: u.tagName === "THEAD"}; })
     .filter(u => u.b > u.t).sort((a, b) => a.t - b.t);
   if(!U.length) return null;
   const end = Math.max(...U.map(u => u.b));
