@@ -101,6 +101,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/routing.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔓 The next day opens once every activity of the day's Practice Lab is done (checked or ⏳ handed in), not after one
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/day-unlock.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: ✍️ The Knowledge Check's next step counts the course's own checks (n of 5, not n of 10)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

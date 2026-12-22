@@ -61,12 +61,13 @@ const st = document.createElement("style"); st.id = "pd-practice-css"; st.textCo
 .px-q select{font:inherit;font-size:12.8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;flex:1;min-width:220px;max-width:100%}
 `; document.head.appendChild(st);
 
-/* Each day unlocks when that day's Skill Builder has been submitted (any score). */
+/* Each day unlocks when every graded activity of the day before's Practice Lab is done (any score): checked, or ⏳ handed in
+   to the AI grader. The Knowledge Check's checkpoint rule (js/pd-practice-lab.js acts / labLeft), not "any one part checked". */
 window.dayLabDone = function(dayId){
   const tools = PRACTICE_TOOLS.filter(t=>t.gate!==false && (String(t.relates||"").match(/\d+/g)||[]).map(Number).includes(dayId));
   if(!tools.length){ const p = state.progress[dayId]; return !!(p && (p.done || typeof p.score==="number")); }
-  const pp = state.practiceProgress || {};
-  return tools.every(t=>pp[t.id] && (pp[t.id].runs||0) >= 1);
+  const pp = state.practiceProgress || {}, PL = window.pdPracticeLab;
+  return tools.every(t=> PL && PL.LABS[t.id] ? PL.acts(t.id).filter(a=>a.graded).every(a=>a.done) : !!(pp[t.id] && (pp[t.id].runs||0) >= 1));
 };
 PRACTICE_TOOLS.forEach(t=>{ if(!t.cat) t.cat = "think"; });
 const CATS = {
