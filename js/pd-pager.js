@@ -9,7 +9,7 @@
      · nothing moves in the page: the same elements, links, fields and buttons, only the part on screen shows, so
        every handler, link and saved field works as before. A phone (no one-screen) scrolls as it always did.
    The dashboard, the deck, the Knowledge Check, the Practice Lab, the 🧪 Practice Lab page and the 📂 Case Profile are
-   built to fit on their own and are never paged. Presentation only. Checked by .github/scripts/fit.cjs.
+   built to fit on their own and are never paged (the 🧪 Practice page's "☰ Every practice item" list is, a filter at a time). Presentation only. Checked by .github/scripts/fit.cjs.
    window.pdPager: {run, go, state}.
    ============================================================ */
 (function(){
@@ -21,7 +21,9 @@ let P = {view: "", key: "", starts: [], ends: [], i: 0, on: false};
 let bar = null, spacer = null, busy = false;
 
 const main = () => document.querySelector("#app > main");
-const keyOf = () => [state.view, state.adminTab || "", state.scSub || "", state.dayId || ""].join("|");
+// (the 🧪 Practice page's "☰ Every practice item" list is a long page: it is paged, per filter)
+const keyOf = () => [state.view, state.adminTab || "", state.scSub || "", state.dayId || "", state.view === "practice" && state.pxAll ? "all:" + JSON.stringify(state.pxFilter || {}) : ""].join("|");
+const skip = () => SKIP.has(state.view) && !(state.view === "practice" && state.pxAll);
 const off = m => { m.classList.remove("pg-paged"); m.style.clipPath = ""; m.style.paddingBottom = ""; if(spacer && spacer.parentNode) spacer.remove(); if(bar) bar.hidden = true; P.on = false; };
 
 function units(el, avail, depth, out){
@@ -79,7 +81,7 @@ function run(keep){
   const m = main(); if(!m) return;
   const oneScreen = document.body.classList.contains("one-screen");
   const k = keyOf();
-  if(!oneScreen || SKIP.has(state.view) || document.body.classList.contains("ws-fit")){ off(m); P.key = k; return; }
+  if(!oneScreen || skip() || document.body.classList.contains("ws-fit")){ off(m); P.key = k; return; }
   const was = P.on && P.key === k ? P.i : 0;
   off(m); m.scrollTop = 0;
   if(m.scrollHeight - m.clientHeight <= 2){ P.key = k; return; }

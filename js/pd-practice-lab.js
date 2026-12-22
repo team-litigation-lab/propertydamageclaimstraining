@@ -186,6 +186,7 @@ window.renderPracticeHub = function(){
   const any = `<div class="pxl-any"><b>Any day</b>
     <button type="button" onclick="goto('casedocs')">📁 Claim Documents</button><button type="button" onclick="rpLaunchQuickPractice()">🎲 Quick roleplay call</button>
     <button type="button" onclick="openTool('cms')">🗂 LSH CaseWorX</button><button type="button" onclick="goto('activities')">📋 Activities</button>${typeof __hub === "function" ? `<button type="button" onclick="pdPracticeLab.all()">☰ Every practice item</button>` : ""}</div>`;
+  // (its "← 🧪 Practice" is the one way back: the page's "← Back to …" row is not drawn on it, see the style below)
   if(state.pxAll && typeof __hub === "function") return `<div class="pxl-back"><button type="button" class="btn btn-ghost btn-sm" onclick="pdPracticeLab.all(false)">← 🧪 Practice</button></div>` + __hub.apply(this, arguments);
   const tabs = days.map(d => { const L = labLeft(d.id), un = state.isAdmin || state.adminPreview || typeof dayUnlocked !== "function" || dayUnlocked(d.id);
     const fin = L.all.length && !L.left.length;
@@ -201,6 +202,8 @@ window.pdPracticeLab = {LABS, acts, labLeft, kcHeld, open: openLab, toKC, day: s
   all(on){ state.pxAll = on !== false; render(); }};
 
 const st = document.createElement("style"); st.id = "pd-practice-lab"; st.textContent = `
+/* "☰ Every practice item": one way back (its own "← 🧪 Practice"), not a second "← Back to …" above it */
+#app > main:has(> .pxl-back) > #navBackSlot{display:none !important;}
 .pxl-page{display:flex;flex-direction:column;gap:12px;height:100%;}
 body.one-screen #app > main:has(> .pxl-page){display:flex;flex-direction:column;}
 body.one-screen #app > main > .pxl-page{height:auto;flex:1 1 auto;min-height:0;}
