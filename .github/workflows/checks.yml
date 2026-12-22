@@ -65,7 +65,7 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
-      - name: 🔐 Arriving from the Portal lands on the dashboard (a returning trainee gets "Resume where you left off")
+      - name: 🔐 Arriving from the Portal lands on the dashboard, the first time too (a returning trainee gets "Resume where you left off")
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/portal-landing.cjs
