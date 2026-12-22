@@ -42,8 +42,14 @@ const failures = []; const fail = (m) => failures.push(m);
             };
             // the dashboard as a trainee sees it (the ranking, 💬 Your feedback, the Competency Profile) and in a trainer's
             // 👁 Trainee view (with its banner), once the cohort ranking has come in; then as a trainer
-            const names = (name) => document.querySelectorAll('.rank-list .nm').forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.push(`${name}: the ranking cuts the name "${x.textContent}"`); });
+            const names = (name) => { document.querySelectorAll('.rank-list .nm').forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.push(`${name}: the ranking cuts the name "${x.textContent}"`); });
+                // the row under the day cards (🧪 Next activity, ▶ Resume, 🎓 Certificate, 💬 feedback) on one line, nothing past its edge
+                const row = document.querySelector('main.main-dash .cm-next-foot'); if (!row) return;
+                const R = row.getBoundingClientRect();
+                row.querySelectorAll('button, .cert-hero-locked').forEach(b => { const q = b.getBoundingClientRect(); if (q.width && (q.right > R.right + 1 || q.left < R.left - 1 || q.height > 52)) out.push(`${name}: "${b.textContent.trim().slice(0, 30)}" in the row under the day cards is squeezed or past its edge`); }); };
             state.isAdmin = false; state.adminPreview = false; goto('dashboard'); await sleep(1500); await check('dashboard (trainee)'); names('dashboard (trainee)');
+            // a returning trainee: ▶ Resume where you left off joins the row
+            goto('day', 1); state.dayViewMode = 'slides'; render(); nextSlide(); await sleep(100); goto('dashboard'); await sleep(900); await check('dashboard (trainee, ▶ Resume)'); names('dashboard (trainee, ▶ Resume)');
             state.adminPreview = true; goto('dashboard'); await sleep(1500); await check('dashboard (👁 Trainee view)'); names('dashboard (👁 Trainee view)');
             state.isAdmin = true; state.adminPreview = false;   // every day open; the checkpoint is checked below as a trainee
             goto('dashboard'); await sleep(150); await check('dashboard');

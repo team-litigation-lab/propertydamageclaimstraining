@@ -81,6 +81,7 @@ function nextFoot(){
   // them), so the day cards keep their room and the dashboard stays one screen
   const cert = main.querySelector(".dash-main > .bottom-actions");
   if(cert && cert.parentNode !== r) r.appendChild(cert);
+  const res = r.querySelector(".resume-btn"); if(res){ const t = res.textContent.replace(/\s+/g, " ").trim(); if(res.title !== t) res.title = t; }
   const below = main.querySelector(".dash-main > .lsha-below");
   if(below){ [...below.querySelectorAll(":scope > .tfb-dash")].forEach(x => { r.appendChild(x); const sub = x.querySelector(":scope > .sub"); if(sub && !x.title) x.title = sub.textContent.trim(); });
     if(!below.children.length) below.remove(); }
@@ -222,10 +223,16 @@ html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-actions${XXX}{display
 html body .dash-main > .cm-next-foot > .tfb-dash .btn${XXX}{white-space:nowrap;padding:5px 12px !important;font-size:13px !important;margin:0 !important;}
 @media(min-width:1001px){
   html body .dash-main > .cm-next-foot${XXX}{flex-wrap:nowrap !important;}
-  html body .dash-main > .cm-next-foot > .cm-next-btn${XXX}{flex:0 1 auto;min-width:0;max-width:40%;}
-  html body .dash-main > .cm-next-foot > .cm-next-btn span${XXX}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-  html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{flex:0 0 auto;}
+  /* each button keeps its name whole; what it points at (the activity, the page to resume) ends in "…" when the row is full */
+  html body .dash-main > .cm-next-foot > .cm-next-btn${XXX}, html body .dash-main > .cm-next-foot .resume-btn${XXX}{flex:0 1 auto;min-width:0;white-space:nowrap !important;display:inline-flex !important;align-items:center;gap:6px;}
+  html body .dash-main > .cm-next-foot > .cm-next-btn span${XXX}, html body .dash-main > .cm-next-foot .resume-btn span${XXX}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{flex:0 1 auto;min-width:0;display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:10px;}
+  html body .dash-main > .cm-next-foot > .bottom-actions > *${XXX}{margin:0 !important;}
+  html body .dash-main > .cm-next-foot > .bottom-actions > .cert-hero-locked${XXX}{flex:0 0 auto;}
+  html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{flex:0 0 auto;}
 }
+/* with ▶ Resume in the row too, the stars wait inside ✍ Write feedback (a narrower screen) */
+@media(max-width:1600px){ html body .dash-main > .cm-next-foot:has(.resume-btn) > .tfb-dash .tfb-dash-stars${XXX}{display:none !important;} }
 /* a trainee's strip: 🧰 Know Your Tools as a row, the Competency Profile under it (4 × 2), beside the scores */
 html body .lsha-strip > .lsha-util:has(> .comp-strip)${XXX}{display:flex !important;flex-direction:column;gap:8px;}
 @media(min-width:1001px){
