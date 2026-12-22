@@ -13650,6 +13650,7 @@ function logWork(entry){
   runRubricEvaluation = async function(label, ctx, text, notes){
     const rep = await origLab(label, ctx, text, notes);
     if(/^Random Task/.test(label)) return rep;   // random tasks are logged by submitTask as their own kind
+    if(label==="Crisis Roleplay Debrief") return rep;   // the Practice Lab roleplay's debrief is logged by crEndDebrief as a roleplay, never a Skill Builder run
     try{ const wd = workDayFromContext(label); setTimeout(()=>autoReviewDay(wd), 4000); logWork({kind:"lab", dayId:wd, toolId:state.toolId||null, label, score:rep.totalScore, tier:rep.gradeTier,
       strengths:(rep.strengths||[]).slice(0,3), gaps:(rep.blindspots||[]).slice(0,3), growth:(rep.growthSuggestions||[]).slice(0,2), excerpt:String(text||"").slice(0,700),
       subs:{accuracy:Math.round(rep.accuracyScore/35*100), presence:Math.round(rep.presenceScore/30*100), risk:Math.round(rep.riskScore/20*100), efficiency:Math.round(rep.efficiencyScore/15*100)}}); }catch(e){}
@@ -15797,7 +15798,7 @@ async function crSendChat(){
   const input = document.getElementById("crChatInput");
   const text = input.value.trim();
   if(!text) return;
-  if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crSendChat_"+toolState.cr.setKey))) return;
+  // chatting never spends an attempt (js/pd-skillbuilders.js replaces this function; kept in step with it)
   toolState.cr.chatHistory.push({role:"ea", text});
   input.value = "";
   crRenderChatWindow();
@@ -15834,7 +15835,10 @@ window.crSendChat = crSendChat;
 async function crEndDebrief(){
   const el = document.getElementById("crDebrief");
   if((toolState.cr.chatHistory||[]).filter(m=>m.role==="ea").length < 1){ toast("Exchange at least one message first."); return; }
+  // The roleplay's one attempt rule: chatting is free; a debrief is free the first time, and each later debrief of the
+  // lab's roleplay spends one repeat attempt (given back if no debrief comes back).
   if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crEndDebrief_"+toolState.cr.setKey))) return;
+  const spent = state.lastLabAttempt ? Object.assign({}, state.lastLabAttempt) : null;
   el.innerHTML = `<div class="ai-loading">Preparing your debrief…</div>`;
   const s = crCurrentScenario();
   const transcript = toolState.cr.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CLIENT: ":"PD SPECIALIST: ")+m.text).join("\n");
@@ -15846,8 +15850,13 @@ async function crEndDebrief(){
       `Assess composure, escalation judgment, avoiding over-promising, and warmth vs. procedure balance across the trainee's side of the transcript. Did they stay a calm, reliable operational anchor under pressure?`
     );
     el.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — Your Debrief</b>` + renderEvaluationReport(report, toolIdToDayId(toolState.cr.setKey));
-    await bumpPracticeProgress(toolState.cr.setKey, report.totalScore);
+    // Practice, not the Skill Builder's score: the debrief never sets the Skill Builder's best, never counts as a run
+    // (a run is what unlocks the next day) and never becomes its legacyBest floor (QA 2026-12: one line + End & Get
+    // Debrief made it "Best 80%" and opened Day 2). The trainer still sees it, as a roleplay in the work log.
+    try{ logWork({kind:"roleplay", dayId:toolIdToDayId(toolState.cr.setKey), toolId:null, label:`Practice Lab roleplay — ${s.title}`, score:report.totalScore, tier:report.gradeTier, practice:true,
+      strengths:(report.strengths||[]).slice(0,3), gaps:(report.blindspots||[]).slice(0,3), growth:(report.growthSuggestions||[]).slice(0,2), excerpt:transcript.slice(0,700)}); }catch(e2){}
   }catch(e){
+    if(!e || !e.invalidInput){ state.lastLabAttempt = spent && Object.assign(spent, {at:Date.now()}); refundLastLabAttempt(); }
     el.innerHTML = renderAiErrorBlock(e, "Couldn't generate a debrief");
   }
 }
@@ -17380,7 +17389,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 </script>
 <script src="js/pd-updates.js?v=8"></script>
 <script src="js/pd-documents.js?v=1"></script>
-<script src="js/pd-skillbuilders.js?v=8"></script>
+<script src="js/pd-skillbuilders.js?v=9"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
 <script src="js/pd-case-profile.js?v=3"></script>   <!-- 📂 the Claim File as the LSH Nexus Case Profile: hero, 12 tabs, one dossier card (one screen) -->
 <script src="js/pd-simulators.js?v=2"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->

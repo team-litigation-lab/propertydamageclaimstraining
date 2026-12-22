@@ -724,11 +724,12 @@ window.renderCrisisRoleplaySection = function(setKey, label){
   }
   return _origRenderCr(setKey, label);
 };
-/* roleplay replies in PD Specialist terms */
+/* roleplay replies in PD Specialist terms. Chatting never spends one of the 3 repeat attempts (QA 2026-12: each message
+   after the first spent one, so the 5th was blocked and every Skill Builder was out of attempts); a repeated debrief
+   is what spends one (crEndDebrief). */
 window.crSendChat = async function(){
   const input = document.getElementById("crChatInput");
   const text = input.value.trim(); if(!text) return;
-  if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crSendChat_"+toolState.cr.setKey))) return;
   toolState.cr.chatHistory.push({role:"ea", text}); input.value = ""; crRenderChatWindow();
   toolState.cr.chatHistory.push({role:"client", text:"…thinking…", pending:true}); crRenderChatWindow();
   const s = crCurrentScenario();
