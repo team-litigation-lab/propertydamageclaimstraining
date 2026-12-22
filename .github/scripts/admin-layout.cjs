@@ -17,21 +17,25 @@ const failures = []; const fail = (m) => failures.push(m);
         await page.route(/canva\.com|fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
         await page.goto(BASE, { waitUntil: 'load' }); await page.waitForTimeout(800);
         await signIn(page, 'Ada', W === 1366 ? 'Admlap' : 'Admbig', 'B120326');
-        // a batch big enough for the Scorecards table to run past one screen at 1366 × 768 (approved trainees, the test
-        // server has no admin password: the page is a trainer's)
-        await page.evaluate(async (tag) => { for (const f of ['Ben', 'Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lou', 'Max', 'Ned']) { const id = `${f.toLowerCase()}-${tag}--b120326`;
-            await sharedSet('trainee:' + id, { id, name: `${f} ${tag}`, firstName: f, lastName: tag, fullName: `${f} ${tag}`, batch: 'B120326', approved: true, registeredAt: new Date().toISOString() }); } }, W === 1366 ? 'Admlap' : 'Admbig');
         await page.evaluate(() => { state.isAdmin = true; state.adminPreview = false; goto('dashboard'); }); await page.waitForTimeout(300);
         const lit = () => page.evaluate(() => [...document.querySelectorAll('.topbar .nav > button.active')].map(b => b.textContent.trim()).filter(t => /Admin|Scorecard/.test(t)));
-        await page.evaluate(() => openScorecards()); await page.waitForTimeout(2500);
-        const r = await page.evaluate(() => {
-            const m = document.querySelector('#app > main'), P = pdPager.state, t = m.querySelector('.lsc-sec table'), mt = m.getBoundingClientRect().top;
-            if (!t) return { err: 'no scores table' };
-            const rows = [...t.querySelectorAll('tbody tr')].map(tr => { const q = tr.getBoundingClientRect(); return q.bottom - mt + m.scrollTop; });
-            return { on: P.on, end0: P.on ? P.ends[0] : m.clientHeight, rows, thead: t.querySelector('thead').getBoundingClientRect().bottom - mt + m.scrollTop };
-        });
-        if (r.err) fail(`${W}×${H} 🏅 Scorecards: ${r.err}`);
-        else if (r.thead > r.end0 || !r.rows.length || r.rows[0] > r.end0) fail(`${W}×${H} 🏅 Scorecards: page 1 (to ${Math.round(r.end0)}px) does not start the scores table (its header ends at ${Math.round(r.thead)}px, its first row at ${Math.round(r.rows[0])}px)`);
+        // 🏅 Scorecards with a short table, then with a batch big enough for it to run past one screen at 1366 × 768
+        // (approved trainees; the test server has no admin password: the page is a trainer's)
+        for (const many of [false, true]) {
+            const add = many ? ['Ed', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lou', 'Max', 'Ned'] : ['Ben', 'Cy', 'Di'];
+            await page.evaluate(async ([tag, add]) => { for (const f of add) { const id = `${f.toLowerCase()}-${tag}--b120326`;
+                await sharedSet('trainee:' + id, { id, name: `${f} ${tag}`, firstName: f, lastName: tag, fullName: `${f} ${tag}`, batch: 'B120326', approved: true, registeredAt: new Date().toISOString() }); } }, [W === 1366 ? 'Admlap' : 'Admbig', add]);
+            await page.evaluate(() => { goto('dashboard'); openScorecards(); }); await page.waitForTimeout(2500);
+            const r = await page.evaluate(() => {
+                const m = document.querySelector('#app > main'), P = pdPager.state, t = m.querySelector('.lsc-sec table'), mt = m.getBoundingClientRect().top;
+                if (!t) return { err: 'no scores table' };
+                const rows = [...t.querySelectorAll('tbody tr')].map(tr => { const q = tr.getBoundingClientRect(); return q.bottom - mt + m.scrollTop; });
+                return { on: P.on, end0: P.on ? P.ends[0] : m.clientHeight, rows, thead: t.querySelector('thead').getBoundingClientRect().bottom - mt + m.scrollTop };
+            });
+            const tag = `${W}×${H} 🏅 Scorecards (${many ? 'a long' : 'a short'} table)`;
+            if (r.err) fail(`${tag}: ${r.err}`);
+            else if (r.thead > r.end0 || !r.rows.length || r.rows[0] > r.end0) fail(`${tag}: page 1 (to ${Math.round(r.end0)}px) does not start the scores table (its header ends at ${Math.round(r.thead)}px, its first row at ${Math.round(r.rows[0])}px)`);
+        }
         let l = await lit(); if (l.length !== 1 || !/Scorecard/.test(l[0])) fail(`${W}×${H} 🏅 Scorecards: the top bar lights ${JSON.stringify(l)}`);
         for (const tab of ['audit', 'batches', 'sop', 'cues', 'studio', 'activities', 'fbstyle']) {
             await page.evaluate((tab) => PDShell.go(tab), tab); await page.waitForTimeout(500);

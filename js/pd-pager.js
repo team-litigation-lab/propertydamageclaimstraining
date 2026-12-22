@@ -35,7 +35,7 @@ function units(el, avail, depth, out){
     // (a wrapper with one child, such as a table's scroll box, is opened up too, and a table always is: a table is cut
     // between its rows, so a screen that has room for some of them starts the table)
     if(depth < 7 && ((h > Math.min(avail, 220) && c.children.length >= 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName))
-      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1))) units(c, avail, depth + 1, out);
+      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1) || (c.children.length === 1 && c.firstElementChild.tagName === "TABLE"))) units(c, avail, depth + 1, out);
     else out.push(c);
   }
   return out;
