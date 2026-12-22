@@ -311,6 +311,7 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - 💾 lab auto-save (`lab-autosave.cjs`): flag-table and sorter picks and checklist boxes come back after a reload, and their check grades them
 - 🔓 day unlock (`day-unlock.cjs`): the next day opens only once every graded activity of the day's Practice Lab is checked or ⏳ handed in (the Knowledge Check's checkpoint rule), not after one
 - 🏃 lab runs (`lab-runs.cjs`): a Practice Lab run is one pass through the lab (its part checks update that run), so the dashboard's "Avg across all attempts" and the Scorecard's "best of N runs" count whole passes; saved histories still load
+- ✍️ the Knowledge Check's fail line (`kc-fail-message.cjs`): chosen by the score, not at random — "So close!" only within 2 questions of a pass
 - ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
 - 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - 🔗 links (`links.cjs`): every link and button resolves, as above
@@ -334,6 +335,7 @@ node .github/scripts/progress-restore.cjs http://localhost:8787/
 node .github/scripts/lab-autosave.cjs http://localhost:8787/
 node .github/scripts/day-unlock.cjs http://localhost:8787/
 node .github/scripts/lab-runs.cjs http://localhost:8787/
+node .github/scripts/kc-fail-message.cjs http://localhost:8787/
 node .github/scripts/auto-grade.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
 node .github/scripts/links.cjs http://localhost:8787/

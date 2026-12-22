@@ -9492,7 +9492,10 @@ function renderQuizResult(d){
   const {lastScore, lastCorrect, lastTotal, lastPassed} = state;
   const passMsgs = ["Nice work — well done.", "Sharp — you've got this down.", "Solid pass. On to the next one.", "That's a wrap on Day "+d.id+" — well done."];
   const failMsgs = ["Not quite 70% yet. See which questions you missed below, retake if you like, or keep going.", "Close, but not there yet. Review the topics you missed (marked below). You can still move on.", "So close! Check which questions you missed below. A retake is optional."];
-  const msg = lastPassed ? passMsgs[Math.floor(Math.random()*passMsgs.length)] : failMsgs[Math.floor(Math.random()*failMsgs.length)];
+  // (a fail's line goes by how far short of the pass mark it is: "So close!" only within 2 questions, never at random)
+  let need = 0; while(need < lastTotal && Math.round(need/lastTotal*100) < 70) need++;
+  const short = need - lastCorrect;
+  const msg = lastPassed ? passMsgs[Math.floor(Math.random()*passMsgs.length)] : failMsgs[short <= 2 ? 2 : short <= 4 ? 1 : 0];
   const history = (state.progress[d.id] && state.progress[d.id].history) || [];
   return `
     <div class="card quiz-result">

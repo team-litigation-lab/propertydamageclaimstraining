@@ -113,6 +113,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/progress-restore.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ✍️ The Knowledge Check's fail line goes by the score ("So close!" only within 2 questions of a pass, never at random)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/kc-fail-message.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🧪 The Practice Lab is its own step, the CM / EA-PA way (not a deck slide; deck → lab → Knowledge Check; a card per day on the Practice page)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
