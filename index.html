@@ -8036,7 +8036,7 @@ function restoreLabFields(root){
     el.dataset.restored = "1";
     const v = bucket[k];
     if(v && typeof v==="object" && "c" in v){ if(el.checked!==v.c){ el.checked = v.c; el.dispatchEvent(new Event("change",{bubbles:true})); } }
-    else if(typeof v==="string" && v!=="" && !el.value){ el.value = v; el.dispatchEvent(new Event("input",{bubbles:true})); }
+    else if(typeof v==="string" && v!=="" && !el.value){ el.value = v; el.dispatchEvent(new Event(el.tagName==="SELECT" ? "change" : "input",{bubbles:true})); }   // (a drop-down's pick is read on change)
   });
 }
 async function saveLabNow(){
