@@ -1,5 +1,5 @@
-// Arriving from the LSH Training Portal lands on the dashboard, with its "▶ Resume where you left off" button
-// (js/portal-gate.js). A returning trainee whose last place was a lesson used to land on the Claim File instead, which
+// Arriving from the LSH Training Portal lands on the dashboard, the first time and every time after, with its
+// "▶ Resume where you left off" button (js/portal-gate.js). A returning trainee whose last place was a lesson used to land on the Claim File instead, which
 // has no Resume button, so their place in the course was one they had to find again by hand.
 // The test runs its own copy of the Worker with single sign-on on (an admin password and a Portal secret), so it signs
 // the trainee in with a real Portal ticket, twice.
@@ -49,6 +49,11 @@ const ticket = (o) => {
         const who = { first: 'Landing', last: 'Check', b: 'B100926', u: 'ci-landing' };
         await page.goto(BASE + '?ticket=' + ticket(who), { waitUntil: 'load' });
         await page.waitForFunction(() => typeof state !== 'undefined' && !!state.traineeId && state.view !== 'login', null, { timeout: 15000 });
+        // a trainee's first arrival lands on the dashboard too (it used to be the Claim File: the engine's sign-in step
+        // opened there and only a returning trainee was sent to the dashboard)
+        await page.waitForTimeout(500);
+        const first = await page.evaluate(() => state.view);
+        if (first !== 'dashboard') failures.push(`a trainee's first arrival from the Portal lands on "${first}", not the dashboard`);
         // the trainee works in Day 2's lesson, then closes the tab
         await page.evaluate(() => goto('day', 2));
         await page.waitForFunction(() => state.lastView && state.lastView.view === 'day' && state.lastView.dayId === 2, null, { timeout: 10000 });
@@ -69,5 +74,5 @@ const ticket = (o) => {
         }
     } finally { await browser.close(); server.close(); }
     if (failures.length) { console.log(`${failures.length} failure(s):`); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
-    console.log('Portal landing test passed (a returning trainee from the Portal lands on the dashboard, and Resume takes them back to Day 2).');
+    console.log('Portal landing test passed (a new and a returning trainee from the Portal lands on the dashboard, and Resume takes them back to Day 2).');
 })().catch((e) => { console.error(e); process.exit(1); });
