@@ -184,9 +184,9 @@ Every tab keeps its own render function; remove the `<script>` tag to go back to
 
 A day runs in one order: 🎨 the day's slides (with its Quick Checks) → 🧪 the day's **Practice Lab** → ✍️ the Knowledge Check, last. The Practice Lab is its own step, set up the way the CM and EA/PA courses do it, not a slide on the deck: the deck's last page reads **Next: 🧪 Day N Practice Lab →** and opens the lab on its first unfinished activity, and the lab's last activity reads **Next: ✍️ Day N Knowledge Check →**. The Knowledge Check waits for every graded activity of the day's lab: until each has its first check, it shows **Finish Day N's Practice Lab first**, every activity with ✓ and its score or **▶ Start** (which opens the lab on that activity), and how many are done. Never held: a trainer (👁 Trainee view is), a day whose Knowledge Check is already taken, a check just submitted, a day with no lab. It's `js/pd-practice-lab.js` and `js/pd-routing.js`; tests: `.github/scripts/practice-lab.cjs`, `.github/scripts/routing.cjs`.
 
-### 🧪 The Practice Lab page
+### 🧪 The Practice page
 
-**Practice** in the top bar opens the 🧪 Practice Lab page, as CM's and EA/PA's do: a card per day with its activities (✓ and score, or ▶), a progress bar, **▶ Open lab / Continue / Review** (🔒 until the day opens) and the day's **🛠 Tools for this session**, listed once (the Call Sim, its 🔥 Live Roleplays, LSH CaseWorX, the Email Workspace). **Any day** reaches the claim documents, a quick roleplay call, CaseWorX and **☰ Every practice item, by type** (the old full list).
+**Practice** in the top bar opens the 🧪 Practice page, laid out as the Case Management course's: a hero with the **Any day** links (the claim documents, a quick roleplay call, LSH CaseWorX, 📋 Activities and **☰ Every practice item** — the old full list), your 🗂 CaseWorX case, then a **Day 1–5** tab row. The picked day (remembered on this device; first time, the first day with work left) shows its lab: **🛠 Tools for this session**, once each (the Call Sim, its 🔥 Live Roleplays, LSH CaseWorX, the Email Workspace), one card per activity (🎯 Graded or 🗂 Worked in CaseWorX, its status or score, and **OPEN →**), the lab's progress and **▶ Open the lab / Continue / Review** (🔒 until the day opens).
 
 ### 🖥 The PD Specialist Workstation
 
@@ -266,6 +266,18 @@ Every step ends inside the window on a laptop (1366 × 768) and a large screen (
 - **No flicker:** a redraw (Next, Previous, an answer) shows the new page without the old fade from transparent.
 - Test: `.github/scripts/fit.cjs` (610 steps).
 
+## 🏛 The Case Management way (top bar, dashboard, Practice, a day's first page)
+
+The course reads like the Case Management course. Its own file, `js/lsh-academy-ui.js`, is used here unchanged (the tokens, the top bar's pills and order, the dashboard's strip and day cards, the deck's dock), with `js/pd-cm-align.js` for what this course adds. Presentation only: every page, route, key and score is as it was.
+
+- **Top bar**, CM's order: Dashboard · Claim File · Practice · Tools ▾ · Guides ▾ · Scorecard · 👁 Switch View · 🎓 LSH Academy Index, on one row at 1366 px. A trainer's 👁 Trainee view and 🛡 Back to Admin view are one **👁 Switch View**; in the Trainee view, 🧭 Orientation and the Facilitator Guide are not in Guides; a trainee is not offered the 🛡 Admin sign-in (trainers come in from the Portal, `/?admin=1`); 📋 Activities is on the 🧪 Practice page. `js/portal-link.js` is CM's copy: 🎓 LSH Academy Index for everyone.
+- **Dashboard**: the hero keeps its height (it was cut off at 1366 × 768); 🧰 **Know Your Tools** (opens 🧰 Tools) beside the five score tiles; the day cards; **🧪 Next activity** under them, the first Practice Lab activity not checked yet (as its ▶ Start).
+- **A day's first page** is CM's **📋 Training Agenda**, on one screen: the day and its objective, Part 1 · 📚 the lessons as numbered rows, Part 2 · 🔁 the daily loop (🧪 Practice Lab → ✍️ Knowledge Check), and the ungraded 🧠 Warm-up. It ran off the screen before, its **Start Day N →** below the fold; `fit.cjs` now checks it.
+
+## 🔗 Every link and button resolves
+
+`.github/scripts/links.cjs` (CM's `links.cjs`, for this course) reads every link and button, at 1366 × 768, as a trainer sees the course: the top bar, the dashboard, every page, the 12 Case Profile tabs, Admin's tabs, each day's Objectives, every deck page, the Knowledge Check and its checkpoint, the 🧪 Practice page and every Practice Lab activity. An in-app route must exist, `#id` must be on the page, a same-site file (`/documents/…`, `/decks/…`, `/js/…`) must answer 200, an external link must be a well-formed address, no `#` may be a dead end, every function an onclick calls must exist, and every `goto('page')` and `openTool('id')` must name a page the app draws and a tool that exists (an unknown tool id did nothing, silently).
+
 ## 🎨 LSH Nexus design standard
 
 **Lesson content font: League Spartan.** Every lesson page (a day's Objectives, the deck's HTML pages and Quick Checks, Meet the Claim, the Knowledge Check's questions and answers) reads in League Spartan. Buttons, fields and the Previous / Next bars stay in Plus Jakarta Sans, and the Knowledge Check header stays in Merriweather.
@@ -297,6 +309,7 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
 - ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
 - 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
+- 🔗 links (`links.cjs`): every link and button resolves, as above
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
 To run them locally:
@@ -315,6 +328,7 @@ node .github/scripts/routing.cjs http://localhost:8787/
 node .github/scripts/practice-lab.cjs http://localhost:8787/
 node .github/scripts/auto-grade.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
+node .github/scripts/links.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.

@@ -1,6 +1,6 @@
 // 🖥 One screen, no scrolling (js/lsh-one-screen.js, js/pd-fit.js, js/pd-workstation.js, js/pd-practice-lab.js): on a
 // laptop (1366 × 768) and a large screen (1920 × 1080), every step of the course ends inside the window:
-//   · the dashboard, the 🧪 Practice Lab page, each day's Objectives;
+//   · the dashboard, the 🧪 Practice page, each day's 📋 Training Agenda (the page a day opens on) and Objectives;
 //   · every deck page and Quick Check (after its pictures load), with the Previous / Next bar inside the window;
 //   · the Knowledge Check (its first question with Back / Next) and the checkpoint before it;
 //   · every Practice Lab activity (the 🖥 workstation), with its activity bar inside the window.
@@ -54,7 +54,8 @@ const failures = []; const fail = (m) => failures.push(m);
             for (const v of ['casedocs', 'tools', 'handouts', 'facilitatorguide', 'calls', 'notes', 'orientation', 'tasks', 'activities']) { try { goto(v); } catch (e) { continue; } await paged(`📄 ${v}`); }
             for (const t of ['audit', 'scorecard', 'sop', 'cues', 'studio', 'fbstyle']) { try { goto('admin'); setAdminTab(t); render(); } catch (e) { continue; } await sleep(300); await paged(`📄 admin · ${t}`); }
             for (const d of DAYS) {
-                goto('day', d.id); state.dayViewMode = 'objectives'; render(); await sleep(60); await check(`Day ${d.id} Objectives`);
+                goto('day', d.id); state.dayViewMode = 'intro'; render(); await sleep(60); await check(`Day ${d.id} 📋 Training Agenda (its first page)`, '.day-intro .slide-nav');
+                state.dayViewMode = 'objectives'; render(); await sleep(60); await check(`Day ${d.id} Objectives`);
                 state.dayViewMode = 'slides'; const sl = buildDaySlides(d);
                 for (let i = 0; i < sl.length; i++) { state.lessonSlide = i; state.slidePage = 0; render(); await pics(); await check(`Day ${d.id} deck page ${i + 1} (${sl[i].type})`, '.slide-nav'); }
                 state.dayViewMode = 'knowledgeCheck'; state.quizSubmitted = false; render(); await sleep(60); await check(`Day ${d.id} Knowledge Check`, '.quiz-nav');
@@ -72,5 +73,5 @@ const failures = []; const fail = (m) => failures.push(m);
     }
     await browser.close();
     if (failures.length) { console.error('One-screen check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
-    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity), nothing scrolls the window.`);
+    console.log(`🖥 One screen: ${steps} steps fit the window at 1366×768 and 1920×1080 (dashboard, Practice Lab page, the 12 Case Profile tabs, every long page turned page by page (Documents, Tools, Handouts, the Facilitator Guide, Admin…), Objectives, every deck page and Quick Check, Knowledge Check and its checkpoint, every Practice Lab activity, each day's Training Agenda), nothing scrolls the window.`);
 })().catch(e => { console.error(e); process.exit(1); });
