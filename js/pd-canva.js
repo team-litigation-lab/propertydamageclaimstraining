@@ -4,8 +4,8 @@
    slideshow and is the first thing a day shows; the interactive steps follow:
      🎨 Day N slides → (Day 1: Meet the Claim) → Quick Checks → Skill Builders
      → Trainer Checkpoint → Knowledge Check
-   Opening a day goes straight to the deck (the "Before you start" overview is
-   under 📋 Objectives), and positions saved under the old, longer slide list
+   Opening a day for the first time shows its 📋 Training Agenda, then the deck
+   ("Start Day N →"; the agenda is under 📋 Objectives later), and positions saved under the old, longer slide list
    are moved to the deck once.
    The deck is embedded, never linked: there is no "Open in Canva" link
    anywhere in the course. The embed uses Canva's own embed settings (no
@@ -134,13 +134,12 @@ function migrateSlidePositions(){
 }
 const __resumeSlideFor = window.resumeSlideFor;
 window.resumeSlideFor = function(dayId){ migrateSlidePositions(); return __resumeSlideFor(dayId); };
-/* Opening a day shows the deck straight away, not the "Before you start" overview. */
+/* Opening a day moves saved deck positions first. The day's 📋 Training Agenda (js/pd-cm-align.js) is still its first
+   page the first time it is opened (goto shows it until "Start Day N →" marks it seen; a trainee part-way through the
+   deck is put back on their page), and 📋 Objectives opens it again. */
 const __goto = window.goto;
 window.goto = function(view, id){
-  if(view==="day" && (deckFor(id) || deckPages(id))){
-    migrateSlidePositions();
-    if(!introSeen(id)){ state.introSeen = state.introSeen || {}; state.introSeen[id] = true; try{ storeSet("intro-seen", state.introSeen); }catch(e){} }
-  }
+  if(view==="day" && (deckFor(id) || deckPages(id))) migrateSlidePositions();
   return __goto.apply(this, arguments);
 };
 
