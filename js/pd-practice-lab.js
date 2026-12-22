@@ -144,8 +144,9 @@ function toolsRow(n, locked){
   const items = [].concat(plan.talk || [], plan.do || []).map(it => view(it)).filter(Boolean);
   const seen = new Set(), pills = [];
   items.forEach(v => { const k = v.act; if(seen.has(k)) return; seen.add(k);
-    const short = /openTool\('calls'/.test(k) ? "Call Sim" : /openTool\('cms'/.test(k) ? "CaseWorX" : /openTool\('email'/.test(k) ? "Email Workspace" : /pxRoleplay/.test(k) ? v.title : v.title;   // (the 🔥 marks a live roleplay)
-    pills.push(`<button type="button" class="pxl-tool${v.done ? " done" : ""}" ${locked ? "disabled" : `onclick="${E(v.act)}"`} title="${E(v.title + (v.desc ? " — " + v.desc : ""))}">${E(v.icon)} ${E(short)}${v.done ? " ✓" : ""}</button>`); });
+    const short = /openTool\('calls'/.test(k) ? "Call Sim" : /openTool\('cms'/.test(k) ? "CaseWorX" : /openTool\('email'/.test(k) ? "Email Workspace" : v.title;   // (a live roleplay's icon is its caller: 🤝 client, 🛡 adjuster, 🔧 body shop, 🚛 tow yard, 🚙 rental / lender)
+    const tip = v.title + (/pxRoleplay/.test(k) ? " · " + v.where : "") + (v.desc ? " — " + v.desc : "");
+    pills.push(`<button type="button" class="pxl-tool${v.done ? " done" : ""}" ${locked ? "disabled" : `onclick="${E(v.act)}"`} title="${E(tip)}">${E(v.icon)} ${E(short)}${v.done ? " ✓" : ""}</button>`); });
   return pills.length ? `<div class="pxl-tools"><b>🛠 Tools for this session</b><div>${pills.join("")}</div></div>` : "";
 }
 const __hub = window.renderPracticeHub;

@@ -72,7 +72,7 @@ window.dayLabDone = function(dayId){
 PRACTICE_TOOLS.forEach(t=>{ if(!t.cat) t.cat = "think"; });
 const CATS = {
   think:{icon:"🧠", label:"Skill Builders", short:"Skill Builder", blurb:"Think it through on the claim documents: audit, decide, calculate and write."},
-  talk:{icon:"🗣", label:"Communication", short:"Communication", blurb:"Say it: live calls with adjusters, the client, the tow yard, the rental counter and the lender."},
+  talk:{icon:"🗣", label:"Communication", short:"Communication", blurb:"Say it: live calls with the client, the adjusters, the body shop, the tow yard, the rental counter and the lender."},
   do:{icon:"🗂", label:"Systems", short:"Systems", blurb:"Do it in the platform: build and update the PD file in LSH CaseWorX."}
 };
 window.pdToolCategory = (id)=> { const t = PRACTICE_TOOLS.find(x=>x.id===id); return CATS[(t && t.cat) || "think"]; };
@@ -82,28 +82,35 @@ window.pdToolCategory = (id)=> { const t = PRACTICE_TOOLS.find(x=>x.id===id); re
    ================================================================ */
 const SIM = (id, extra)=> Object.assign({kind:"sim", id}, extra||{});
 const RP = (categoryId, topicId)=> ({kind:"rp", categoryId, topicId});
+/* Each day's calls cover every caller a PD Specialist talks to over the week: 🤝 the client, 🛡 the adjusters, 🔧 the body
+   shop, 🚛 the tow yard and 🚙 the rental counter / lender. The live roleplays are practice: they are not graded parts
+   of the day's Practice Lab, so they never hold the Knowledge Check or the next day (dayLabDone, js/pd-practice-lab.js). */
 const PLAN = {
   1:{think:["pdSetup1"],
-     talk:[SIM("calls",{line:"Claim Setup", title:"Call Sim — 📋 Claim Setup", note:"Open the third-party claim · open the first-party rental claim · Angela's intake call"}), RP("client","wheresmycar"), RP("adjuster","recordedstatement")],
+     talk:[SIM("calls",{line:"Claim Setup", title:"Call Sim — 📋 Claim Setup", note:"Open the third-party claim · open the first-party rental claim · Angela's intake call"}), RP("towyard","findthecar"), RP("client","wheresmycar"), RP("adjuster","recordedstatement"), RP("towyard","personalproperty")],
      do:[SIM("cms",{title:"Build Angela's PD file in LSH CaseWorX", note:"Vehicle, parties, both carriers, documents under PD, day-one tasks", })]},
   2:{think:["pdCoverage2"],
-     talk:[SIM("calls",{line:"Coverage & Liability", title:"Call Sim — 🛡 Coverage & Liability", note:"Verify the at-fault policy · spot the client's coverage · liability still under investigation"}), RP("adjuster","liabilitystall"), RP("client","deductible")],
+     talk:[SIM("calls",{line:"Coverage & Liability", title:"Call Sim — 🛡 Coverage & Liability", note:"Verify the at-fault policy · spot the client's coverage · liability still under investigation"}), RP("adjuster","liabilitystall"), RP("bodyshop","directiontopay"), RP("towyard","stopstorage"), RP("client","deductible"), RP("adjuster","shopsteering")],
      do:[SIM("cms",{title:"Add the coverage summary to LSH CaseWorX", note:"Every coverage, its limit, whether it applies, who handles it"})]},
   3:{think:["pdRental3"],
-     talk:[SIM("calls",{line:"Rental, Tow & Shop", title:"Call Sim — 🚙 Rental, Tow & Shop", note:"Rental authorization · the rental counter · the tow-yard release · the supplement stall"}), RP("vendors","rentalcounter"), RP("vendors","storagedispute"), RP("adjuster","supplementdelay")],
+     talk:[SIM("calls",{line:"Rental, Tow & Shop", title:"Call Sim — 🚙 Rental, Tow & Shop", note:"Rental authorization · the rental counter · the tow-yard release · the supplement stall"}), RP("bodyshop","teardownsupplement"), RP("towyard","releasepaperwork"), RP("vendors","rentalcounter"), RP("towyard","storagedispute"), RP("adjuster","supplementdelay"), RP("bodyshop","laborrate")],
      do:[SIM("cms",{title:"Log the rental and the repair in LSH CaseWorX", note:"Reservation #, rate, end date, estimate, supplement, tasks"})]},
   4:{think:["pdTotal4"],
-     talk:[SIM("calls",{line:"Negotiation & Total Loss", title:"Call Sim — 💵 Negotiation & Total Loss", note:"Negotiate the total loss · “my rental ends Thursday” · the payoff call"}), RP("adjuster","takeitorleaveit"), RP("client","shouldtakeit"), RP("client","upsidedown")],
+     talk:[SIM("calls",{line:"Negotiation & Total Loss", title:"Call Sim — 💵 Negotiation & Total Loss", note:"Negotiate the total loss · “my rental ends Thursday” · the payoff call"}), RP("bodyshop","totallossmove"), RP("towyard","liensale"), RP("adjuster","takeitorleaveit"), RP("client","shouldtakeit"), RP("client","upsidedown")],
      do:[SIM("cms",{title:"Log the valuation audit and counter in LSH CaseWorX", note:"Audit table, comparables, counter letter, rental extension request"}), SIM("email",{note:"Generate a Property Damage inbox and clear it"})]},
   5:{think:["pdClose5"],
-     talk:[SIM("calls",{line:"Settlement & Close", title:"Call Sim — ✍️ Settlement & Close", note:"The “standard release” · “should I take it?” · the subrogation follow-up"}), RP("adjuster","releaseallclaims"), RP("vendors","lienholder")],
+     talk:[SIM("calls",{line:"Settlement & Close", title:"Call Sim — ✍️ Settlement & Close", note:"The “standard release” · “should I take it?” · the subrogation follow-up"}), RP("bodyshop","finalbill"), RP("adjuster","releaseallclaims"), RP("vendors","lienholder"), RP("client","notsatisfied")],
      do:[SIM("cms",{title:"Close Angela's PD file in LSH CaseWorX", note:"Release, payments, closing note, BI handoff, subrogation task"})]}
 };
 
 function rpLabel(it){
-  const c = (typeof ROLEPLAY_CATEGORIES!=="undefined" ? ROLEPLAY_CATEGORIES : []).find(x=>x.id===it.categoryId);
-  const t = c && c.topics.find(x=>x.id===it.topicId);
-  return t ? {title:t.label, desc:t.context, cat:c.label} : null;
+  const f = typeof rpFindTopic==="function" ? rpFindTopic(it.topicId, it.categoryId) : null;
+  if(!f) return null;
+  const who = typeof rpPersonaFor==="function" ? rpPersonaFor(f.category, f.topic) : null;
+  // its best debrief score, if it has one (roleplayHistory, saved by rpRecordSessionScore)
+  const runs = (state.roleplayHistory||[]).filter(h=>h && h.topicId===it.topicId && typeof h.score==="number");
+  return {title:f.topic.label, desc:f.topic.context, cat:f.category.label, icon:f.category.icon, who: who ? who.label : "",
+    best: runs.length ? Math.max(...runs.map(h=>h.score)) : null};
 }
 function itemView(it){
   if(typeof it==="string"){
@@ -114,7 +121,9 @@ function itemView(it){
   }
   if(it.kind==="rp"){
     const r = rpLabel(it); if(!r) return null;
-    return {icon:"🔥", title:r.title, desc:r.desc, where:`Live roleplay · ${r.cat}`, act:`pxRoleplay('${it.categoryId}','${it.topicId}')`};
+    // (the category's icon says who is on the line: 🤝 client, 🛡 adjuster, 🔧 body shop, 🚛 tow yard, 🚙 rental / lender)
+    return {icon:r.icon || "🔥", title:r.title, desc:r.desc, where:`Live roleplay · ${r.who || r.cat}`, act:`pxRoleplay('${it.categoryId}','${it.topicId}')`,
+      done: r.best!==null, doneLabel: r.best!==null ? `✓ Best ${r.best}%` : ""};
   }
   if(it.kind==="sim"){
     const t = pdTool(it.id); if(!t) return null;

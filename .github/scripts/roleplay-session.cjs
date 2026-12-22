@@ -31,7 +31,7 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
                 try { rpLaunchQuickPractice(); } finally { Math.random = real; }
                 const s = state.rpSession; return { cat: s.category.id, topic: s.topic.id, persona: s.persona && s.persona.id };
             }, [t, p, pool]);
-            const want = { client: 'client', adjuster: 'adjuster', vendors: 'vendor' }[got.cat];
+            const want = { client: 'client', adjuster: 'adjuster', bodyshop: 'bodyshop', towyard: 'towyard', vendors: 'vendor' }[got.cat];
             if (got.persona !== want) mismatches.push(`${got.topic} (${got.cat}) played by ${got.persona}`);
         }
     }
