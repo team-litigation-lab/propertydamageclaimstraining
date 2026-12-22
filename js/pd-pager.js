@@ -32,7 +32,10 @@ function units(el, avail, depth, out){
     const cs = getComputedStyle(c);
     if(cs.display === "none" || cs.position === "fixed" || cs.position === "absolute") continue;
     const h = c.offsetHeight; if(!h) continue;
-    if(h > Math.min(avail, 220) && depth < 7 && c.children.length > 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName)) units(c, avail, depth + 1, out);
+    // (a wrapper with one child, such as a table's scroll box, is opened up too, and a table always is: a table is cut
+    // between its rows, so a screen that has room for some of them starts the table)
+    if(depth < 7 && ((h > Math.min(avail, 220) && c.children.length >= 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(c.tagName))
+      || (/^(TABLE|TBODY|TFOOT)$/.test(c.tagName) && c.children.length > 1))) units(c, avail, depth + 1, out);
     else out.push(c);
   }
   return out;
@@ -48,7 +51,9 @@ function build(m){
   const starts = [0]; let s = 0;
   for(const u of U){
     if(u.b - s <= avail) continue;
-    if(u.t > s + 1){ s = Math.max(s + 1, u.t - 6); starts.push(s); }
+    // a block that fits a screen starts the next one; a block taller than a screen is cut anyway, so it starts where
+    // the page is (a page is never left with only its heading)
+    if(u.t > s + 1 && u.b - u.t <= avail){ s = Math.max(s + 1, u.t - 6); starts.push(s); }
     while(u.b - s > avail){ s += avail; starts.push(s); }   // a block taller than the screen: cut at the screen's height
   }
   const ends = starts.map((st, k) => Math.min(st + avail, k + 1 < starts.length ? starts[k + 1] : end + 8));

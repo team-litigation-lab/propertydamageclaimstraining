@@ -133,6 +133,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/pills.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🛡 Admin on one screen (🏅 Scorecards' page 1 starts its table, Admin Master Control's sub-tabs on one row, one top-bar button lit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-layout.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 Hands-on simulators (Document Viewer, LSH CaseWorX side by side)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
