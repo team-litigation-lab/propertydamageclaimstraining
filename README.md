@@ -326,7 +326,8 @@ The smoke and requests tests need Playwright.
 3. Secrets (the same as the CM course):
    - `MASTER_ADMIN_PASSWORD`: admin sign-in (the LSH Training Portal's master admin password: one password on every platform); setting it switches on secure mode. Set it as a Secret.
   - `AI_GATEWAY_SECRET`: optional (a Secret; the same value as on the Portal). When set, every AI call goes to the Main Portal's shared AI gateway (`/api/ai-gateway`): one master key pool and one shared budget for every call flow, counted per program. Without it this Worker uses its own `GEMINI_API_KEY` pool.
-   - `GEMINI_API_KEY10`: the PD course's own Gemini key, for AI grading and roleplays. If it isn't set, the Worker falls back to `GEMINI_API_KEY`.
+   - `ANTHROPIC_API_KEY`: Claude answers every AI feature (the call and email simulators, roleplays, AI grading) when it is set; `ANTHROPIC_MODEL` and `ANTHROPIC_EFFORT` tune it. If Claude is unavailable the Gemini key below takes over. `/version` shows which one is answering.
+   - `GEMINI_API_KEY10`: the PD course's own Gemini key, the backup (or the only AI key, without `ANTHROPIC_API_KEY`); the secret saved as `Gemini_API_Key10` is read too. If it isn't set, the Worker falls back to `GEMINI_API_KEY`.
    - `SESSION_SECRET`: optional.
 4. The Training Portal already lists PD (prefix `pd:`, 5 days) in `functions/api/program-progress.js` and `functions/_attendance.js`: change `days` there if the day count changes.
 

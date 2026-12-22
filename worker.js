@@ -6,7 +6,8 @@
  * use one KV namespace without their trainee/progress records colliding.
  *
  * Secrets (set once with `wrangler secret put <NAME>`):
- *   GEMINI_API_KEY10   — the PD course's own Gemini key: the reviewer behind every AI feature.
+ *   ANTHROPIC_API_KEY  — Claude answers every AI feature when it is set (ANTHROPIC_MODEL / ANTHROPIC_EFFORT to tune).
+ *   GEMINI_API_KEY10   — the PD course's own Gemini key: the backup reviewer (or the only one, without ANTHROPIC_API_KEY).
  *                        Required (GEMINI_API_KEY is used instead only if GEMINI_API_KEY10 isn't set).
  *   GEMINI_MODEL       — optional, default "gemini-3.8-flash" (falls back to gemini-3.5-flash-lite)
 
@@ -337,7 +338,49 @@ async function traineeWrite(env, tok, key, value) {
    generateContent and the reply back. Model: GEMINI_MODEL (default gemini-3.8-flash),
    falling back to gemini-3.5-flash-lite / gemini-3.5-flash if busy or unavailable. */
 // The PD course has its own Gemini key (GEMINI_API_KEY10); GEMINI_API_KEY is only a fallback.
-const geminiKey = (env) => env.GEMINI_API_KEY10 || env.GEMINI_API_KEY || "";
+// (Cloudflare secret names are case-sensitive: the key saved as "Gemini_API_Key10" is read too)
+const geminiKey = (env) => env.GEMINI_API_KEY10 || env.Gemini_API_Key10 || env.GEMINI_API_KEY || "";
+
+// Claude (Anthropic): when ANTHROPIC_API_KEY is set on this Worker it answers every AI feature (the call and email
+// simulators, roleplays, graders), with the Gemini key or the shared gateway as the backup if Claude is unavailable.
+// ANTHROPIC_MODEL picks another model; the default favours quick replies (low effort).
+const claudeKey = (env) => String((env && env.ANTHROPIC_API_KEY) || "").trim();
+const claudeModel = (env) => String((env && env.ANTHROPIC_MODEL) || "claude-opus-5-6").trim();
+async function callClaude(env, req) {
+  const toText = (c) => typeof c === "string" ? c : (Array.isArray(c) ? c.map((p) => p && p.text ? p.text : "").join("\n") : "");
+  const messages = [];
+  for (const m of (req.messages || [])) {
+    const role = m.role === "assistant" ? "assistant" : "user", text = toText(m.content);
+    if (!text) continue;
+    if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += "\n\n" + text;
+    else messages.push({ role, content: text });
+  }
+  if (!messages.length || messages[0].role !== "user") messages.unshift({ role: "user", content: "(start)" });
+  const body = {
+    model: claudeModel(env),
+    // room for the model's brief thinking as well as the answer the page asked for
+    max_tokens: Math.min(Math.max((Number(req.max_tokens) || 1024) * 2, 2048), 16000),
+    output_config: { effort: String(env.ANTHROPIC_EFFORT || "low") },
+    fallbacks: "default",
+    messages
+  };
+  const sys = toText(req.system);
+  if (sys) body.system = sys;
+  let r, data = null;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": claudeKey(env), "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01" },
+      body: JSON.stringify(body)
+    });
+    data = await r.json().catch(() => null);
+  } catch (e) { return { ok: false, status: 502, msg: "Claude is unreachable: " + (e && e.message || e) }; }
+  if (!r.ok || !data) return { ok: false, status: r.status || 502, msg: (data && data.error && data.error.message) || "Claude error " + r.status };
+  if (data.stop_reason === "refusal") return { ok: false, status: 502, msg: "Claude declined this request." };
+  const text = (data.content || []).filter((b) => b && b.type === "text").map((b) => b.text || "").join("");
+  if (!text) return { ok: false, status: 502, msg: "Claude returned no text (" + (data.stop_reason || "empty") + ")" };
+  return { ok: true, res: json({ content: [{ type: "text", text }], model: data.model, stop_reason: data.stop_reason === "max_tokens" ? "max_tokens" : "end_turn", provider: "anthropic" }) };
+}
 /* Gemini refuses some regions ("User location is not supported for the API use"). The Worker is placed in
    the US (wrangler.json), but placement is best-effort: a request can still run near the trainee. A refused
    call is sent again from GeminiRelay, a Durable Object pinned to western North America, and that Worker
@@ -391,6 +434,11 @@ async function viaGateway(env, req, user) {
 
 async function callGemini(env, rawBody, user) {
   let req; try { req = JSON.parse(rawBody); } catch (e) { return json({ error: "Invalid request" }, 400); }
+  if (claudeKey(env)) {
+    const c = await callClaude(env, req);
+    if (c.ok) return c.res;
+    if (!gatewayOn(env) && !geminiKey(env)) return json({ error: { message: (c.status === 429 ? "rate limit: " : "") + c.msg } }, c.status === 429 ? 429 : 502);
+  }
   if (gatewayOn(env)) return await viaGateway(env, req, user);
   const toText = (c) => typeof c === "string" ? c : (Array.isArray(c) ? c.map((p) => p && p.text ? p.text : "").join("\n") : "");
   const contents = (req.messages || []).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: toText(m.content) }] }));
@@ -544,7 +592,7 @@ export default {
         const html = await page.text();
         const m = html.match(/APP_BUILD = "([^"]+)"/);
         const deployment = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || "unknown";
-        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${geminiKey(env) ? (env.GEMINI_API_KEY10 ? "GEMINI_API_KEY10 · " : "GEMINI_API_KEY · ") + "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : "none — add GEMINI_API_KEY10"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+        return new Response(`Portal build deployed: ${m ? m[1] : "unknown (old index.html — no build tag)"}\nDeployment: ${deployment}\nWorker: secure-mode worker.js\nSecure mode: ${adminPass(env) ? "ON" : "OFF"}\nAdmin password: ${adminPassStatus(env)}\nAI provider: ${claudeKey(env) ? "ANTHROPIC_API_KEY · Claude (" + claudeModel(env) + ")" + (geminiKey(env) ? " · backup: Google Gemini" : "") : geminiKey(env) ? (env.GEMINI_API_KEY10 ? "GEMINI_API_KEY10 · " : env.Gemini_API_Key10 ? "Gemini_API_Key10 · " : "GEMINI_API_KEY · ") + "Google Gemini (" + (env.GEMINI_MODEL || "gemini-3.8-flash") + ")" : "none — add ANTHROPIC_API_KEY"}\n`, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
       }
       if (!path.startsWith("/api/")) {
         const res = (await docFromR2(env, request, path)) || (await env.ASSETS.fetch(request));
@@ -691,7 +739,7 @@ export default {
       /* ---------- AI proxy (signed-in users only, so strangers can't spend your credits) ---------- */
       // (the path keeps its old name so pages already open in browsers keep working)
       if (path === "/api/claude" || path === "/api/ai") {
-        if (!geminiKey(env)) return json({ error: "No AI key is configured on this Worker. Add GEMINI_API_KEY10 as a Secret in Cloudflare." }, 500);
+        if (!claudeKey(env) && !geminiKey(env) && !gatewayOn(env)) return json({ error: "No AI key is configured on this Worker. Add ANTHROPIC_API_KEY as a Secret in Cloudflare." }, 500);
         return await callGemini(env, await request.text(), tok && tok.id);
       }
 
