@@ -6850,8 +6850,10 @@ async function rpSendMessage(){
   const text = input.value.trim();
   if(!text) return;
   const s = state.rpSession;
-  s.chatHistory.push({role:"ea", text});
+  const mine = {role:"ea", text};
+  s.chatHistory.push(mine);
   input.value = "";
+  clearChatSendError("rpChatInput");
   rpRenderChatWindow();
   s.chatHistory.push({role:"client", text:"…thinking…", pending:true});
   rpRenderChatWindow();
@@ -6875,8 +6877,12 @@ Respond with the next line only — 1-3 sentences, realistic in tone for this si
     s.chatHistory = s.chatHistory.filter(m=>!m.pending);
     s.chatHistory.push({role:"client", text: reply.trim().replace(/^["“]+|["”]+$/g,"")});
   }catch(e){
-    s.chatHistory = s.chatHistory.filter(m=>!m.pending);
-    s.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"});
+    // no reply: the unsent line leaves the transcript (it's never graded) and goes back in the box, so Send retries it
+    s.chatHistory = s.chatHistory.filter(m=>!m.pending && m!==mine);
+    rpRenderChatWindow();
+    showChatSendError("rpChatInput", e, text);
+    if(VoiceCall.active && VoiceCall.active.key==="rp"){ VoiceCall.active.status = "yourturn"; VoiceCall._paint(); }
+    return;
   }
   rpRenderChatWindow();
   const lastRp = s.chatHistory[s.chatHistory.length-1];
@@ -6923,6 +6929,16 @@ async function rpEndDebrief(){
     el.innerHTML = renderAiErrorBlock(e, "Couldn't get feedback");
   }
 }
+/* A chat reply that didn't come back: said outside the transcript, the trainee's text back in the box. */
+function showChatSendError(inputId, e, text){
+  const input = document.getElementById(inputId); if(!input) return;
+  if(text && !input.value.trim()) input.value = text;
+  const row = input.closest(".cr-chat-input-row") || input;
+  let box = document.getElementById(inputId + "Err");
+  if(!box){ box = document.createElement("div"); box.id = inputId + "Err"; box.className = "ai-result ai-error cr-send-err"; box.setAttribute("role", "alert"); row.insertAdjacentElement("afterend", box); }
+  box.innerHTML = `<b>Not sent — no reply came back</b><div class="ai-result-body">${esc(friendlyAiError(e))} Your reply is back in the box: press Send to try again.</div>`;
+}
+function clearChatSendError(inputId){ const box = document.getElementById(inputId + "Err"); if(box) box.remove(); }
 window.rpEndDebrief = rpEndDebrief;
 
 async function rpRecordSessionScore(s, report, transcript){
@@ -15799,8 +15815,10 @@ async function crSendChat(){
   const text = input.value.trim();
   if(!text) return;
   // chatting never spends an attempt (js/pd-skillbuilders.js replaces this function; kept in step with it)
-  toolState.cr.chatHistory.push({role:"ea", text});
+  const mine = {role:"ea", text};
+  toolState.cr.chatHistory.push(mine);
   input.value = "";
+  clearChatSendError("crChatInput");
   crRenderChatWindow();
   toolState.cr.chatHistory.push({role:"client", text:"…thinking…", pending:true});
   crRenderChatWindow();
@@ -15825,8 +15843,10 @@ Respond with the next line only — 1-3 sentences, stressed but not cartoonish, 
     toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
     toolState.cr.chatHistory.push({role:"client", text: reply});
   }catch(e){
-    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
-    toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"});
+    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending && m!==mine);
+    crRenderChatWindow();
+    showChatSendError("crChatInput", e, text);
+    return;
   }
   crRenderChatWindow();
 }

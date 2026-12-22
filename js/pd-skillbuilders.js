@@ -730,7 +730,8 @@ window.renderCrisisRoleplaySection = function(setKey, label){
 window.crSendChat = async function(){
   const input = document.getElementById("crChatInput");
   const text = input.value.trim(); if(!text) return;
-  toolState.cr.chatHistory.push({role:"ea", text}); input.value = ""; crRenderChatWindow();
+  const mine = {role:"ea", text};
+  toolState.cr.chatHistory.push(mine); input.value = ""; if(typeof clearChatSendError==="function") clearChatSendError("crChatInput"); crRenderChatWindow();
   toolState.cr.chatHistory.push({role:"client", text:"…thinking…", pending:true}); crRenderChatWindow();
   const s = crCurrentScenario();
   const transcript = toolState.cr.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
@@ -750,7 +751,12 @@ ${transcript}
 Reply with the next line only — 1-3 sentences, realistic, emotionally true to the character. If the PD Specialist is clear, specific and backs points with documents, you may soften or agree. If they are vague, promise values, give legal advice, or give in to pressure, push harder.`;
   try{ const reply = await callAIText(prompt, 220);
     toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text: reply.trim().replace(/^["“]+|["”]+$/g,"")});
-  }catch(e){ toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"}); }
+  }catch(e){
+    // no reply: the unsent line leaves the transcript (it's never graded) and goes back in the box, so Send retries it
+    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending && m!==mine); crRenderChatWindow();
+    if(typeof showChatSendError==="function") showChatSendError("crChatInput", e, text);
+    return;
+  }
   crRenderChatWindow();
 };
 
