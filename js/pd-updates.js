@@ -437,7 +437,7 @@ function renderAdminSOP(){
     <div class="sopx-bar">
       <div class="sopx-days">
         <button class="btn btn-sm ${day===0?'btn-navy':'btn-ghost'}" onclick="setSopDay(0)">🧭 Program flow</button>
-        ${Array.from({length:10},(_,i)=>i+1).map(n=>{
+        ${Array.from({length:DAYS.length},(_,i)=>i+1).map(n=>{   // (this course's days, not the EA/PA course's ten)
           const has = availableDays.includes(n);
           return `<button class="btn btn-sm ${n===day?'btn-navy':'btn-ghost'}" ${has?'':'disabled title="Not yet added"'} onclick="setSopDay(${n})">Day ${n}${has?'':' (soon)'}</button>`;
         }).join("")}

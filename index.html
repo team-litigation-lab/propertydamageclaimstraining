@@ -9979,7 +9979,7 @@ function toolIdToDayId(toolId){
 /* ============================================================
    AI COMPETENCY EVALUATION ENGINE — standardized 100-point rubric
    used across all Skill Builders AI-graded submissions.
-   Accuracy & Technical Precision (35) + Executive Presence & Judgment (30)
+   Accuracy & Technical Precision (35) + Professional Judgment & Advocacy (30)
    + Risk Mitigation & SOP Compliance (20) + Efficiency & Structure (15)
    ============================================================ */
 function gradeTierFor(score){
@@ -10047,7 +10047,7 @@ ${submissionText}
 
 Score this submission on a 100-point rubric across these four weighted categories:
 - Accuracy & Technical Precision (0-35 points): factual correctness, adherence to the specific details of the exercise, no contradictions of the reference material.
-- Executive Presence & Judgment (0-30 points): professional judgment, client advocacy, tone and discretion — would a handling attorney trust this work on a real file.
+- Professional Judgment & Advocacy (0-30 points): professional judgment, client advocacy, tone and discretion — would a handling attorney trust this work on a real file.
 - Risk Mitigation & SOP Compliance (0-20 points): does it show awareness of confidentiality, escalation, and procedural discipline where relevant.
 - Efficiency & Structure (0-15 points): is it clear, well-organized, and free of unnecessary padding.
 
@@ -15038,11 +15038,12 @@ function renderAdminTrainerCues(){
     <div class="card" style="padding:16px 18px;">
       <div class="tc-tag">🧑‍🏫 Crisis Roleplay Scripts &amp; Answer Keys</div>
       <p style="font-size:13px;margin:0 0 10px;">Full scripts and model answers for the crisis roleplays — hidden from trainees.</p>
+      <!-- (the Day 6 set is the EA/PA course's — Elias Thorne's office — listed only in a course that has a Day 6) -->
       ${crisisSets.map(k=>`
         <details class="cue-item"><summary>${esc(k)} scenarios (${CRISIS_SCENARIO_SETS[k].length})</summary>
           <div class="cue-body">${CRISIS_SCENARIO_SETS[k].map(sc=>`<div style="margin-bottom:14px;"><b>${esc(sc.title)}</b>${renderCrScenarioBody(k, sc.id)}</div>`).join("")}</div>
         </details>`).join("")}
-      ${typeof DAY6_CRISIS_SCENARIOS!=="undefined" ? `
+      ${typeof DAY6_CRISIS_SCENARIOS!=="undefined" && DAYS.some(d=>d.id===6) ? `
         <details class="cue-item"><summary>Day 6 scenarios (${DAY6_CRISIS_SCENARIOS.length})</summary>
           <div class="cue-body">${DAY6_CRISIS_SCENARIOS.map(sc=>`<div style="margin-bottom:14px;"><b>${esc(sc.title)}</b>${renderD6CrScenarioBody(sc.id)}</div>`).join("")}</div>
         </details>` : ""}
@@ -17571,7 +17572,7 @@ window.addEventListener("unhandledrejection", (ev)=>{ const e = ev.reason; if(e 
 window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message && !/ResizeObserver|Script error/.test(ev.message)) showActionError(new Error(ev.message), ""); });
 
 </script>
-<script src="js/pd-updates.js?v=9"></script>
+<script src="js/pd-updates.js?v=10"></script>
 <script src="js/pd-documents.js?v=1"></script>
 <script src="js/pd-skillbuilders.js?v=10"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
@@ -17593,7 +17594,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/slide-scripts/day5.js?v=1"></script>
 <script src="js/deck-notes/day1.js?v=1"></script>
 <script src="js/pd-scripts.js?v=2"></script>
-<script src="js/daily-activities.js?v=1"></script>
+<script src="js/daily-activities.js?v=2"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
 <script src="/js/blueprint-content.js?v=4"></script>
 <script src="/js/lsh-blueprint-course.js?v=2"></script>
