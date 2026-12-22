@@ -6917,6 +6917,7 @@ async function rpEndDebrief(){
   if((s.chatHistory||[]).filter(m=>m.role==="ea").length < 1){ toast("Say or type at least one reply before ending the call."); return; }
   VoiceCall.hangup();
   el.innerHTML = `<div class="ai-loading">Reviewing the exchange…</div>`;
+  revealInPage(el);
   let transcript = s.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
   // 🎯 2-Part Challenge: the full-session debrief grades Part 2 too (each rapid task and the trainee's answer)
   if(s.mode && s.mode.id==="twopart" && (s.rapidResponses||[]).length){
@@ -6937,6 +6938,27 @@ async function rpEndDebrief(){
   }catch(e){
     el.innerHTML = renderAiErrorBlock(e, "Couldn't get feedback");
   }
+  revealInPage(el);
+}
+/* A paged screen (js/pd-pager.js) shows one page at a time: turn to the page holding el, so the debrief a click
+   asked for is in view (QA 2026-12: at 1366×900 it rendered on page 2, below the pager bar). Elsewhere: scroll to it. */
+function revealInPage(el){
+  if(!el || !el.isConnected) return;
+  const pg = window.pdPager, m = document.querySelector("#app > main");
+  try{
+    if(pg && m){
+      pg.run();
+      const st = pg.state;
+      if(st.on){
+        const y = el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop;
+        let k = 0; st.starts.forEach((top, i)=>{ if(top <= y + 4) k = i; });
+        if(k < st.starts.length - 1 && st.ends[k] - y < 80) k++;   // only its first line would show: the next page
+        if(k !== st.i) pg.go(k - st.i);
+        return;
+      }
+    }
+  }catch(e){}
+  try{ el.scrollIntoView({block:"nearest"}); }catch(e){}
 }
 /* A chat reply that didn't come back: said outside the transcript, the trainee's text back in the box. */
 function showChatSendError(inputId, e, text){

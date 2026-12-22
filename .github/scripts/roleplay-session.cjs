@@ -4,6 +4,7 @@
 //    grader's transcript;
 // 3. a reply that doesn't come back is said outside the transcript, never as a CALLER line (that was graded), and the
 //    trainee's text goes back in the box so Send retries it;
+// 4. "End & Get Debrief" at 1366×900 shows the debrief (the one-screen pager turns to its page; it rendered below the bar).
 // Usage: node .github/scripts/roleplay-session.cjs http://localhost:8787/
 const { open, finish } = require('./ai-stub.cjs');
 const BASE = process.argv[2] || 'http://localhost:8787/';
@@ -74,5 +75,15 @@ const BASE = process.argv[2] || 'http://localhost:8787/';
     const r = await page.evaluate((t) => ({ sent: state.rpSession.chatHistory.some((m) => m.role === 'ea' && m.text === t), err: !!document.getElementById('rpChatInputErr') }), typed);
     if (!r.sent || r.err) fail(`Send retries the unsent line and clears the notice: ${JSON.stringify(r)}`);
 
-    await finish(browser, failures, '🔥 Live Roleplay session test passed (Quick Practice callers fit, Part 2 is graded, a failed reply is retried from the box).');
+    // 4. the debrief is in view at 1366×900 once End & Get Debrief is clicked
+    await page.click('#app button:has-text("End & Get Debrief")');
+    await page.waitForFunction(() => /\d/.test(document.getElementById('rpDebrief').innerText), null, { timeout: 15000 });
+    await page.waitForTimeout(700);   // (the pager settles after a click)
+    const v = await page.evaluate(() => {
+        const d = document.getElementById('rpDebrief'), r = d.getBoundingClientRect();
+        const y = Math.max(1, Math.min(r.top + 12, innerHeight - 1)), hit = document.elementFromPoint(r.left + 30, y);
+        return { top: Math.round(r.top), vh: innerHeight, inView: r.top >= 0 && r.top < innerHeight - 60 && !!(hit && d.contains(hit)), pager: window.pdPager ? window.pdPager.state : null };
+    });
+    if (!v.inView) fail(`the debrief is in view after End & Get Debrief (its top at ${v.top}px of ${v.vh}; pager ${v.pager ? `page ${v.pager.i + 1} of ${v.pager.starts.length}` : 'off'})`);
+    await finish(browser, failures, '🔥 Live Roleplay session test passed (Quick Practice callers fit, Part 2 is graded, a failed reply is retried from the box, the debrief shows).');
 })().catch((e) => { console.error(e); process.exit(1); });
