@@ -5335,6 +5335,12 @@ async function cloudRestore(traineeId){
   try{
     for(const k of PERSONAL_KEYS){
       if(!(k in snap.data)) continue;
+      if(k==="day-progress" || k==="practice-progress"){
+        // never let an older snapshot take back what the ledger (or this device) already has: a passed day, a best score,
+        // a longer history, a checked lab part (a tab closed inside the save's wait left the snapshot behind the ledger)
+        await storeSet(k, mergeProgress(k, await storeGet(k), snap.data[k]));
+        continue;
+      }
       if(k==="submissions" || k==="roleplayHistory"){
         // never let a snapshot shrink these lists below what the ledger already restored
         const cur = await storeGet(k);
@@ -5346,6 +5352,33 @@ async function cloudRestore(traineeId){
     state.lastCloudSave = snap.savedAt;
   }finally{ state.cloudRestoring = false; }
   return true;
+}
+// One day's Knowledge Check record, or one Practice Lab's, from two copies (the one on hand, a cloud snapshot): the copy
+// further along (more attempts, more checked parts, newer) is the base, and nothing either one earned is dropped.
+function mergeProgress(key, cur, snap){
+  if(!cur || typeof cur!=="object") return snap;
+  if(!snap || typeof snap!=="object") return cur;
+  const out = Object.assign({}, cur, snap), n = v => typeof v==="number" && isFinite(v);
+  const hist = r => Array.isArray(r && r.history) ? r.history.length : 0, at = r => String((r && r.date) || ((r && r.history && r.history.length) ? r.history[r.history.length-1].date : "") || "");
+  Object.keys(out).forEach(id=>{
+    const a = cur[id], b = snap[id];
+    if(!a || typeof a!=="object" || !b || typeof b!=="object") return;
+    const parts = r => Object.keys((r && r.parts) || {}).length;
+    const rank = r => key==="practice-progress" ? [parts(r), hist(r), r.runs||0, at(r)] : [r.done?1:0, hist(r), at(r)];
+    const ra = rank(a), rb = rank(b); let aFirst = false;
+    for(let i=0;i<ra.length;i++){ if(ra[i]!==rb[i]){ aFirst = ra[i] > rb[i]; break; } }
+    const base = aFirst ? a : b, other = aFirst ? b : a, m = Object.assign({}, other, base);
+    if(key==="practice-progress"){
+      m.bestScore = Math.max(n(a.bestScore)?a.bestScore:0, n(b.bestScore)?b.bestScore:0);
+      m.runs = Math.max(a.runs||0, b.runs||0);
+      if(a.parts || b.parts) m.parts = Object.assign({}, other.parts||{}, base.parts||{});
+    }else{
+      m.done = !!(a.done || b.done);
+      if(n(a.score) || n(b.score)) m.score = Math.max(n(a.score)?a.score:0, n(b.score)?b.score:0);
+    }
+    out[id] = m;
+  });
+  return out;
 }
 function setSaveStatus(s){
   state.saveStatus = s;
@@ -9412,6 +9445,7 @@ async function submitQuiz(dayId){
     setTimeout(()=>autoReviewDay(dayId), 3000);
     await storeSet("day-progress", state.progress);
     await syncToLedger();
+    cloudSaveNow();   // (a result goes to the cloud snapshot at once, not after the 4 s wait a closed tab never reaches)
 
     document.getElementById("quizWrap").innerHTML = renderQuiz(d);
     document.getElementById("quizWrap").scrollIntoView({behavior:"smooth",block:"start"});
@@ -9685,6 +9719,7 @@ async function bumpPracticeProgress(toolId, score){
   state.practiceProgress[toolId] = cur;
   await storeSet("practice-progress", state.practiceProgress);
   await syncToLedger();
+  cloudSaveNow();   // (a graded activity goes to the cloud snapshot at once, as a Knowledge Check result does)
 }
 
 /* ============================================================

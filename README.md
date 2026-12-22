@@ -307,6 +307,7 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
 - 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
 - 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
+- ☁ progress restore (`progress-restore.cjs`): a Knowledge Check result (and a graded lab activity) reaches the cloud snapshot at once, and signing in again with an older snapshot never takes back a pass, a best score, history or checked lab parts
 - ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
 - 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
 - 🔗 links (`links.cjs`): every link and button resolves, as above
@@ -326,6 +327,7 @@ node .github/scripts/score-table.cjs http://localhost:8787/
 node .github/scripts/scorecard.cjs http://localhost:8787/
 node .github/scripts/routing.cjs http://localhost:8787/
 node .github/scripts/practice-lab.cjs http://localhost:8787/
+node .github/scripts/progress-restore.cjs http://localhost:8787/
 node .github/scripts/auto-grade.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
 node .github/scripts/links.cjs http://localhost:8787/
