@@ -38,6 +38,8 @@ jobs:
         run: node .github/scripts/bad-requests.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
         run: node .github/scripts/cert-name.cjs
+      - name: A trainee writes their course feedback and their certificate record once (a second write is refused; a trainer can still change them)
+        run: node .github/scripts/once-records.cjs
       - name: Claim documents and handouts exist, document references resolve
         run: node .github/scripts/check-data.mjs
       - name: Documents served from R2 (ranges, 304s, static assets as the fallback)

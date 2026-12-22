@@ -326,7 +326,9 @@ async function traineeWrite(env, tok, key, value) {
     await kv.put(key, value); return null;
   }
   if (/^tfeedback:[a-z0-9]+$/.test(key) || /^cert:LSH-PD-\d{4}-[A-Z0-9]{6}$/.test(key)) {
-    if (existing && /^tfeedback:/.test(key)) return "Already submitted";
+    // Both are written once by a trainee: their course feedback as submitted, and the certificate record as it was issued
+    // (its score, name and batch). A second write is refused; a trainer (role "a", above) can still change either.
+    if (existing) return "Already submitted";
     await kv.put(key, value); return null;
   }
   return "Not allowed";
