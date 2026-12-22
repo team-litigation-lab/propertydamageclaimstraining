@@ -26,10 +26,12 @@ const { pathToFileURL } = require('url');
     // (the Worker keeps its records under its KV prefix, pd:)
     const read = (key) => JSON.parse(store.get('pd:' + key) || 'null');
     const failures = [];
+    const me = signIn.body.traineeId || signIn.body.id;
+    if (!me) { console.log('No trainee id in the sign-in answer:', JSON.stringify(signIn.body)); process.exit(1); }
 
     for (const [key, first, second, field] of [
         ['tfeedback:anacruzb100926', { rating: 5, comments: 'Great', status: 'new' }, { rating: 1, comments: 'Changed', status: 'new' }, 'rating'],
-        ['cert:LSH-PD-2026-ABC123', { certId: 'LSH-PD-2026-ABC123', name: 'Ana Cruz', avg: 72, issuedBy: 'self' }, { certId: 'LSH-PD-2026-ABC123', name: 'Someone Else', avg: 100, issuedBy: 'self' }, 'avg']
+        ['cert:LSH-PD-2026-ABC123', { certId: 'LSH-PD-2026-ABC123', traineeId: me, name: 'Ana Cruz', avg: 72, issuedBy: 'self' }, { certId: 'LSH-PD-2026-ABC123', traineeId: me, name: 'Someone Else', avg: 100, issuedBy: 'self' }, 'avg']
     ]) {
         const a = await set(key, first, trainee);
         if (a.status !== 200) failures.push(`${key}: a trainee's first write should be accepted, got ${a.status} ${JSON.stringify(a.body)}`);
@@ -41,6 +43,13 @@ const { pathToFileURL } = require('url');
         if (c.status !== 200 || read(key)[field] !== 50) failures.push(`${key}: a trainer should still be able to change it, got ${c.status} and ${field} ${read(key) && read(key)[field]}`);
     }
 
+    // only in their own name: a certificate for another trainee is refused; feedback is filed under the sender (or anonymous)
+    const other = await set('cert:LSH-PD-2026-ZZZ999', { certId: 'LSH-PD-2026-ZZZ999', traineeId: 'someone-else--b100926', avg: 99, issuedBy: 'self' }, trainee);
+    if (other.status !== 403) failures.push(`a trainee issued a certificate in another trainee's name: ${other.status}`);
+    await set('tfeedback:x1', { rating: 4, traineeId: 'someone-else--b100926', name: 'Someone Else' }, trainee);
+    if ((read('tfeedback:x1') || {}).traineeId !== me) failures.push(`feedback in another trainee's name was filed under ${JSON.stringify((read('tfeedback:x1') || {}).traineeId)}`);
+    await set('tfeedback:x2', { rating: 4, anonymous: true, traineeId: 'someone-else--b100926', name: 'Someone Else' }, trainee);
+    if ((read('tfeedback:x2') || {}).traineeId !== null || read('tfeedback:x2').name !== 'Anonymous') failures.push('anonymous feedback kept another trainee\'s name');
     if (failures.length) { console.log(`${failures.length} failure(s):`); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
     console.log('Once-only records test passed (a trainee writes tfeedback: and cert: once; a trainer can still change them).');
 })().catch((e) => { console.error(e); process.exit(1); });
