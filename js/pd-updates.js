@@ -1136,7 +1136,7 @@ function sopProgramFlow(){
       <p style="font-size:14.5px;line-height:1.6;margin:0;max-width:85ch;">Five live sessions, one realistic PD claim file (Angela Carter's 2022 RAV4, rear-ended 09/18/2026), one rhythm every day: <b>teach → check → practice → debrief → assess → follow up</b>. This page is the big picture; open any day for its minute-by-minute run of show.</p></section>
     <div class="sopf-grid">
       <section class="card sopf-card"><h3>1 · Before the program</h3><ol>
-        <li>Open <b>/version</b> on the portal: it should show the current build and <b>AI provider: Google Gemini</b>. If not, add <code>GEMINI_API_KEY10</code> in Cloudflare (Worker <b>propertydamageclaimstraining</b>).</li>
+        <li>Open <b>/version</b> on the portal: it should show the current build and <b>AI provider: ANTHROPIC_API_KEY · Claude</b> (with Google Gemini as the backup when <code>GEMINI_API_KEY10</code> is set). If it reads <i>none</i>, add <code>ANTHROPIC_API_KEY</code> as a Secret in Cloudflare (Worker <b>propertydamageclaimstraining</b>).</li>
         <li>Sign in to <b>🛡 Admin</b>. In Trainee Audit set the certificate signatories and the daily-review setting.</li>
         <li>Send trainees the portal link. They register with name + batch code; <b>approve them in Trainee Audit</b>.</li>
         <li>Rehearse once: open Day 1 → <b>🖥 Presenter view</b>, share the slides window in a test Meet, step through a few slides.</li>

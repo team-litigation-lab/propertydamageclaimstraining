@@ -5720,13 +5720,21 @@ async function loadAll(){
 /* ---------- helpers ---------- */
 function esc(s){ return (s+"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+/* An AI error that asking again won't fix: no key / a bad key / no credit (the Worker's setup), a sign-in the server
+   refused (401/403), or the model declining the request. These are never retried (QA 2026-12: a missing key was
+   retried 3 times, ~21 s, before the trainee saw anything). */
+function aiErrorIsSetup(e){
+  const m = String((e && e.message) || e || "");
+  return !!(e && (e.status===401 || e.status===403)) || /not configured|No AI key|ANTHROPIC_API_KEY|GEMINI_API_KEY|api key|x-api-key|authentication_error|permission_error|credit balance|billing|insufficient.{0,12}credit/i.test(m);
+}
+function aiErrorIsRefusal(e){ return /declined this request|\brefus(al|ed)\b/i.test(String((e && e.message) || e || "")); }
 async function callAIText(prompt, maxTokens, timeoutMs, feature){
-  // Retry rate-limit / overload / transient server errors with backoff.
+  // Retry rate-limit / overload / transient server errors with backoff (never a setup error or a refusal).
   const waits = [2500, 6000, 12000];
   for(let attempt=0;;attempt++){
     try{ return await callAITextOnce(prompt, maxTokens, timeoutMs, feature); }
     catch(e){
-      const retryable = e && (e.status===429 || e.status===529 || e.status===503 || e.status===502 || (e.status===500 && !/not configured|api key|x-api-key/i.test(e.message||"")));
+      const retryable = e && [429, 529, 503, 502, 500].includes(e.status) && !aiErrorIsSetup(e) && !aiErrorIsRefusal(e);
       if(!retryable || attempt>=waits.length) throw e;
       await new Promise(r=>setTimeout(r, waits[attempt] + Math.random()*800));
     }
@@ -5738,7 +5746,7 @@ async function callAITextOnce(prompt, maxTokens, timeoutMs, feature){
   try{
     const response = await fetch("/api/claude", {
       method:"POST", headers:authHeaders(),
-      // feature picks the model on the Worker (chat starts on Flash-Lite); every feature shares the Worker's Gemini key pool
+      // the Worker answers with Claude (ANTHROPIC_API_KEY), Gemini as its backup; feature picks the backup's model
       body: JSON.stringify({ model:"gemini", feature: feature||"", max_tokens:maxTokens||600, messages:[{role:"user", content:prompt}] }),
       signal: controller.signal
     });
@@ -6177,7 +6185,7 @@ function renderFacilitatorGuide(){
       <ul>
         <li><b>Secure mode:</b> once <code>MASTER_ADMIN_PASSWORD</code> is set on the Worker, the admin password is checked on the server, every request needs a signed session, trainees can only read and change their own records (never approval or attempt resets), and the AI can only be used by signed-in users. Admin shows a red warning while this is off.</li>
         <li><b>Which version is live?</b> The footer shows the build number. If a fix "doesn't work", check the build first — a renamed download (e.g. <i>index (1).html</i>) is the usual cause.</li>
-        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>GEMINI_API_KEY10</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → ea-pa-training → Settings → Variables and Secrets).</li>
+        <li><b>AI features failing?</b> Every AI button shows the real reason. Trainees read a plain "AI coach is unavailable" message; signed in as a trainer you see the fix. "Key isn't set / invalid" means <code>ANTHROPIC_API_KEY</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → propertydamageclaimstraining → Settings → Variables and Secrets); "out of credit" means adding credit under Billing in the Anthropic Console. <code>GEMINI_API_KEY10</code> is the optional backup; <b>/version</b> shows which provider is answering.</li>
         <li><b>Revoke</b> deletes a trainee's record and saved progress; invalid names/batches are cleaned automatically.</li>
       </ul>
     </div>
@@ -9722,14 +9730,20 @@ function assessSubmissionQuality(text){
   return {ok:true};
 }
 /* Plain-English reason for an AI failure (shown instead of a generic "check your connection"). */
+/* A setup problem (no key, a bad key, no credit) is the trainer's to fix: a trainee reads AI_UNAVAILABLE_MSG, a trainer the fix. */
+const AI_UNAVAILABLE_MSG = "The AI coach is unavailable right now — your work is saved; try again in a minute.";
+const AI_SECRETS_PATH = "Cloudflare → Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets";
 function friendlyAiError(e){
   const m = String((e && e.message) || e || "");
-  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY10 in Cloudflare (Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
+  const trainer = !!(state.isAdmin || state.view==="admin");
+  if(aiErrorIsRefusal(e)) return "The AI coach couldn't answer that one. Rephrase it and try again.";
+  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY|not configured|No AI key/i.test(m)) return trainer ? `No AI key is set on the server — add ANTHROPIC_API_KEY as a Secret on the Worker (${AI_SECRETS_PATH}).` : AI_UNAVAILABLE_MSG;
+  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return trainer ? (/gemini/i.test(m) ? `Claude didn't answer and the backup Gemini key is invalid — check ANTHROPIC_API_KEY (and GEMINI_API_KEY10, the backup) on the Worker (${AI_SECRETS_PATH}).` : `The AI key on the server is invalid — replace ANTHROPIC_API_KEY on the Worker (${AI_SECRETS_PATH}).`) : AI_UNAVAILABLE_MSG;
+  if(/credit balance|billing|insufficient.{0,12}credit|balance is too low/i.test(m)) return trainer ? "The Anthropic account is out of credit — add credit under Billing in the Anthropic Console, then retry." : AI_UNAVAILABLE_MSG;
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
-  if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  if(/401|sign-in required|unauthor/i.test(m)) return trainer ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  if(/permission_error/i.test(m)) return trainer ? `The AI key on the server isn't allowed to use this model — check ANTHROPIC_API_KEY's workspace in the Anthropic Console (${AI_SECRETS_PATH}).` : AI_UNAVAILABLE_MSG;
   if(/403|not allowed/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY10 (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets).";
-  if(/credit|billing|balance/i.test(m)) return "The Gemini account has hit its quota or billing limit — check Google AI Studio, then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
   if(/timed out|abort/i.test(m)) return "The review took too long to respond — try again (long scripts can take up to a minute).";
@@ -14550,8 +14564,10 @@ async function runPool(items, worker, limit, onProgress){
 function studioResultMessage(what, res){
   if(!res.failed) return `✅ ${res.ok} ${what} drafted — review them below, then publish.`;
   const why = String(res.errors[0] || "unknown error").replace(/[.\s]+$/,"");
-  const hint = /x-api-key|API key not valid/i.test(why) ? " The AI key on the server looks invalid — check GEMINI_API_KEY10 in Cloudflare."
-    : /GEMINI_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add GEMINI_API_KEY10 in Cloudflare."
+  const hint = /GEMINI_API_KEY|ANTHROPIC_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add ANTHROPIC_API_KEY on the Worker in Cloudflare."
+    : /x-api-key|API key not valid|authentication_error/i.test(why) ? " The AI key on the server looks invalid — check ANTHROPIC_API_KEY on the Worker in Cloudflare."
+    : /credit balance|billing/i.test(why) ? " The Anthropic account is out of credit — add credit under Billing in the Anthropic Console."
+    : aiErrorIsRefusal(why) ? " The AI declined these items — run it again or reword the request."
     : /401|sign-in/i.test(why) ? " Your admin sign-in expired — sign in to Admin again."
     : /429|rate/i.test(why) ? " The AI service is rate-limiting — wait a minute and run it again; finished items are kept."
     : /timed out/i.test(why) ? " Some requests were slow — run it again to finish the rest; finished items are kept."
@@ -17301,8 +17317,10 @@ console.info("LSH EA/PA portal build", APP_BUILD);
 let busyDepth = 0;
 function showActionError(e, label){
   const msg = (e && e.message) || String(e||"Unknown error");
-  const friendly = /GEMINI_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add GEMINI_API_KEY10 in Cloudflare)."
-    : /x-api-key|API key not valid/i.test(msg) ? "The AI key on the server is invalid (GEMINI_API_KEY10)."
+  const friendly = /GEMINI_API_KEY|ANTHROPIC_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add ANTHROPIC_API_KEY on the Worker in Cloudflare)."
+    : /x-api-key|API key not valid|authentication_error/i.test(msg) ? "The AI key on the server is invalid (ANTHROPIC_API_KEY on the Worker)."
+    : /credit balance|billing/i.test(msg) ? "The Anthropic account is out of credit (add credit under Billing in the Anthropic Console)."
+    : aiErrorIsRefusal(msg) ? "The AI declined this request — reword it and try again."
     : /quota|RESOURCE_EXHAUSTED|free tier/i.test(msg) ? "AI generation limit reached. Try again in a minute."
     : /401|sign-in/i.test(msg) ? "Your admin sign-in expired — click 🛡 Admin and sign in again."
     : /429|rate/i.test(msg) ? "AI generation limit reached. Try again in a minute."
@@ -17339,7 +17357,7 @@ window.addEventListener("unhandledrejection", (ev)=>{ const e = ev.reason; if(e 
 window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message && !/ResizeObserver|Script error/.test(ev.message)) showActionError(new Error(ev.message), ""); });
 
 </script>
-<script src="js/pd-updates.js?v=7"></script>
+<script src="js/pd-updates.js?v=8"></script>
 <script src="js/pd-documents.js?v=1"></script>
 <script src="js/pd-skillbuilders.js?v=8"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
