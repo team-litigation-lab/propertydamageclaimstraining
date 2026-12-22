@@ -255,16 +255,17 @@ The list in the script has to stay in step with CaseWorX's `mock-cases.js`.
 The Practice Lab is worked in the apps (`js/pd-simulators.js`, presentation only; checked by `.github/scripts/simulators.cjs`):
 
 - **📄 Document Viewer:** a claim document's **Open** (the activity packets, the deck's Meet the Claim packet, 📁 Documents, the Case Profile) opens in a Document Viewer window beside the work. The file and URL are the same; **↗ New tab**, Ctrl/⌘-click and middle-click still open a tab, and Esc closes it.
-- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Open LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy. **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
+- **🗂 LSH CaseWorX side by side:** opened from a Practice Lab activity, or from **Open LSH CaseWorX** under a document packet, LSH CaseWorX takes the right half of the screen and the activity stays on the left. A **📋 Case to key** strip above it holds the claim's facts from the Claim File (client, DOB, phone, PD/BI file numbers, date of loss, vehicle, VIN, plate, lienholder), each one click to copy (a value too long for its chip, such as the lienholder's payoff and per diem, ends in "…" and its tooltip holds the whole value). **⛶ Full screen / ◧ Side by side** switches; **✕ Close** works as before.
 
 ## 🖥 One screen, no scrolling
 
 Every step ends inside the window on a laptop (1366 × 768) and a large screen (1920 × 1080). The window itself never scrolls (`js/lsh-one-screen.js`).
 
-- **Built to fit:** the dashboard, the 🧪 Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, every Practice Lab activity (inside the 🖥 workstation a long email or worksheet scrolls in its own pane, as a real app's does), and the 📂 Case Profile's twelve tabs (a long tab sets its type a little smaller, never under 11px). `js/pd-fit.js` takes back the room where a page ran over.
-- **Long pages turn, they don't scroll** (`js/pd-pager.js`, the Nexus "PAGE X OF Y"): 📁 Documents, 🧰 Tools, Handouts, the Facilitator Guide, Activities, Notes, 🎲 Tasks, Orientation and the Admin tabs show one screen at a time with **‹ Previous · PAGE 2 OF 5 · Next ›**. A page is cut between cards, rows and paragraphs, never through one. The wheel, Page Up / Page Down and tabbing to a field turn the page. The elements, links, fields and buttons stay where they were: only the part on screen shows. A phone scrolls as before.
+- **Built to fit:** the dashboard (as a trainee, in 👁 Trainee view and as a trainer: a trainee's Competency Profile sits under a one-row 🧰 Know Your Tools beside the scores, the ranking's formula is in its tooltip, and 💬 Your feedback is in the row with 🧪 Next activity and 🎓 Certificate), the 🧪 Practice Lab page, each day's Objectives, every deck page and Quick Check with its Previous / Next bar, the Knowledge Check and its checkpoint, every Practice Lab activity (inside the 🖥 workstation a long email or worksheet scrolls in its own pane, as a real app's does), and the 📂 Case Profile's twelve tabs (a long tab sets its type a little smaller, never under 11px). `js/pd-fit.js` takes back the room where a page ran over.
+- **Long pages turn, they don't scroll** (`js/pd-pager.js`, the Nexus "PAGE X OF Y"): 📁 Documents, 🧰 Tools, Handouts, the Facilitator Guide, Activities, Notes, 🎲 Tasks, Orientation, the Admin tabs and the 🧪 Practice page's **☰ Every practice item** list (a filter at a time, with one back button, ← 🧪 Practice) show one screen at a time with **‹ Previous · PAGE 2 OF 5 · Next ›**. A page is cut between cards, rows and paragraphs, never through one (a table between its rows, so 🏅 Scorecards' page 1 starts its table; a page is never left with only its heading). The wheel, Page Up / Page Down and tabbing to a field turn the page. The elements, links, fields and buttons stay where they were: only the part on screen shows. A phone scrolls as before.
+- **The fixed pills sit in the footer line** on a computer: a trainee's 💬 Feedback at its left, **Return to LSH CaseWorX / Email Workspace** (once the tool's frame is closed) at its right, the footer's text kept clear of both; they never cover the page.
 - **No flicker:** a redraw (Next, Previous, an answer) shows the new page without the old fade from transparent.
-- Test: `.github/scripts/fit.cjs` (610 steps).
+- Tests: `.github/scripts/fit.cjs` (640 steps), `.github/scripts/pills.cjs`, `.github/scripts/admin-layout.cjs` (🏅 Scorecards' page 1, Admin Master Control's sub-tabs on one row).
 
 ## 🏛 The Case Management way (top bar, dashboard, Practice, a day's first page)
 
@@ -272,7 +273,8 @@ The course reads like the Case Management course. Its own file, `js/lsh-academy-
 
 - **Top bar**, CM's order: Dashboard · Claim File · Practice · Tools ▾ · Guides ▾ · Scorecard · 👁 Switch View · 🎓 LSH Academy Index, on one row at 1366 px. A trainer's 👁 Trainee view and 🛡 Back to Admin view are one **👁 Switch View**; in the Trainee view, 🧭 Orientation and the Facilitator Guide are not in Guides; a trainee is not offered the 🛡 Admin sign-in (trainers come in from the Portal, `/?admin=1`); 📋 Activities is on the 🧪 Practice page. `js/portal-link.js` is CM's copy: 🎓 LSH Academy Index for everyone.
 - **Dashboard**: the hero keeps its height (it was cut off at 1366 × 768); 🧰 **Know Your Tools** (opens 🧰 Tools) beside the five score tiles; the day cards; **🧪 Next activity** under them, the first Practice Lab activity not checked yet (as its ▶ Start).
-- **A day's first page** is CM's **📋 Training Agenda**, on one screen: the day and its objective, Part 1 · 📚 the lessons as numbered rows, Part 2 · 🔁 the daily loop (🧪 Practice Lab → ✍️ Knowledge Check), and the ungraded 🧠 Warm-up. It ran off the screen before, its **Start Day N →** below the fold; `fit.cjs` now checks it.
+- **A day's first page** is CM's **📋 Training Agenda**, on one screen: the day and its objective, Part 1 · 📚 the lessons as numbered rows, Part 2 · 🔁 the daily loop (🧪 Practice Lab → ✍️ Knowledge Check), and the ungraded 🧠 Warm-up. It ran off the screen before, its **Start Day N →** below the fold; `fit.cjs` now checks it. **Start** on a day card opens it the first time the day is opened; **Start Day N →** opens deck page 1, later Starts open the deck (a trainee part-way through is put back on their page), and **📋 Objectives** shows it again (`.github/scripts/day-agenda.cjs`).
+- **Back / Forward:** a page with no address of its own (🧰 All tools & my work log, 📞 the Call Sim, 🛡 Admin, 🏅 Scorecards) gets its own browser history entry (the same URL; no new route), so Back returns to the page before it and Forward comes back to it. The top bar lights 🏅 Scorecards on the Scorecard section and 🛡 Admin (which opens Admin Master Control) on the rest (`.github/scripts/history.cjs`).
 
 ## 🔗 Every link and button resolves
 
@@ -307,8 +309,16 @@ Both are design only: no text, order, answer, score or saved place changes. Remo
 - the score table (`score-table.cjs`): in Admin → Trainee Audit → View Detail → Day-by-Day Feedback, each day's **Their work this day** is the standard LSH "why this score" table — a row per scored activity (Knowledge Check, Quick Checks, the day's Skill Builder, other graded work and roleplays, the random task) with its score against the 70% pass mark and the columns 🧾 Why this score, ⭐ What you did great, ❌ What was wrong and 💡 What could have been done better, filled from the grader's notes in the work log (strengths, blindspots, growth suggestions). A score saved without notes says the details weren't recorded; no cell is left blank. The AI's "Suggest wording" still reads the same evidence.
 - 🏅 Scorecards (`scorecard.cjs`): trainees registered in an existing batch and in a new one typed oddly (`b 11-28-26`, day-first `B281126`) are each listed once under B112826, and the picker lists it once; unapproved, rejected and archived trainees aren't; a trainee who registers while the page is open is taken in on the next read, with the score they then earn; a key the store lists with no record behind it doesn't stop the others; a trainee sees their own on 🏅 My Scorecard.
 - 🧭 routing (`routing.cjs`) and 🧪 the Practice Lab (`practice-lab.cjs`): lessons → Practice Lab → Knowledge Check, as above
+- ☁ progress restore (`progress-restore.cjs`): a Knowledge Check result (and a graded lab activity) reaches the cloud snapshot at once, and signing in again with an older snapshot never takes back a pass, a best score, history or checked lab parts
+- 💾 lab auto-save (`lab-autosave.cjs`): flag-table and sorter picks and checklist boxes come back after a reload, and their check grades them
+- 🔓 day unlock (`day-unlock.cjs`): the next day opens only once every graded activity of the day's Practice Lab is checked or ⏳ handed in (the Knowledge Check's checkpoint rule), not after one
+- 🏃 lab runs (`lab-runs.cjs`): a Practice Lab run is one pass through the lab (its part checks update that run), so the dashboard's "Avg across all attempts" and the Scorecard's "best of N runs" count whole passes; saved histories still load
+- ✍️ the Knowledge Check's fail line (`kc-fail-message.cjs`): chosen by the score, not at random — "So close!" only within 2 questions of a pass
 - ⚡ auto-grade (`auto-grade.cjs`): as above, with the AI made to fail and then answer
-- 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold
+- AI errors (`ai-errors.cjs`): a missing or invalid key, no credit and a refusal are asked once, never retried, with the plain message for a trainee and the Claude fix for a trainer; a Practice Lab review in the wrong shape (`[{…}]`, `"30/35"`) is read the way it was meant, and one with no readable scores is asked again once, then kept as ⏳ Handed in (no attempt used), never saved as 0
+- the roleplays (`roleplay-attempts.cjs`, `roleplay-session.cjs`): chatting in the Practice Lab's live call never spends a repeat attempt (a repeated debrief spends one, given back if it fails), and its debrief is practice (no Skill Builder score, no run, no day unlocked); a reply that doesn't come back is said outside the transcript with the trainee's text back in the box; 🎲 Quick Practice's caller fits the situation; the 🎯 2-Part Challenge's debrief grades Part 2; the 🔥 debrief is in view on a paged screen
+- 🖥 one screen (`fit.cjs`): every step fits 1366 × 768 and 1920 × 1080 with nothing below the fold; 💬 the fixed pills (`pills.cjs`); 🛡 the Admin page (`admin-layout.cjs`)
+- 📋 a day opens on its Training Agenda (`day-agenda.cjs`); ⬅ Back / Forward (`history.cjs`)
 - 🔗 links (`links.cjs`): every link and button resolves, as above
 - graded calls (`graded-calls.cjs`): a trainee reads their own `callsim:` record (kept by the Training Portal), never another trainee's, and can't write it; the dashboard band's Graded calls card shows — and 0 lines without graded calls, and the best on each line averaged with them.
 
@@ -326,9 +336,21 @@ node .github/scripts/score-table.cjs http://localhost:8787/
 node .github/scripts/scorecard.cjs http://localhost:8787/
 node .github/scripts/routing.cjs http://localhost:8787/
 node .github/scripts/practice-lab.cjs http://localhost:8787/
+node .github/scripts/progress-restore.cjs http://localhost:8787/
+node .github/scripts/lab-autosave.cjs http://localhost:8787/
+node .github/scripts/day-unlock.cjs http://localhost:8787/
+node .github/scripts/lab-runs.cjs http://localhost:8787/
+node .github/scripts/kc-fail-message.cjs http://localhost:8787/
 node .github/scripts/auto-grade.cjs http://localhost:8787/
+node .github/scripts/ai-errors.cjs http://localhost:8787/
+node .github/scripts/roleplay-attempts.cjs http://localhost:8787/
+node .github/scripts/roleplay-session.cjs http://localhost:8787/
 node .github/scripts/fit.cjs http://localhost:8787/
 node .github/scripts/links.cjs http://localhost:8787/
+node .github/scripts/day-agenda.cjs http://localhost:8787/
+node .github/scripts/history.cjs http://localhost:8787/
+node .github/scripts/pills.cjs http://localhost:8787/
+node .github/scripts/admin-layout.cjs http://localhost:8787/
 ```
 
 The smoke and requests tests need Playwright.
@@ -340,7 +362,7 @@ The smoke and requests tests need Playwright.
 3. Secrets (the same as the CM course):
    - `MASTER_ADMIN_PASSWORD`: admin sign-in (the LSH Training Portal's master admin password: one password on every platform); setting it switches on secure mode. Set it as a Secret.
   - `AI_GATEWAY_SECRET`: optional (a Secret; the same value as on the Portal). When set, every AI call goes to the Main Portal's shared AI gateway (`/api/ai-gateway`): one master key pool and one shared budget for every call flow, counted per program. Without it this Worker uses its own `GEMINI_API_KEY` pool.
-   - `ANTHROPIC_API_KEY`: Claude answers every AI feature (the call and email simulators, roleplays, AI grading) when it is set; `ANTHROPIC_MODEL` and `ANTHROPIC_EFFORT` tune it. If Claude is unavailable the Gemini key below takes over. `/version` shows which one is answering.
+   - `ANTHROPIC_API_KEY`: Claude answers every AI feature (the call and email simulators, roleplays, AI grading) when it is set; `ANTHROPIC_MODEL` and `ANTHROPIC_EFFORT` tune it. If Claude is unavailable the Gemini key below takes over. `/version` shows which one is answering. When the AI can't answer because of its setup (no key, an invalid key, no credit) or declines a request, the page asks once, never again: a trainee reads "The AI coach is unavailable right now — your work is saved; try again in a minute", a trainer the fix (`ANTHROPIC_API_KEY` on the Worker; credit under Billing in the Anthropic Console). Busy / rate-limited / overloaded replies are still retried with backoff.
    - `GEMINI_API_KEY10`: the PD course's own Gemini key, the backup (or the only AI key, without `ANTHROPIC_API_KEY`); the secret saved as `Gemini_API_Key10` is read too. If it isn't set, the Worker falls back to `GEMINI_API_KEY`.
    - `SESSION_SECRET`: optional.
 4. The Training Portal already lists PD (prefix `pd:`, 5 days) in `functions/api/program-progress.js` and `functions/_attendance.js`: change `days` there if the day count changes.

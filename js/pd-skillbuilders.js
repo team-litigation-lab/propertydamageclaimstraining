@@ -131,7 +131,14 @@ async function scorePart(key, score, opts){
   const whole = Math.round(graded.reduce((n, k)=> n + (parts[k] || 0), 0) / Math.max(1, graded.length));
   // (the best is the whole exercise's score, or the old way's best while that is higher: legacyBest)
   state.practiceProgress[tool].bestScore = state.practiceProgress[tool].legacyBest || 0;
-  await bumpPracticeProgress(tool, whole);
+  // 🏃 a run is one pass through the lab: its parts' checks update that run's entry (runParts: the parts checked in it);
+  // a check once every part of the pass is in starts the next run. (A record from before has no runParts: its next check starts a run.)
+  const cur = state.practiceProgress[tool], lab = window.pdPracticeLab && window.pdPracticeLab.LABS[tool];
+  const runKeys = lab ? lab.flatMap(a=> a[1].map(k=> `${tool}:${k}`)) : graded;   // (the lab's own list: right even when graded in the background)
+  const sameRun = Array.isArray(cur.runParts) && (cur.history || []).length > 0 && runKeys.some(k=> !cur.runParts.includes(k));
+  if(!sameRun) cur.runParts = [];
+  if(!cur.runParts.includes(key)) cur.runParts.push(key);
+  await bumpPracticeProgress(tool, whole, {sameRun});
   if(!first && !(opts && opts.best) && typeof toast==="function") toast("Practice check: your first check of this part is the one that counts.");
   if(score>=90 && typeof burstConfetti==="function") burstConfetti();
 }
@@ -726,12 +733,14 @@ window.renderCrisisRoleplaySection = function(setKey, label){
   }
   return _origRenderCr(setKey, label);
 };
-/* roleplay replies in PD Specialist terms */
+/* roleplay replies in PD Specialist terms. Chatting never spends one of the 3 repeat attempts (QA 2026-12: each message
+   after the first spent one, so the 5th was blocked and every Skill Builder was out of attempts); a repeated debrief
+   is what spends one (crEndDebrief). */
 window.crSendChat = async function(){
   const input = document.getElementById("crChatInput");
   const text = input.value.trim(); if(!text) return;
-  if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crSendChat_"+toolState.cr.setKey))) return;
-  toolState.cr.chatHistory.push({role:"ea", text}); input.value = ""; crRenderChatWindow();
+  const mine = {role:"ea", text};
+  toolState.cr.chatHistory.push(mine); input.value = ""; if(typeof clearChatSendError==="function") clearChatSendError("crChatInput"); crRenderChatWindow();
   toolState.cr.chatHistory.push({role:"client", text:"…thinking…", pending:true}); crRenderChatWindow();
   const s = crCurrentScenario();
   const transcript = toolState.cr.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
@@ -751,7 +760,12 @@ ${transcript}
 Reply with the next line only — 1-3 sentences, realistic, emotionally true to the character. If the PD Specialist is clear, specific and backs points with documents, you may soften or agree. If they are vague, promise values, give legal advice, or give in to pressure, push harder.`;
   try{ const reply = await callAIText(prompt, 220);
     toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text: reply.trim().replace(/^["“]+|["”]+$/g,"")});
-  }catch(e){ toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending); toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"}); }
+  }catch(e){
+    // no reply: the unsent line leaves the transcript (it's never graded) and goes back in the box, so Send retries it
+    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending && m!==mine); crRenderChatWindow();
+    if(typeof showChatSendError==="function") showChatSendError("crChatInput", e, text);
+    return;
+  }
   crRenderChatWindow();
 };
 

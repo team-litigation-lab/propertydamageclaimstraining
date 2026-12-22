@@ -16,6 +16,18 @@
 "use strict";
 if(typeof document === "undefined") return;
 const st = document.createElement("style"); st.id = "pd-fit"; st.textContent = `
+/* the fixed pills sit in the footer line on a computer, never over the page: 💬 Feedback (a trainee's, every page but the
+   dashboard and a day) at its left, "Return to LSH CaseWorX / Email Workspace" (once the tool's frame is closed) at its
+   right; the footer's text keeps clear of them (one line, "…" if it must) */
+body.one-screen .tfb-fab, body.one-screen #pd-toolpill:not([hidden]){position:fixed !important;top:auto !important;bottom:4px !important;height:28px !important;min-height:0 !important;
+  display:inline-flex !important;align-items:center !important;gap:4px;padding:0 14px !important;font-size:12.5px !important;line-height:1 !important;border-radius:999px !important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.22) !important;white-space:nowrap;z-index:8999;}
+body.one-screen .tfb-fab{left:10px !important;right:auto !important;width:auto !important;}
+body.one-screen .tfb-fab .fab-label{display:inline !important;}
+body.one-screen #pd-toolpill:not([hidden]){right:10px !important;left:auto !important;}
+body.one-screen #app > .footer-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.one-screen:has(#app > .tfb-fab) #app > .footer-note{padding-left:136px !important;}
+body.one-screen:has(#pd-toolpill:not([hidden])) #app > .footer-note{padding-right:var(--pdfit-pill,260px) !important;}
 /* no flicker: the page area used to replay a fade from transparent on every redraw (each Next / Previous, each answer),
    so the deck frame and the Knowledge Check flashed the photo behind them. A redraw now just shows the new page. */
 #app > main{animation:none !important;}

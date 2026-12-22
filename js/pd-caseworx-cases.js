@@ -135,7 +135,7 @@ function strip(){
     if(saved == null && !k.dataset.cw) saved = k.innerHTML;
     const c = current, F = [["Case", c.no], ["Client", c.client], ["Date of loss", c.dol], ["Vehicle", c.vehicle], ["Carrier", c.carrier], ["PD claim", c.claim], ["Adjuster", c.adjuster]];
     const html = `<div class="sim-key"><span class="sim-key-h">${searching ? "🔎 Find your case" : "🗂 Your CaseWorX case"}</span>${F.map(([a, v]) =>
-      `<button type="button" class="sim-chip" data-copy="${E(v)}" title="Copy ${E(a)}"><small>${E(a)}</small>${E(v)}</button>`).join("")}</div>${stepsHtml()}`;
+      `<button type="button" class="sim-chip" data-copy="${E(v)}" title="Copy ${E(a)}: ${E(v)}"><small>${E(a)}</small><span class="sim-chip-v">${E(v)}</span></button>`).join("")}</div>${stepsHtml()}`;
     if(k.innerHTML !== html) k.innerHTML = html;
     k.dataset.cw = c.id;
   } else if(k.dataset.cw){

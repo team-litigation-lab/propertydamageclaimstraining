@@ -48,7 +48,7 @@ jobs:
   smoke:
     name: Smoke test in a browser
     runs-on: ubuntu-24.04   # Playwright cannot install Chromium on ubuntu-latest (now 26.04)
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -101,18 +101,50 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/routing.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔓 The next day opens once every activity of the day's Practice Lab is done (checked or ⏳ handed in), not after one
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/day-unlock.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: ✍️ The Knowledge Check's next step counts the course's own checks (n of 5, not n of 10)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/kc-next-step.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ☁ A pass is never lost when the tab closes right after it (the result is saved at once; an older snapshot never takes back a pass, a best score or checked lab parts)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/progress-restore.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ✍️ The Knowledge Check's fail line goes by the score ("So close!" only within 2 questions of a pass, never at random)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/kc-fail-message.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🧪 The Practice Lab is its own step, the CM / EA-PA way (not a deck slide; deck → lab → Knowledge Check; a card per day on the Practice page)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/practice-lab.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 💾 The Practice Lab's auto-save keeps drop-down picks and checklist boxes too (they come back after a reload and count)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/lab-autosave.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🏃 A Practice Lab run is one pass through the lab, not one part check (the dashboard's average and the Scorecard's "best of N runs" count whole passes)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/lab-runs.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: ⚡ Auto-grade (work the grader didn't answer is kept as handed in, no attempt used, and graded by itself with backoff; Random Tasks handed in on time are never marked Missed)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/auto-grade.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: AI errors (no key, a bad key, no credit and a refusal are asked once, never retried; a trainee reads a plain message, a trainer the fix; a review in the wrong shape is read or held, never saved as 0)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/ai-errors.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Practice Lab roleplay (chatting spends no attempts; the debrief is practice, no Skill Builder score or unlock; a failed reply goes back in the box)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-attempts.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🔥 Live Roleplay sessions (Quick Practice callers fit; the 2-Part Challenge grades Part 2; a failed reply goes back in the box; the debrief is in view)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/roleplay-session.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -121,6 +153,22 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/links.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 📋 Start on a day card opens the day's Training Agenda first, then the deck (a trainee mid-deck resumes on their page)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/day-agenda.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: ⬅ Back / Forward return to the right page (pages with no address of their own get their own history entry; one top-bar button lit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/history.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 💬 The Feedback and "Return to LSH CaseWorX" pills sit in the footer line, never over the page or the footer's text
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/pills.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🛡 Admin on one screen (🏅 Scorecards' page 1 starts its table, Admin Master Control's sub-tabs on one row, one top-bar button lit)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/admin-layout.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 Hands-on simulators (Document Viewer, LSH CaseWorX side by side)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

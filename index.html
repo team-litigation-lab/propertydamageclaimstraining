@@ -5335,6 +5335,12 @@ async function cloudRestore(traineeId){
   try{
     for(const k of PERSONAL_KEYS){
       if(!(k in snap.data)) continue;
+      if(k==="day-progress" || k==="practice-progress"){
+        // never let an older snapshot take back what the ledger (or this device) already has: a passed day, a best score,
+        // a longer history, a checked lab part (a tab closed inside the save's wait left the snapshot behind the ledger)
+        await storeSet(k, mergeProgress(k, await storeGet(k), snap.data[k]));
+        continue;
+      }
       if(k==="submissions" || k==="roleplayHistory"){
         // never let a snapshot shrink these lists below what the ledger already restored
         const cur = await storeGet(k);
@@ -5346,6 +5352,33 @@ async function cloudRestore(traineeId){
     state.lastCloudSave = snap.savedAt;
   }finally{ state.cloudRestoring = false; }
   return true;
+}
+// One day's Knowledge Check record, or one Practice Lab's, from two copies (the one on hand, a cloud snapshot): the copy
+// further along (more attempts, more checked parts, newer) is the base, and nothing either one earned is dropped.
+function mergeProgress(key, cur, snap){
+  if(!cur || typeof cur!=="object") return snap;
+  if(!snap || typeof snap!=="object") return cur;
+  const out = Object.assign({}, cur, snap), n = v => typeof v==="number" && isFinite(v);
+  const hist = r => Array.isArray(r && r.history) ? r.history.length : 0, at = r => String((r && r.date) || ((r && r.history && r.history.length) ? r.history[r.history.length-1].date : "") || "");
+  Object.keys(out).forEach(id=>{
+    const a = cur[id], b = snap[id];
+    if(!a || typeof a!=="object" || !b || typeof b!=="object") return;
+    const parts = r => Object.keys((r && r.parts) || {}).length;
+    const rank = r => key==="practice-progress" ? [parts(r), hist(r), r.runs||0, at(r)] : [r.done?1:0, hist(r), at(r)];
+    const ra = rank(a), rb = rank(b); let aFirst = false;
+    for(let i=0;i<ra.length;i++){ if(ra[i]!==rb[i]){ aFirst = ra[i] > rb[i]; break; } }
+    const base = aFirst ? a : b, other = aFirst ? b : a, m = Object.assign({}, other, base);
+    if(key==="practice-progress"){
+      m.bestScore = Math.max(n(a.bestScore)?a.bestScore:0, n(b.bestScore)?b.bestScore:0);
+      m.runs = Math.max(a.runs||0, b.runs||0);
+      if(a.parts || b.parts) m.parts = Object.assign({}, other.parts||{}, base.parts||{});
+    }else{
+      m.done = !!(a.done || b.done);
+      if(n(a.score) || n(b.score)) m.score = Math.max(n(a.score)?a.score:0, n(b.score)?b.score:0);
+    }
+    out[id] = m;
+  });
+  return out;
 }
 function setSaveStatus(s){
   state.saveStatus = s;
@@ -5720,13 +5753,21 @@ async function loadAll(){
 /* ---------- helpers ---------- */
 function esc(s){ return (s+"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+/* An AI error that asking again won't fix: no key / a bad key / no credit (the Worker's setup), a sign-in the server
+   refused (401/403), or the model declining the request. These are never retried (QA 2026-12: a missing key was
+   retried 3 times, ~21 s, before the trainee saw anything). */
+function aiErrorIsSetup(e){
+  const m = String((e && e.message) || e || "");
+  return !!(e && (e.status===401 || e.status===403)) || /not configured|No AI key|ANTHROPIC_API_KEY|GEMINI_API_KEY|api key|x-api-key|authentication_error|permission_error|credit balance|billing|insufficient.{0,12}credit/i.test(m);
+}
+function aiErrorIsRefusal(e){ return /declined this request|\brefus(al|ed)\b/i.test(String((e && e.message) || e || "")); }
 async function callAIText(prompt, maxTokens, timeoutMs, feature){
-  // Retry rate-limit / overload / transient server errors with backoff.
+  // Retry rate-limit / overload / transient server errors with backoff (never a setup error or a refusal).
   const waits = [2500, 6000, 12000];
   for(let attempt=0;;attempt++){
     try{ return await callAITextOnce(prompt, maxTokens, timeoutMs, feature); }
     catch(e){
-      const retryable = e && (e.status===429 || e.status===529 || e.status===503 || e.status===502 || (e.status===500 && !/not configured|api key|x-api-key/i.test(e.message||"")));
+      const retryable = e && [429, 529, 503, 502, 500].includes(e.status) && !aiErrorIsSetup(e) && !aiErrorIsRefusal(e);
       if(!retryable || attempt>=waits.length) throw e;
       await new Promise(r=>setTimeout(r, waits[attempt] + Math.random()*800));
     }
@@ -5738,7 +5779,7 @@ async function callAITextOnce(prompt, maxTokens, timeoutMs, feature){
   try{
     const response = await fetch("/api/claude", {
       method:"POST", headers:authHeaders(),
-      // feature picks the model on the Worker (chat starts on Flash-Lite); every feature shares the Worker's Gemini key pool
+      // the Worker answers with Claude (ANTHROPIC_API_KEY), Gemini as its backup; feature picks the backup's model
       body: JSON.stringify({ model:"gemini", feature: feature||"", max_tokens:maxTokens||600, messages:[{role:"user", content:prompt}] }),
       signal: controller.signal
     });
@@ -6177,7 +6218,7 @@ function renderFacilitatorGuide(){
       <ul>
         <li><b>Secure mode:</b> once <code>MASTER_ADMIN_PASSWORD</code> is set on the Worker, the admin password is checked on the server, every request needs a signed session, trainees can only read and change their own records (never approval or attempt resets), and the AI can only be used by signed-in users. Admin shows a red warning while this is off.</li>
         <li><b>Which version is live?</b> The footer shows the build number. If a fix "doesn't work", check the build first — a renamed download (e.g. <i>index (1).html</i>) is the usual cause.</li>
-        <li><b>AI features failing?</b> Every AI button shows the real reason. "Key isn't set / invalid" means <code>GEMINI_API_KEY10</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → ea-pa-training → Settings → Variables and Secrets).</li>
+        <li><b>AI features failing?</b> Every AI button shows the real reason. Trainees read a plain "AI coach is unavailable" message; signed in as a trainer you see the fix. "Key isn't set / invalid" means <code>ANTHROPIC_API_KEY</code> needs setting on the Worker (Cloudflare → Workers &amp; Pages → propertydamageclaimstraining → Settings → Variables and Secrets); "out of credit" means adding credit under Billing in the Anthropic Console. <code>GEMINI_API_KEY10</code> is the optional backup; <b>/version</b> shows which provider is answering.</li>
         <li><b>Revoke</b> deletes a trainee's record and saved progress; invalid names/batches are cleaned automatically.</li>
       </ul>
     </div>
@@ -6235,7 +6276,7 @@ function renderTopbar(){
         <div class="nav">
           ${views.map(([id,label])=>`<button class="${state.view===id?'active':''}" onclick="goto('${id}')">${label}${id==="tasks" && openTasksCount() ? `<span class="nav-badge">${openTasksCount()}</span>` : ""}</button>`).join("")}
           ${(state.traineeId && !state.isAdmin) ? `<button type="button" class="nav-focus" onclick="openFocusPanel()" title="My Focus — trainer feedback and what to work on next">🎯 Focus${focusNewCount()?`<span class="nav-badge">${focusNewCount()}</span>`:""}</button>` : ""}
-          ${(state.portalOnly && !state.isAdmin) ? "" : `<button class="${state.view==='admin'?'active':''}" onclick="openAdmin()">🛡 Admin</button>`}
+          ${(state.portalOnly && !state.isAdmin) ? "" : `<button class="${state.view==='admin' && !adminOnScorecards()?'active':''}" onclick="openAdmin()">🛡 Admin</button>`}
         </div>
       </div>
     </div>
@@ -6491,6 +6532,7 @@ window.rpLaunchRoleplay = rpLaunchRoleplay;
 // deliberately high-intensity crisis topics, since those are meant to be
 // chosen deliberately, not landed on randomly for quick practice.
 const QUICK_PRACTICE_TOPIC_IDS = ["wheresmycar","rentalends","deductible","liabilitystall","supplementdelay","rentalcounter","lienholder","recordedstatement","storagedispute"];
+const QUICK_PRACTICE_PERSONA_OF = {client:"client", adjuster:"adjuster", vendors:"vendor"};   // category → the persona who calls about it
 function rpLaunchQuickPractice(){
   const pool = [];
   ROLEPLAY_CATEGORIES.forEach(c=>{
@@ -6499,7 +6541,10 @@ function rpLaunchQuickPractice(){
     });
   });
   const pick = pool[Math.floor(Math.random()*pool.length)];
-  const persona = ROLEPLAY_PERSONAS[Math.floor(Math.random()*ROLEPLAY_PERSONAS.length)];
+  // the caller fits the situation: a client topic is played by the client, an adjuster topic by the adjuster,
+  // a tow-yard / rental / lender topic by that rep (QA 2026-12: "Where's My Car?" was played by the adjuster)
+  const fits = ROLEPLAY_PERSONAS.filter(p=>p.id===(QUICK_PRACTICE_PERSONA_OF[pick.category.id]||p.id));
+  const persona = fits[Math.floor(Math.random()*fits.length)];
   const mode = ROLEPLAY_MODES.find(m=>m.id==="guided");
   state.rpSession = {
     category: pick.category, topic: pick.topic, mode, persona,
@@ -6842,8 +6887,10 @@ async function rpSendMessage(){
   const text = input.value.trim();
   if(!text) return;
   const s = state.rpSession;
-  s.chatHistory.push({role:"ea", text});
+  const mine = {role:"ea", text};
+  s.chatHistory.push(mine);
   input.value = "";
+  clearChatSendError("rpChatInput");
   rpRenderChatWindow();
   s.chatHistory.push({role:"client", text:"…thinking…", pending:true});
   rpRenderChatWindow();
@@ -6867,8 +6914,12 @@ Respond with the next line only — 1-3 sentences, realistic in tone for this si
     s.chatHistory = s.chatHistory.filter(m=>!m.pending);
     s.chatHistory.push({role:"client", text: reply.trim().replace(/^["“]+|["”]+$/g,"")});
   }catch(e){
-    s.chatHistory = s.chatHistory.filter(m=>!m.pending);
-    s.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"});
+    // no reply: the unsent line leaves the transcript (it's never graded) and goes back in the box, so Send retries it
+    s.chatHistory = s.chatHistory.filter(m=>!m.pending && m!==mine);
+    rpRenderChatWindow();
+    showChatSendError("rpChatInput", e, text);
+    if(VoiceCall.active && VoiceCall.active.key==="rp"){ VoiceCall.active.status = "yourturn"; VoiceCall._paint(); }
+    return;
   }
   rpRenderChatWindow();
   const lastRp = s.chatHistory[s.chatHistory.length-1];
@@ -6899,7 +6950,13 @@ async function rpEndDebrief(){
   if((s.chatHistory||[]).filter(m=>m.role==="ea").length < 1){ toast("Say or type at least one reply before ending the call."); return; }
   VoiceCall.hangup();
   el.innerHTML = `<div class="ai-loading">Reviewing the exchange…</div>`;
-  const transcript = s.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
+  revealInPage(el);
+  let transcript = s.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CALLER: ":"PD SPECIALIST: ")+m.text).join("\n");
+  // 🎯 2-Part Challenge: the full-session debrief grades Part 2 too (each rapid task and the trainee's answer)
+  if(s.mode && s.mode.id==="twopart" && (s.rapidResponses||[]).length){
+    transcript = "PART 1 — CRISIS CALL:\n" + transcript + "\n\nPART 2 — RAPID DELEGATION (incoming tasks back-to-back; the PD Specialist's written handling of each):\n"
+      + s.rapidResponses.map((r,i)=>`TASK ${i+1}: ${r.task}\nPD SPECIALIST: ${r.response}`).join("\n");
+  }
   try{
     if(s.isQuickPractice){
       const summary = await runQuickPracticeSummary(s, transcript);
@@ -6914,7 +6971,38 @@ async function rpEndDebrief(){
   }catch(e){
     el.innerHTML = renderAiErrorBlock(e, "Couldn't get feedback");
   }
+  revealInPage(el);
 }
+/* A paged screen (js/pd-pager.js) shows one page at a time: turn to the page holding el, so the debrief a click
+   asked for is in view (QA 2026-12: at 1366×900 it rendered on page 2, below the pager bar). Elsewhere: scroll to it. */
+function revealInPage(el){
+  if(!el || !el.isConnected) return;
+  const pg = window.pdPager, m = document.querySelector("#app > main");
+  try{
+    if(pg && m){
+      pg.run();
+      const st = pg.state;
+      if(st.on){
+        const y = el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop;
+        let k = 0; st.starts.forEach((top, i)=>{ if(top <= y + 4) k = i; });
+        if(k < st.starts.length - 1 && st.ends[k] - y < 80) k++;   // only its first line would show: the next page
+        if(k !== st.i) pg.go(k - st.i);
+        return;
+      }
+    }
+  }catch(e){}
+  try{ el.scrollIntoView({block:"nearest"}); }catch(e){}
+}
+/* A chat reply that didn't come back: said outside the transcript, the trainee's text back in the box. */
+function showChatSendError(inputId, e, text){
+  const input = document.getElementById(inputId); if(!input) return;
+  if(text && !input.value.trim()) input.value = text;
+  const row = input.closest(".cr-chat-input-row") || input;
+  let box = document.getElementById(inputId + "Err");
+  if(!box){ box = document.createElement("div"); box.id = inputId + "Err"; box.className = "ai-result ai-error cr-send-err"; box.setAttribute("role", "alert"); row.insertAdjacentElement("afterend", box); }
+  box.innerHTML = `<b>Not sent — no reply came back</b><div class="ai-result-body">${esc(friendlyAiError(e))} Your reply is back in the box: press Send to try again.</div>`;
+}
+function clearChatSendError(inputId){ const box = document.getElementById(inputId + "Err"); if(box) box.remove(); }
 window.rpEndDebrief = rpEndDebrief;
 
 async function rpRecordSessionScore(s, report, transcript){
@@ -7875,14 +7963,27 @@ const BOOT_ROUTE_HASH = String(location.hash||"");
 function restoreBootRouteHash(){
   if(BOOT_ROUTE_HASH.indexOf("#/")===0 && location.hash!==BOOT_ROUTE_HASH){ try{ history.replaceState(history.state, "", location.pathname + location.search + BOOT_ROUTE_HASH); }catch(e){} }
 }
+// A page without an address of its own (🧰 All tools, 📞 the Call Sim, 🛡 Admin, 🏅 Scorecards…) is told apart by its
+// view (🛡 Admin by its section: 🏅 Scorecards or Admin Master Control), kept in its history entry's state.
+const ADMIN_SCORE_TABS = ["scorecard","scorecards","rankings","tfeedback","rankreport"];
+function adminOnScorecards(){ return ADMIN_SCORE_TABS.includes(state.adminTab || "scorecard"); }
+function routeLessEntry(){ return {key: state.view==="admin" ? "admin:" + (adminOnScorecards() ? "scorecards" : "control") : state.view, view: state.view, adminTab: state.adminTab || null}; }
 function syncRouteHash(){
   if(!state.routeReady) return;
   const h = routeHash();
   if(!h){
-    // A page without its own address: drop the old one so a duplicated tab doesn't open the wrong page.
-    if(String(location.hash).indexOf("#/")===0 && !state.resumePending && (state.traineeId || state.isAdmin) && !["login","pendingApproval","registrationDenied"].includes(state.view)){
-      try{ history.replaceState(history.state, "", location.pathname + location.search); }catch(e){}
-    }
+    // A page without its own address: the old address goes (so a duplicated tab doesn't open the wrong page), and the
+    // page gets its own history entry (same URL, its view in the entry's state), so Back returns to the page before it
+    // and Forward comes back here (popstate below).
+    if(state.resumePending || !(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
+    const st = history.state || {}, e = routeLessEntry(), depth = routeDepth();
+    if(st.lshView && st.lshView.key===e.key && !location.hash) return;
+    try{
+      if(String(location.hash).indexOf("#/")===0 || st.lshView){
+        routeTrailSet(depth+1, "");
+        history.pushState({lshDepth:depth+1, lshView:e}, "", location.pathname + location.search);
+      }else history.replaceState(Object.assign({}, st, {lshDepth:depth, lshView:e}), "", location.pathname + location.search);
+    }catch(err){}
     return;
   }
   if(location.hash===h) return;
@@ -7890,7 +7991,7 @@ function syncRouteHash(){
   // Back / Forward buttons (and the in-page "← Back to …" button) return to the previous page.
   const from = String(location.hash||""), depth = routeDepth();
   try{
-    if(from.indexOf("#/")===0 && !state.resumePending){
+    if((from.indexOf("#/")===0 || (history.state && history.state.lshView)) && !state.resumePending){
       routeTrailSet(depth+1, h);
       history.pushState({lshDepth:depth+1}, "", location.pathname + location.search + h);
     }else{
@@ -7948,6 +8049,16 @@ function openRouteFromHash(){
 }
 function openInNewTab(){ syncRouteHash(); window.open(location.href, "_blank"); }
 function openRouteInNewTab(hash){ window.open(location.pathname + location.search + hash, "_blank"); }
+// Back / Forward onto a page without an address (its entry has no hash): open that page again.
+window.addEventListener("popstate", (ev)=>{
+  if(!(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
+  const v = ev.state && ev.state.lshView;
+  if(location.hash || !v || !v.view) return;   // (a page with an address: the hashchange below opens it)
+  if(v.view==="admin" && !state.isAdmin) return;
+  if(v.view==="admin" && v.adminTab) state.adminTab = v.adminTab;
+  if(routeLessEntry().key===v.key && state.view===v.view) return;
+  goto(v.view);
+});
 window.addEventListener("hashchange", ()=>{
   if(!(state.traineeId || state.isAdmin) || ["login","pendingApproval","registrationDenied"].includes(state.view)) return;
   if(location.hash && location.hash!==routeHash()) openRouteFromHash();
@@ -8003,7 +8114,7 @@ function restoreLabFields(root){
     el.dataset.restored = "1";
     const v = bucket[k];
     if(v && typeof v==="object" && "c" in v){ if(el.checked!==v.c){ el.checked = v.c; el.dispatchEvent(new Event("change",{bubbles:true})); } }
-    else if(typeof v==="string" && v!=="" && !el.value){ el.value = v; el.dispatchEvent(new Event("input",{bubbles:true})); }
+    else if(typeof v==="string" && v!=="" && !el.value){ el.value = v; el.dispatchEvent(new Event(el.tagName==="SELECT" ? "change" : "input",{bubbles:true})); }   // (a drop-down's pick is read on change)
   });
 }
 async function saveLabNow(){
@@ -9412,6 +9523,7 @@ async function submitQuiz(dayId){
     setTimeout(()=>autoReviewDay(dayId), 3000);
     await storeSet("day-progress", state.progress);
     await syncToLedger();
+    cloudSaveNow();   // (a result goes to the cloud snapshot at once, not after the 4 s wait a closed tab never reaches)
 
     document.getElementById("quizWrap").innerHTML = renderQuiz(d);
     document.getElementById("quizWrap").scrollIntoView({behavior:"smooth",block:"start"});
@@ -9458,7 +9570,10 @@ function renderQuizResult(d){
   const {lastScore, lastCorrect, lastTotal, lastPassed} = state;
   const passMsgs = ["Nice work — well done.", "Sharp — you've got this down.", "Solid pass. On to the next one.", "That's a wrap on Day "+d.id+" — well done."];
   const failMsgs = ["Not quite 70% yet. See which questions you missed below, retake if you like, or keep going.", "Close, but not there yet. Review the topics you missed (marked below). You can still move on.", "So close! Check which questions you missed below. A retake is optional."];
-  const msg = lastPassed ? passMsgs[Math.floor(Math.random()*passMsgs.length)] : failMsgs[Math.floor(Math.random()*failMsgs.length)];
+  // (a fail's line goes by how far short of the pass mark it is: "So close!" only within 2 questions, never at random)
+  let need = 0; while(need < lastTotal && Math.round(need/lastTotal*100) < 70) need++;
+  const short = need - lastCorrect;
+  const msg = lastPassed ? passMsgs[Math.floor(Math.random()*passMsgs.length)] : failMsgs[short <= 2 ? 2 : short <= 4 ? 1 : 0];
   const history = (state.progress[d.id] && state.progress[d.id].history) || [];
   return `
     <div class="card quiz-result">
@@ -9673,18 +9788,22 @@ function initTool(id){
   else if(id==="coldcalling4") initColdCalling4(body);
 }
 
-async function bumpPracticeProgress(toolId, score){
+async function bumpPracticeProgress(toolId, score, opts){
   state.practiceProgress = state.practiceProgress || {};
   const cur = state.practiceProgress[toolId] || {runs:0, bestScore:0, history:[]};
-  cur.runs = (cur.runs||0) + 1;
   cur.history = cur.history || [];
+  // (opts.sameRun: a Practice Lab's next part check in the same pass updates that run, js/pd-skillbuilders.js scorePart)
+  const same = !!(opts && opts.sameRun) && cur.history.length > 0 && (cur.runs||0) > 0;
+  if(!same) cur.runs = (cur.runs||0) + 1;
   if(typeof score==="number"){
     cur.bestScore = Math.max(cur.bestScore||0, score);
-    cur.history.push({score, date: new Date().toISOString()});
+    if(same) Object.assign(cur.history[cur.history.length-1], {score, date: new Date().toISOString()});
+    else cur.history.push({score, date: new Date().toISOString()});
   }
   state.practiceProgress[toolId] = cur;
   await storeSet("practice-progress", state.practiceProgress);
   await syncToLedger();
+  cloudSaveNow();   // (a graded activity goes to the cloud snapshot at once, as a Knowledge Check result does)
 }
 
 /* ============================================================
@@ -9722,14 +9841,21 @@ function assessSubmissionQuality(text){
   return {ok:true};
 }
 /* Plain-English reason for an AI failure (shown instead of a generic "check your connection"). */
+/* A setup problem (no key, a bad key, no credit) is the trainer's to fix: a trainee reads AI_UNAVAILABLE_MSG, a trainer the fix. */
+const AI_UNAVAILABLE_MSG = "The AI coach is unavailable right now — your work is saved; try again in a minute.";
+const AI_SECRETS_PATH = "Cloudflare → Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets";
 function friendlyAiError(e){
   const m = String((e && e.message) || e || "");
-  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return /gemini/i.test(m) ? "The Gemini API key on the server is invalid — replace GEMINI_API_KEY10 in Cloudflare (Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets)." : "The AI key on the server is invalid — replace it in Cloudflare (Settings → Variables and Secrets).";
+  const trainer = !!(state.isAdmin || state.view==="admin");
+  if(aiErrorIsRefusal(e)) return "The AI coach couldn't answer that one. Rephrase it and try again.";
+  if(e && e.unreadable) return "The AI coach's reply couldn't be read. Your work is saved — try again in a minute.";
+  if(/GEMINI_API_KEY|ANTHROPIC_API_KEY|not configured|No AI key/i.test(m)) return trainer ? `No AI key is set on the server — add ANTHROPIC_API_KEY as a Secret on the Worker (${AI_SECRETS_PATH}).` : AI_UNAVAILABLE_MSG;
+  if(/x-api-key|authentication_error|invalid api key|API key not valid/i.test(m)) return trainer ? (/gemini/i.test(m) ? `Claude didn't answer and the backup Gemini key is invalid — check ANTHROPIC_API_KEY (and GEMINI_API_KEY10, the backup) on the Worker (${AI_SECRETS_PATH}).` : `The AI key on the server is invalid — replace ANTHROPIC_API_KEY on the Worker (${AI_SECRETS_PATH}).`) : AI_UNAVAILABLE_MSG;
+  if(/credit balance|billing|insufficient.{0,12}credit|balance is too low/i.test(m)) return trainer ? "The Anthropic account is out of credit — add credit under Billing in the Anthropic Console, then retry." : AI_UNAVAILABLE_MSG;
   if(/quota|RESOURCE_EXHAUSTED|free tier/i.test(m)) return "AI generation limit reached. Try again in a minute.";
-  if(/401|sign-in required|unauthor/i.test(m)) return (state.isAdmin || state.view==="admin") ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  if(/401|sign-in required|unauthor/i.test(m)) return trainer ? "Your admin sign-in has expired or was made before secure mode was switched on. Click 🛡 Admin → Sign out, then sign in again with the admin password and retry." : "Your session needs refreshing — sign out and back in, then try again.";
+  if(/permission_error/i.test(m)) return trainer ? `The AI key on the server isn't allowed to use this model — check ANTHROPIC_API_KEY's workspace in the Anthropic Console (${AI_SECRETS_PATH}).` : AI_UNAVAILABLE_MSG;
   if(/403|not allowed/i.test(m)) return "The server refused this request for your account type. Sign out and back in, then try again.";
-  if(/GEMINI_API_KEY|not configured|No AI key/i.test(m)) return "No AI key is set on the server — add GEMINI_API_KEY10 (free, from Google AI Studio) as a Secret in Cloudflare (Workers & Pages → propertydamageclaimstraining → Settings → Variables and Secrets).";
-  if(/credit|billing|balance/i.test(m)) return "The Gemini account has hit its quota or billing limit — check Google AI Studio, then retry.";
   if(/429|rate limit/i.test(m)) return "AI generation limit reached. Try again in a minute.";
   if(/overloaded|529|503/i.test(m)) return "The AI service is busy right now. Try again in a minute.";
   if(/timed out|abort/i.test(m)) return "The review took too long to respond — try again (long scripts can take up to a minute).";
@@ -9808,6 +9934,32 @@ const GRADE_TIER_COLOR = {
   "Requires Remediation": "var(--danger)",
   "Not Yet — Keep Building": "var(--danger)"
 };
+/* The grader's JSON read the way it was meant (QA 2026-12: [{...}] or "30/35" saved 0 / NaN and spent the hand-in): a
+   one-element array is unwrapped, "30/35" (or "30 points") reads as 30, each score is held to its part's max. null when
+   a score is still missing or unreadable: never saved as 0 or NaN. */
+function readRubricReply(raw, maxes){
+  if(Array.isArray(raw) && raw.length===1) raw = raw[0];
+  if(!raw || typeof raw!=="object" || Array.isArray(raw)) return null;
+  const out = {};
+  for(const [k, max] of Object.entries(maxes)){
+    let v = raw[k];
+    if(typeof v==="string"){ const m = v.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:(?:\/|out of)\s*\d+(?:\.\d+)?|points?|pts?)?\.?$/i); v = m ? parseFloat(m[1]) : NaN; }
+    if(typeof v!=="number" || !isFinite(v)) return null;
+    out[k] = Math.max(0, Math.min(max, Math.round(v)));
+  }
+  const list = (x)=> Array.isArray(x) ? x.filter(y=>typeof y==="string" && y.trim()) : (typeof x==="string" && x.trim() ? [x] : []);
+  out.strengths = list(raw.strengths); out.blindspots = list(raw.blindspots); out.growthSuggestions = list(raw.growthSuggestions);
+  return out;
+}
+/* Ask the grader; a reply in the wrong shape is asked for once more, then it is an error (the hand-in is kept as
+   "⏳ Handed in" with no attempt used: js/pd-auto-grade.js), never a 0. */
+async function gradeRubricJson(prompt, maxes){
+  for(let i=0;i<2;i++){
+    const r = readRubricReply(await callAIJson(prompt, 900, undefined, "grading"), maxes);
+    if(r) return r;
+  }
+  const err = new Error("The grader's reply couldn't be read (no scores in it)."); err.unreadable = true; throw err;
+}
 async function runRubricEvaluation(exerciseLabel, exerciseContext, submissionText, criteriaNotes){
   const quality = assessSubmissionQuality(submissionText);
   if(!quality.ok){
@@ -9847,11 +9999,8 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
-  const accuracyScore = Math.max(0, Math.min(35, Math.round(raw.accuracyScore||0)));
-  const presenceScore = Math.max(0, Math.min(30, Math.round(raw.presenceScore||0)));
-  const riskScore = Math.max(0, Math.min(20, Math.round(raw.riskScore||0)));
-  const efficiencyScore = Math.max(0, Math.min(15, Math.round(raw.efficiencyScore||0)));
+  const raw = await gradeRubricJson(prompt, {accuracyScore:35, presenceScore:30, riskScore:20, efficiencyScore:15});
+  const {accuracyScore, presenceScore, riskScore, efficiencyScore} = raw;
   const totalScore = accuracyScore + presenceScore + riskScore + efficiencyScore;
   return {
     accuracyScore, presenceScore, riskScore, efficiencyScore, totalScore,
@@ -9963,11 +10112,8 @@ Return ONLY a JSON object with this exact shape, no other text:
   "blindspots": ["...", "..."],
   "growthSuggestions": ["...", "..."]
 }`;
-  const raw = await callAIJson(prompt, 900, undefined, "grading");
-  const blufScore = Math.max(0, Math.min(25, Math.round(raw.blufScore||0)));
-  const riskPrivilegeScore = Math.max(0, Math.min(25, Math.round(raw.riskPrivilegeScore||0)));
-  const composureScore = Math.max(0, Math.min(25, Math.round(raw.composureScore||0)));
-  const actProtocolScore = Math.max(0, Math.min(25, Math.round(raw.actProtocolScore||0)));
+  const raw = await gradeRubricJson(prompt, {blufScore:25, riskPrivilegeScore:25, composureScore:25, actProtocolScore:25});
+  const {blufScore, riskPrivilegeScore, composureScore, actProtocolScore} = raw;
   const totalScore = blufScore + riskPrivilegeScore + composureScore + actProtocolScore;
   return {
     blufScore, riskPrivilegeScore, composureScore, actProtocolScore, totalScore,
@@ -12631,7 +12777,8 @@ window.downloadNotesPdf = downloadNotesPdf;
    ============================================================ */
 
 function openAdmin(){
-  if(state.isAdmin){ goto("admin"); return; }
+  // (🏅 Scorecards has its own top-bar button: 🛡 Admin opens Admin Master Control)
+  if(state.isAdmin){ if(adminOnScorecards()) state.adminTab = "audit"; goto("admin"); return; }
   const overlay=document.createElement("div");
   overlay.className="overlay";
   overlay.innerHTML=`
@@ -13615,6 +13762,7 @@ function logWork(entry){
   runRubricEvaluation = async function(label, ctx, text, notes){
     const rep = await origLab(label, ctx, text, notes);
     if(/^Random Task/.test(label)) return rep;   // random tasks are logged by submitTask as their own kind
+    if(label==="Crisis Roleplay Debrief") return rep;   // the Practice Lab roleplay's debrief is logged by crEndDebrief as a roleplay, never a Skill Builder run
     try{ const wd = workDayFromContext(label); setTimeout(()=>autoReviewDay(wd), 4000); logWork({kind:"lab", dayId:wd, toolId:state.toolId||null, label, score:rep.totalScore, tier:rep.gradeTier,
       strengths:(rep.strengths||[]).slice(0,3), gaps:(rep.blindspots||[]).slice(0,3), growth:(rep.growthSuggestions||[]).slice(0,2), excerpt:String(text||"").slice(0,700),
       subs:{accuracy:Math.round(rep.accuracyScore/35*100), presence:Math.round(rep.presenceScore/30*100), risk:Math.round(rep.riskScore/20*100), efficiency:Math.round(rep.efficiencyScore/15*100)}}); }catch(e){}
@@ -14550,8 +14698,10 @@ async function runPool(items, worker, limit, onProgress){
 function studioResultMessage(what, res){
   if(!res.failed) return `✅ ${res.ok} ${what} drafted — review them below, then publish.`;
   const why = String(res.errors[0] || "unknown error").replace(/[.\s]+$/,"");
-  const hint = /x-api-key|API key not valid/i.test(why) ? " The AI key on the server looks invalid — check GEMINI_API_KEY10 in Cloudflare."
-    : /GEMINI_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add GEMINI_API_KEY10 in Cloudflare."
+  const hint = /GEMINI_API_KEY|ANTHROPIC_API_KEY|No AI key|not configured/i.test(why) ? " No AI key is set on the server — add ANTHROPIC_API_KEY on the Worker in Cloudflare."
+    : /x-api-key|API key not valid|authentication_error/i.test(why) ? " The AI key on the server looks invalid — check ANTHROPIC_API_KEY on the Worker in Cloudflare."
+    : /credit balance|billing/i.test(why) ? " The Anthropic account is out of credit — add credit under Billing in the Anthropic Console."
+    : aiErrorIsRefusal(why) ? " The AI declined these items — run it again or reword the request."
     : /401|sign-in/i.test(why) ? " Your admin sign-in expired — sign in to Admin again."
     : /429|rate/i.test(why) ? " The AI service is rate-limiting — wait a minute and run it again; finished items are kept."
     : /timed out/i.test(why) ? " Some requests were slow — run it again to finish the rest; finished items are kept."
@@ -15760,9 +15910,11 @@ async function crSendChat(){
   const input = document.getElementById("crChatInput");
   const text = input.value.trim();
   if(!text) return;
-  if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crSendChat_"+toolState.cr.setKey))) return;
-  toolState.cr.chatHistory.push({role:"ea", text});
+  // chatting never spends an attempt (js/pd-skillbuilders.js replaces this function; kept in step with it)
+  const mine = {role:"ea", text};
+  toolState.cr.chatHistory.push(mine);
   input.value = "";
+  clearChatSendError("crChatInput");
   crRenderChatWindow();
   toolState.cr.chatHistory.push({role:"client", text:"…thinking…", pending:true});
   crRenderChatWindow();
@@ -15787,8 +15939,10 @@ Respond with the next line only — 1-3 sentences, stressed but not cartoonish, 
     toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
     toolState.cr.chatHistory.push({role:"client", text: reply});
   }catch(e){
-    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending);
-    toolState.cr.chatHistory.push({role:"client", text:"[Connection issue — try sending again.]"});
+    toolState.cr.chatHistory = toolState.cr.chatHistory.filter(m=>!m.pending && m!==mine);
+    crRenderChatWindow();
+    showChatSendError("crChatInput", e, text);
+    return;
   }
   crRenderChatWindow();
 }
@@ -15797,7 +15951,10 @@ window.crSendChat = crSendChat;
 async function crEndDebrief(){
   const el = document.getElementById("crDebrief");
   if((toolState.cr.chatHistory||[]).filter(m=>m.role==="ea").length < 1){ toast("Exchange at least one message first."); return; }
+  // The roleplay's one attempt rule: chatting is free; a debrief is free the first time, and each later debrief of the
+  // lab's roleplay spends one repeat attempt (given back if no debrief comes back).
   if(!(await useLabAttempt(toolIdToDayId(toolState.cr.setKey), "crEndDebrief_"+toolState.cr.setKey))) return;
+  const spent = state.lastLabAttempt ? Object.assign({}, state.lastLabAttempt) : null;
   el.innerHTML = `<div class="ai-loading">Preparing your debrief…</div>`;
   const s = crCurrentScenario();
   const transcript = toolState.cr.chatHistory.filter(m=>!m.pending).map(m=>(m.role==="client"?"CLIENT: ":"PD SPECIALIST: ")+m.text).join("\n");
@@ -15809,8 +15966,13 @@ async function crEndDebrief(){
       `Assess composure, escalation judgment, avoiding over-promising, and warmth vs. procedure balance across the trainee's side of the transcript. Did they stay a calm, reliable operational anchor under pressure?`
     );
     el.innerHTML = `<b style="font-size:13px;color:var(--navy);display:block;margin-bottom:8px;">Evaluation Report — Your Debrief</b>` + renderEvaluationReport(report, toolIdToDayId(toolState.cr.setKey));
-    await bumpPracticeProgress(toolState.cr.setKey, report.totalScore);
+    // Practice, not the Skill Builder's score: the debrief never sets the Skill Builder's best, never counts as a run
+    // (a run is what unlocks the next day) and never becomes its legacyBest floor (QA 2026-12: one line + End & Get
+    // Debrief made it "Best 80%" and opened Day 2). The trainer still sees it, as a roleplay in the work log.
+    try{ logWork({kind:"roleplay", dayId:toolIdToDayId(toolState.cr.setKey), toolId:null, label:`Practice Lab roleplay — ${s.title}`, score:report.totalScore, tier:report.gradeTier, practice:true,
+      strengths:(report.strengths||[]).slice(0,3), gaps:(report.blindspots||[]).slice(0,3), growth:(report.growthSuggestions||[]).slice(0,2), excerpt:transcript.slice(0,700)}); }catch(e2){}
   }catch(e){
+    if(!e || !e.invalidInput){ state.lastLabAttempt = spent && Object.assign(spent, {at:Date.now()}); refundLastLabAttempt(); }
     el.innerHTML = renderAiErrorBlock(e, "Couldn't generate a debrief");
   }
 }
@@ -17301,8 +17463,10 @@ console.info("LSH EA/PA portal build", APP_BUILD);
 let busyDepth = 0;
 function showActionError(e, label){
   const msg = (e && e.message) || String(e||"Unknown error");
-  const friendly = /GEMINI_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add GEMINI_API_KEY10 in Cloudflare)."
-    : /x-api-key|API key not valid/i.test(msg) ? "The AI key on the server is invalid (GEMINI_API_KEY10)."
+  const friendly = /GEMINI_API_KEY|ANTHROPIC_API_KEY|No AI key|not configured/i.test(msg) ? "No AI key is set on the server (add ANTHROPIC_API_KEY on the Worker in Cloudflare)."
+    : /x-api-key|API key not valid|authentication_error/i.test(msg) ? "The AI key on the server is invalid (ANTHROPIC_API_KEY on the Worker)."
+    : /credit balance|billing/i.test(msg) ? "The Anthropic account is out of credit (add credit under Billing in the Anthropic Console)."
+    : aiErrorIsRefusal(msg) ? "The AI declined this request — reword it and try again."
     : /quota|RESOURCE_EXHAUSTED|free tier/i.test(msg) ? "AI generation limit reached. Try again in a minute."
     : /401|sign-in/i.test(msg) ? "Your admin sign-in expired — click 🛡 Admin and sign in again."
     : /429|rate/i.test(msg) ? "AI generation limit reached. Try again in a minute."
@@ -17339,18 +17503,18 @@ window.addEventListener("unhandledrejection", (ev)=>{ const e = ev.reason; if(e 
 window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message && !/ResizeObserver|Script error/.test(ev.message)) showActionError(new Error(ev.message), ""); });
 
 </script>
-<script src="js/pd-updates.js?v=7"></script>
+<script src="js/pd-updates.js?v=9"></script>
 <script src="js/pd-documents.js?v=1"></script>
-<script src="js/pd-skillbuilders.js?v=9"></script>
+<script src="js/pd-skillbuilders.js?v=10"></script>
 <script src="js/pd-workstation.js?v=1"></script>   <!-- 🖥 every Skill Builder activity on the PD Specialist workstation (email / phone / documents → CaseWorX, Excel, Outlook, Word), one screen -->
 <script src="js/pd-case-profile.js?v=3"></script>   <!-- 📂 the Claim File as the LSH Nexus Case Profile: hero, 12 tabs, one dossier card (one screen) -->
-<script src="js/pd-simulators.js?v=2"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
-<script src="js/pd-practice.js?v=4"></script>
+<script src="js/pd-simulators.js?v=3"></script>   <!-- 🖥 hands-on simulators: documents in the Document Viewer, LSH CaseWorX side by side with the activity -->
+<script src="js/pd-practice.js?v=6"></script>
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
-<script src="js/pd-canva.js?v=7"></script>
+<script src="js/pd-canva.js?v=8"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=5"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
-<script src="js/pd-caseworx-cases.js?v=2"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
+<script src="js/pd-practice-lab.js?v=6"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-caseworx-cases.js?v=3"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
 <script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
@@ -17373,7 +17537,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <!-- 🏅 Scorecards (Admin) and 🏅 My Scorecard: the standard LSH Scorecard (the same file in every linear course), and what this course grades -->
 <script src="/js/lsh-scorecard.js?v=2026.12.03-blue"></script>
 <script src="js/pd-scorecard-setup.js?v=3"></script>
-<script src="js/pd-admin-shell.js?v=1"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
+<script src="js/pd-admin-shell.js?v=2"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
 <script src="/js/portal-link.js?v=4"></script>
 <script src="/js/show-password.js?v=1"></script>
 <script src="/js/lsh-card-frame.js?v=3"></script>
@@ -17385,13 +17549,13 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-hero-logo.js?v=3"></script>
 <script src="/js/lsh-nexus-design.js"></script>   <!-- 🎨 LSH Nexus design standard: the shared look (navy, gold, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="/js/lsh-academy-ui.js?v=1"></script>   <!-- 🏛 LSH Academy UI: the Case Management course's layout and tokens (top bar, dashboard strip, day overview, deck dock), presentation only -->
-<script src="js/pd-cm-align.js?v=1"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
+<script src="js/pd-cm-align.js?v=3"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="js/pd-bold.js?v=1"></script>   <!-- 🔠 big and bold: the LSH type standard (loaded last) -->
 <script src="js/pd-nexus.js?v=2"></script>   <!-- 🎨 LSH Nexus: the master design standard (navy #1A2238, gold gradient, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
-<script src="js/pd-fit.js?v=2"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
-<script src="js/pd-pager.js?v=1"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
+<script src="js/pd-fit.js?v=3"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
+<script src="js/pd-pager.js?v=5"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
 <script src="js/pd-lab-layout.js?v=4"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>

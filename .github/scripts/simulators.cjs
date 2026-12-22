@@ -3,6 +3,7 @@
 //     and its ↗ New tab link is the same file;
 //   · LSH CaseWorX opens side by side with the activity (the activity still on screen, the 📋 Case to key strip
 //     with the Claim File's facts), ⛶ Full screen / ◧ Side by side switches, ✕ Close ends the split;
+//   · a Case to key value too long for its chip ends in "…" and its tooltip holds the whole value (the Lienholder's payoff);
 //   · every document packet offers "Open LSH CaseWorX"; the window never scrolls.
 // Usage: node .github/scripts/simulators.cjs [baseUrl]   (with .github/scripts/server.mjs running; needs Playwright)
 const { chromium } = require('playwright');
@@ -59,6 +60,19 @@ const failures = []; const fail = m => failures.push(m);
     // from the Tools page (not an activity) CaseWorX still opens full screen, as before
     await page.evaluate(() => { goto('tools'); openCms(); }); await page.waitForTimeout(300);
     if (await page.evaluate(() => document.body.classList.contains('pd-split'))) fail('LSH CaseWorX opened side by side outside an activity');
+    // the 📋 Case to key strip: a value too long for its chip (the Lienholder, with its payoff and per diem) ends in "…",
+    // never cut mid-word, and the chip's tooltip holds the whole value
+    const chips = await page.evaluate(() => [...document.querySelectorAll('#pd-toolframe .sim-keywrap .sim-chip[data-copy]')].filter(c => c.offsetParent).map(c => {
+        const v = [...c.children].find(x => x.tagName !== 'SMALL'), cs = v && getComputedStyle(v);
+        return { label: (c.querySelector('small') || {}).textContent, full: c.dataset.copy, title: c.title, cut: c.scrollWidth > c.clientWidth + 1 || !!(v && v.scrollWidth > v.clientWidth + 1),
+            ellipsis: !!(v && cs.textOverflow === 'ellipsis' && cs.overflow === 'hidden'), own: !v }; }));
+    if (!chips.length) fail('LSH CaseWorX: no Case to key chips');
+    for (const c of chips) {
+        if (c.own) fail(`Case to key · ${c.label}: its value is not in its own element (it can't end in "…")`);
+        else if (c.cut && !c.ellipsis) fail(`Case to key · ${c.label}: its value is cut without "…"`);
+        if (!c.title.includes(c.full)) fail(`Case to key · ${c.label}: the tooltip "${c.title}" does not hold the whole value "${c.full}"`);
+    }
+    if (!chips.some(c => /Lienholder/i.test(c.label) && /per day/.test(c.title))) fail('Case to key · Lienholder: the payoff and per diem are not in its tooltip');
     await page.evaluate(() => closeToolFrame());
     await browser.close();
     if (failures.length) { console.error('Simulators check FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
