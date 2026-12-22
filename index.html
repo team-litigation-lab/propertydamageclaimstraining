@@ -2494,7 +2494,7 @@ body::before{opacity:.40;}
   .topbar,.btn-primary,.btn-navy{background-image:none;box-shadow:none;}
 }
 </style>
-<script src="/js/portal-gate.js?v=2026.11.27-session"></script>
+<script src="/js/portal-gate.js?v=2026.12.21-landing"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
 </head>
 <body>
@@ -9437,7 +9437,7 @@ function renderQuizNextStep(d, passed){
     title = isLast ? "Program complete — you passed the final Knowledge Check." : `Passed — Day ${d.id} is marked complete ✓`;
     if(!isLast) lines.push(cleared ? `<b>Next step:</b> you're cleared to proceed to <b>Day ${nextId}</b>.`
                                    : `<b>Next step:</b> complete the <b>Day ${d.id} Skill Builders</b>${labTool?` (“${esc(labTool.title)}”)`:""} — that unlocks Day ${nextId}. Any score counts.`);
-    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/10 so far) to unlock your certificate.`);
+    else lines.push(certData().eligible ? `<b>Next step:</b> view and download your Certificate of Completion below. 🎓` : `<b>Next step:</b> pass the remaining Knowledge Checks (${certData().passed}/${certData().total} so far) to unlock your certificate.`);
   }else{
     tone = cleared ? "warn" : "stop";
     title = `Not yet passing — 70% is required to mark Day ${d.id} complete.`;
@@ -9474,7 +9474,7 @@ function renderQuizResult(d){
         ${d.id<DAYS.length ? (dayUnlocked(d.id+1)
             ? `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Continue to Day ${d.id+1} &rarr;</button>`
             : `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Do the Day ${d.id} Skill Builders to unlock Day ${d.id+1} &rarr;</button>`) : ""}
-        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/10 passed)</button>` : "")}
+        ${certData().eligible ? `<button class="btn btn-primary" onclick="openCertificate()">🎓 View Certificate of Completion</button>` : (d.id===DAYS.length && lastPassed ? `<button class="btn btn-ghost" onclick="openCertificate()">🎓 Certificate (${certData().passed}/${certData().total} passed)</button>` : "")}
       </div>
       ${history.length ? `
       <div class="quiz-history">
@@ -13519,7 +13519,7 @@ function renderAdminRow(rec, day, practice){
           <button class="btn btn-sm btn-primary" onclick="openFeedbackFor('${rec.id}')" title="Write and send feedback to this trainee">✍ Feedback</button>
           <button class="btn btn-sm btn-ghost" onclick="adminOpenCertificate('${rec.id}')" title="Preview / download this trainee's Certificate of Completion">🎓 Certificate</button>
           <button class="btn btn-sm btn-ghost" title="Give this trainee a fresh set of ${LAB_ATTEMPT_CAP} Skill Builders repeat attempts" onclick="resetTraineeLabAttempts('${rec.id}')">↺ Reset Attempts${typeof rec.labAttemptsGlobal==="number" ? ` (${Math.max(0,LAB_ATTEMPT_CAP-rec.labAttemptsGlobal)} left)` : ""}</button>
-          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${rec.id}', '${esc(rec.name||"this trainee").replace(/'/g,"\\'")}')">Revoke</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="confirmRevokeTrainee('${esc(rec.id)}', '${esc(String(rec.name||"this trainee").replace(/\\/g,"\\\\").replace(/'/g,"\\'"))}')">Revoke</button>
         </div>
       </div>
       ${renderAuditStrip(rec)}
@@ -17363,7 +17363,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/pd-scripts.js?v=2"></script>
 <script src="js/daily-activities.js?v=1"></script>
 <!-- 🧭 Blueprints: the Trainer blueprint (blueprint-content.js) and the Trainee blueprint (Orientation, /blueprint.pdf) rebuilt after every deploy -->
-<script src="/js/blueprint-content.js?v=2"></script>
+<script src="/js/blueprint-content.js?v=4"></script>
 <script src="/js/lsh-blueprint-course.js?v=2"></script>
 <script src="/js/lsh-blueprint.js?v=2"></script>
 <script src="js/lsh-dashboard.js?v=6"></script>

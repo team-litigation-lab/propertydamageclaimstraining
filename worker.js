@@ -610,7 +610,7 @@ export default {
       if (path === "/api/auth/status") return json({ secure, portalOnly: portalOnly(env), portalSecret: !!portalSecret(env) });
       if (path === "/api/auth/admin") {
         if (!secure) return json({ error: "not-configured" }, 501);
-        const { passphrase } = await request.json();
+        const { passphrase } = (await request.json().catch(() => null)) || {};
         await new Promise((r) => setTimeout(r, 400)); // slow down guessing
         const given = normPass(passphrase), want = normPass(adminPass(env));
         if (!given || !want || !safeEqual(given, want)) return json({ error: "Incorrect password" }, 401);
@@ -639,7 +639,7 @@ export default {
       };
       if (path === "/api/auth/trainee") {
         if (!secure) return json({ error: "not-configured" }, 501);
-        const { name, batch, id } = await request.json();
+        const { name, batch, id } = (await request.json().catch(() => null)) || {};
         if (!name || !batch) return json({ error: "Name and batch are required" }, 400);
         const { newId, rawId, legacyId } = candidateIds(name, batch);
         if (portalOnly(env)) {
@@ -665,7 +665,7 @@ export default {
         // Single sign-on is on, but this Worker has no PORTAL_SSO_SECRET, so no ticket can be checked and nobody
         // can be signed in. Say which setting is missing rather than letting it read as an expired link.
         if (!portalSecret(env)) return json({ error: "This program isn't connected to the LSH Training Portal yet. Please tell your administrator: PORTAL_SSO_SECRET needs to be set on this program's Worker, to the same value as the Portal's.", code: "portal-secret-missing" }, 503);
-        const { ticket } = await request.json().catch(() => ({}));
+        const { ticket } = (await request.json().catch(() => null)) || {};
         const why = {};
         const who = await readPortalTicket(env, ticket, why);
         if (!who) return json({ error: why.r === "signature"
@@ -712,7 +712,7 @@ export default {
       if (!tok) return json({ error: "Sign-in required" }, 401);
       // 🚫 a trainee whose access the Portal closed: their own record only, shown not approved, so the page closes; nothing else
       if (tok.role === "t" && (await blockedIds(env))[tok.id]) {
-        const b = await request.clone().json().catch(() => ({}));
+        const b = (await request.clone().json().catch(() => null)) || {};
         if (path === "/api/storage/get" && b.key === `trainee:${tok.id}`) {
           const rec = JSON.parse((await kvOf(env).get(b.key)) || "null");
           return json({ value: rec ? JSON.stringify(Object.assign({}, rec, { approved: false, rejected: true })) : null });
@@ -730,7 +730,7 @@ export default {
 
       /* ---------- 🕘 automatic Time In: a trainee's first visit today (see checkIn) ---------- */
       if (path === "/api/checkin") {
-        const b = await request.json().catch(() => ({}));
+        const b = (await request.json().catch(() => null)) || {};
         const id = tok.role === "t" ? tok.id : (!secure && typeof b.id === "string" ? b.id.slice(0, 100) : "");
         if (!id) return json({ ok: false, error: "Trainees only" }, 403);
         return json(await checkIn(kvOf(env), id, b.training));
@@ -746,12 +746,15 @@ export default {
       /* ---------- cohort ranking (first name + initial only) ---------- */
       if (path === "/api/ranking") {
         const me = tok.role === "t" ? JSON.parse((await kv.get(`trainee:${tok.id}`)) || "null") : null;
-        const batch = me ? slugPart(me.batch) : "";
+        // (a trainee with no record yet has no batch to rank in: never the whole program's list)
+        if (tok.role === "t" && !me) return json({ batch: "", trainees: [] });
+        // (one batch whatever form its Batch ID was saved in: B100926, b 10-09-26 and B10092026 are the same batch)
+        const batch = me ? batchKey(me.batch) : "";
         const out = [];
         for (const k of await listAll(env, "trainee:")) {
           const r = JSON.parse((await kv.get(k)) || "null");
           if (!r || r.approved !== true || r.archived) continue;
-          if (batch && slugPart(r.batch) !== batch) continue;
+          if (batch && batchKey(r.batch) !== batch) continue;
           const parts = String(r.name || "Trainee").trim().split(/\s+/);
           const short = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
           const dp = {}; Object.entries(r.dayProgress || {}).forEach(([d, v]) => { if (v) dp[d] = { done: !!v.done, score: v.score, surpriseTaskScore: v.surpriseTaskScore }; });
@@ -762,7 +765,7 @@ export default {
       }
 
       /* ---------- storage ---------- */
-      const body = await request.json().catch(() => ({}));
+      const body = (await request.json().catch(() => null)) || {};
       const key = String(body.key || "");
       if (path === "/api/storage/get") {
         if (!key) return json({ error: "Missing key" }, 400);
@@ -796,7 +799,9 @@ export default {
       }
       return json({ error: "Unknown endpoint" }, 404);
     } catch (e) {
-      return json({ error: "Unhandled Worker exception.", detail: String((e && e.stack) || e) }, 500);
+      // (the stack goes to the Worker's log, not to whoever sent the request: it names the Worker's code and lines)
+      console.error(e);
+      return json({ error: "Unhandled Worker exception.", detail: String((e && e.message) || e) }, 500);
     }
   }
 };
