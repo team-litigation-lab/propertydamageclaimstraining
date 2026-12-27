@@ -373,7 +373,7 @@ const DAY4 = {
           "Match the damages list to the release on Day 5.",
           "Pitfall: the release lists only the vehicle and the car seat claim disappears."
         ],
-        discussionCase: "Angela left her child's car seat in the RAV4. How do you claim it, and what proof do you need?"
+        discussionCase: "Angela took her child's car seat out of the RAV4 at the tow yard on 09/22 and kept it for the claim. How do you claim it, and what proof do you need?"
       },
       trainerCue: "Car seats after a moderate or severe crash: most manufacturers (and safety agencies) say replace."
     },
