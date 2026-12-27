@@ -145,6 +145,11 @@ function itemView(it){
 window.__pdPracticeItem = itemView;   // (read-only hook for the browser checks: a Practice card's state)
 window.pdPracticePlan = PLAN; window.pdPracticeCats = CATS;   // (read by js/pd-practice-lab.js: each day's tools, once)
 window.pxRoleplay = function(categoryId, topicId){
+  // opened from 🧪 Practice: the call keeps a way back to that day ("← Back to Practice · Day N", index.html rpPracticeBack)
+  const planDay = Object.keys(PLAN).find(n=>(PLAN[n].talk||[]).some(x=>x && x.kind==="rp" && x.topicId===topicId));
+  const cur = window.pdPracticeLab && pdPracticeLab.pickDay ? pdPracticeLab.pickDay() : state.pxlDay;
+  const onDay = state.view==="practice" && !state.pxAll && PLAN[cur] && (PLAN[cur].talk||[]).some(x=>x && x.topicId===topicId) ? cur : null;
+  state.rpFrom = state.view==="practice" ? {day: +(onDay || planDay || cur || 1)} : null;
   state.rpHub = {step:"mode", categoryId, topicId};
   goto("crisisroleplay");
 };

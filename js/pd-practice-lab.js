@@ -145,8 +145,10 @@ function toolsRow(n, locked){
   const seen = new Set(), pills = [];
   items.forEach(v => { const k = v.act; if(seen.has(k)) return; seen.add(k);
     const short = /openTool\('calls'/.test(k) ? "Call Sim" : /openTool\('cms'/.test(k) ? "CaseWorX" : /openTool\('email'/.test(k) ? "Email Workspace" : v.title;   // (a live roleplay's icon is its caller: 🤝 client, 🛡 adjuster, 🔧 body shop, 🚛 tow yard, 🚙 rental / lender)
-    const tip = v.title + (/pxRoleplay/.test(k) ? " · " + v.where : "") + (v.desc ? " — " + v.desc : "");
-    pills.push(`<button type="button" class="pxl-tool${v.done ? " done" : ""}" ${locked ? "disabled" : `onclick="${E(v.act)}"`} title="${E(tip)}">${E(v.icon)} ${E(short)}${v.done ? " ✓" : ""}</button>`); });
+    // a call's best debrief score shows on its button ("✓ 83%"), not just a tick (QA 2026-12)
+    const best = v.doneLabel && (v.doneLabel.match(/(\d+)%/) || [])[1];
+    const tip = v.title + (/pxRoleplay/.test(k) ? " · " + v.where : "") + (v.done && v.doneLabel ? " · " + v.doneLabel.replace(/^✓\s*/, "") : "") + (v.desc ? " — " + v.desc : "");
+    pills.push(`<button type="button" class="pxl-tool${v.done ? " done" : ""}" ${locked ? "disabled" : `onclick="${E(v.act)}"`} title="${E(tip)}">${E(v.icon)} ${E(short)}${v.done ? (best ? ` ✓ ${E(best)}%` : " ✓") : ""}</button>`); });
   return pills.length ? `<div class="pxl-tools"><b>🛠 Tools for this session</b><div>${pills.join("")}</div></div>` : "";
 }
 const __hub = window.renderPracticeHub;

@@ -67,7 +67,7 @@ const SHOTS = process.env.SHOTS || '';
         await page.waitForFunction(() => !state.rpSession.chatHistory.some((m) => m.pending), null, { timeout: 15000 });
         const sys = ai.calls.join('\n');
         facts.forEach((f) => { if (!f.test(sys)) fail(`3. ${t}: the caller's prompt lacks ${f}`); });
-        await shot(`call-${persona}`);   // (a live call turns pages on a laptop, as it always has: the pager, js/pd-pager.js)
+        await shot(`call-${persona}`);   // (a live call fits one screen: call-fixes.cjs checks it)
         let graded = '';
         ai.reply = (p) => { if (/automated evaluator/.test(p)) graded = p; return null; };
         await page.evaluate(() => rpEndDebrief());
@@ -77,7 +77,8 @@ const SHOTS = process.env.SHOTS || '';
     };
     let g = await call('bodyshop', 'teardownsupplement', 'bodyshop', [/BODY SHOP/, /Body Shop Estimator/, /Riverside Collision/, /15,379\.65/, /CMI-26-0918-4471/]);
     if (!/direction to pay/i.test(g) || !/never authorizes repairs or payment/i.test(g)) fail('3. the body shop debrief does not grade authorization / direction to pay');
-    g = await call('vendors', 'storagedispute', 'towyard', [/TOW YARD DISPATCHER/, /A-1 Metro Towing/, /\$65 a day/, /RPPD-26-091844/]);
+    // (storagedispute is a different client's car, Keisha Grant's: the caller is told it is NOT about Angela — call-fixes.cjs)
+    g = await call('vendors', 'storagedispute', 'towyard', [/TOW YARD DISPATCHER/, /A-1 Metro Towing/, /\$65 a day/, /Keisha Grant/, /NOT about Angela/]);
     if (!/storage clock stopped/i.test(g) || !/release requirements/i.test(g)) fail('3. the tow yard debrief does not grade the storage clock / release requirements');
 
     // 5. Quick Practice: every topic in its pool gets its own caller
@@ -107,10 +108,12 @@ const SHOTS = process.env.SHOTS || '';
         return { out, labs };
     });
     const expected = {
-        1: ['towyard/findthecar', 'client/wheresmycar', 'adjuster/recordedstatement', 'towyard/personalproperty'],
-        2: ['adjuster/liabilitystall', 'bodyshop/directiontopay', 'towyard/stopstorage', 'client/deductible', 'adjuster/shopsteering'],
-        3: ['bodyshop/teardownsupplement', 'towyard/releasepaperwork', 'vendors/rentalcounter', 'towyard/storagedispute', 'adjuster/supplementdelay', 'bodyshop/laborrate'],
-        4: ['bodyshop/totallossmove', 'towyard/liensale', 'adjuster/takeitorleaveit', 'client/shouldtakeit', 'client/upsidedown'],
+        // (QA 2026-12: each call on the day that teaches it — the direction to pay and the right to choose the shop are
+        // Day 3's lessons, the rental end date Day 4's; the yard's release paperwork is Day 1's storage lesson)
+        1: ['towyard/findthecar', 'client/wheresmycar', 'adjuster/recordedstatement', 'towyard/personalproperty', 'towyard/releasepaperwork'],
+        2: ['adjuster/liabilitystall', 'towyard/stopstorage', 'client/deductible'],
+        3: ['bodyshop/directiontopay', 'adjuster/shopsteering', 'bodyshop/laborrate', 'bodyshop/teardownsupplement', 'adjuster/supplementdelay', 'vendors/rentalcounter', 'towyard/storagedispute', 'bodyshop/partsbackorder'],
+        4: ['adjuster/takeitorleaveit', 'client/rentalends', 'client/shouldtakeit', 'client/upsidedown', 'bodyshop/totallossmove', 'towyard/liensale'],
         5: ['bodyshop/finalbill', 'adjuster/releaseallclaims', 'vendors/lienholder', 'client/notsatisfied']
     };
     Object.keys(expected).forEach((n) => { if ((plan.out[n] || []).join() !== expected[n].join()) fail(`4. Day ${n}'s calls: ${(plan.out[n] || []).join(', ')}`); });
