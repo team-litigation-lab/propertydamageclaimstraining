@@ -100,6 +100,16 @@ LSHScorecard.setup({
   redraw: () => { if(!(typeof isTyping === "function" && isTyping())) render(); }
 });
 
+/* the key under the scores says how THIS course scores a day: the average of the day's scored pieces (above), not
+   "every activity, one not done counts as 0" (QA crawl 3). js/lsh-scorecard.js is shared by every LSH course and is
+   not edited here: its wording is swapped in its output. */
+const KEY_STD = "the day's score, every activity of the day (one not done counts as 0)";
+const KEY_PD = "the day's score, the average of the day's scored pieces (a piece not done yet isn't counted; the day is In progress until every piece is scored)";
+["adminHtml", "mineHtml"].forEach(f => {
+  const orig = LSHScorecard[f]; if(typeof orig !== "function") return;
+  LSHScorecard[f] = function(){ return String(orig.apply(this, arguments)).split(KEY_STD).join(KEY_PD); };
+});
+
 /* ---------- where it shows: Admin → 🏅 Scorecards, 🏅 My Scorecard, and a top-bar button for each ---------- */
 window.EXTRA_ROUTE_VIEWS = (window.EXTRA_ROUTE_VIEWS || []).concat(["scorecard"]);   // #/scorecard
 window.openScorecards = function(){
@@ -124,7 +134,8 @@ window.renderAdmin = function(){
 const __renderTopbar = window.renderTopbar;
 window.renderTopbar = function(){
   const html = __renderTopbar.apply(this, arguments);
-  const mine = state.traineeId && !state.isAdmin && !state.adminPreview;
+  // (👁 Trainee view gets a trainee's top bar too: 🏅 My Scorecard — QA crawl 3)
+  const mine = state.traineeId && !state.isAdmin;
   if(!state.isAdmin && !mine) return html;
   const active = (state.isAdmin ? state.view === "admin" && (state.adminTab === "scorecards" || state.adminTab === "scorecard") : state.view === "scorecard") ? "active" : "";
   const btn = `<button type="button" class="nav-scorecard ${active}" onclick="openScorecards()" title="${state.isAdmin ? "Every trainee's scores, by batch" : "Your scores, day by day"}">🏅 ${state.isAdmin ? "Scorecards" : "My Scorecard"}</button>`;

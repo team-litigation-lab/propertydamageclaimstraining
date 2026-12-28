@@ -59,6 +59,10 @@ function kcHeld(dayId){
 function openLab(toolId, i){
   if(typeof toolState !== "undefined"){ toolState.wizardIndex = i || 0; }
   state.labWizard = {toolId, idx: i || 0};
+  try{ sessionStorage.setItem("pd_lab_wizard", JSON.stringify(state.labWizard)); }catch(e){}
+  // opened from the Knowledge Check's checkpoint: browser Back returns there (index.html openRouteFromHash)
+  try{ if(state.view === "day" && state.dayViewMode === "knowledgeCheck") sessionStorage.setItem("pd_kc_return", JSON.stringify({dayId: state.dayId, toolId}));
+    else sessionStorage.removeItem("pd_kc_return"); }catch(e){}
   goto("tool", toolId);
   if(typeof wizardGoTo === "function" && i) setTimeout(() => wizardGoTo(i), 0);
 }

@@ -210,6 +210,12 @@ body.one-screen .rp-call-card .rp-debrief{flex:0 1 auto;min-height:0;overflow-y:
 body.one-screen .rp-call-card.rp-ended .rp-debrief{flex:3 1 0;}
 body.one-screen .rp-call-card.rp-ended .cr-chat-window{flex:1 1 0;}
 body.one-screen .rp-call-card.rp-ended .cr-chat-input-row{display:none;}
+body.one-screen .rp-rapid > .rp-call-card{flex:1 1 auto;}
+.rp-topic-card.rp-locked{opacity:.62;cursor:not-allowed;background:#F4F5F9;}
+.rp-topic-card.rp-locked .rp-topic-arrow{color:var(--ink-soft);}
+.rp-lock-note{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--orange-soft);border:1px solid var(--orange);color:var(--orange-deep);font-size:12.5px;font-weight:600;}
+.rp-mode-who{display:block;margin:0 0 4px;}
+.rp-quick-card.rp-quick-back{border:2px solid var(--orange) !important;background:var(--orange-soft) !important;}
 body.one-screen .rp-call .vc-panel{grid-template-columns:auto 1fr auto auto;padding:8px 14px;gap:6px 12px;}
 body.one-screen .rp-call .vc-avatar{width:40px;height:40px;font-size:16px;}
 body.one-screen .rp-call .vc-name{font-size:16px;}
@@ -6579,6 +6585,7 @@ function rpHubFromPath(path){
   const f = t ? rpFindTopic(t, c) : null, cat = ROLEPLAY_CATEGORIES.find(x=>x.id===c);
   if(f){ const mode = ROLEPLAY_MODES.find(x=>x.id===m); return {step: mode ? "persona" : "mode", categoryId:f.category.id, topicId:f.topic.id, modeId: mode ? mode.id : null}; }
   if(cat) return {step:"topic", categoryId:cat.id, topicId:null};
+  if(c==="quick") return {step:"category", categoryId:null, topicId:null, quick:true};   // (a 🎲 Quick Practice call's address)
   return {step:"category", categoryId:null, topicId:null};
 }
 window.rpHubPath = rpHubPath; window.rpHubFromPath = rpHubFromPath;
@@ -6608,11 +6615,26 @@ function rpAssignmentCard(){
       </div>`;
 }
 
+/* A trainee practises a call once its day is open, as on 🧪 Practice and 🎲 Quick Practice (QA crawl 3: the hub and a
+   deep link let a Day 1 trainee start any day's call). The day that opens a situation (js/pd-practice.js PLAN), or 0
+   when it is open: always for a trainer and in 👁 Trainee view, and for the situation a trainer assigned. */
+function rpTopicLockDay(topic){
+  if(!topic || state.isAdmin || state.adminPreview) return 0;
+  const a = state.assignedRoleplay; if(a && a.topicId===topic.id) return 0;
+  const plan = window.pdPracticePlan; if(!plan || typeof dayUnlocked!=="function") return 0;
+  const days = Object.keys(plan).map(Number).filter(n=>((plan[n]||{}).talk||[]).some(x=>x && x.kind==="rp" && x.topicId===topic.id)).sort((a,b)=>a-b);
+  return !days.length || days.some(n=>dayUnlocked(n)) ? 0 : days[0];
+}
+window.rpTopicLockDay = rpTopicLockDay;
+function rpLockedToast(topic, day){ toast(`🔒 “${topic.label}” opens on Day ${day} — practise it once Day ${day} unlocks.`); }
 function renderCrisisRoleplayHub(){
   const rp = state.rpHub || (state.rpHub = {step:"category", categoryId:null, topicId:null});
   if(rp.topicId){   // (an old category id on a saved assignment or a Practice card: the topic says where it lives now)
     const f = rpFindTopic(rp.topicId, rp.categoryId);
     if(f) rp.categoryId = f.category.id; else { rp.step = "category"; rp.categoryId = null; rp.topicId = null; }
+    // a locked situation (a deep link, an old address): its category's list, with a note
+    const ld = f && rpTopicLockDay(f.topic);
+    if(ld){ rp.lockNote = `🔒 “${f.topic.label}” opens on Day ${ld}. You can practise it once Day ${ld} unlocks — pick an open situation below.`; rp.step = "topic"; rp.topicId = null; rp.modeId = null; }
   }
 
   if(rp.step==="category" || !rp.categoryId){
@@ -6626,10 +6648,10 @@ function renderCrisisRoleplayHub(){
         <p style="font-size:12px;color:#37394A;margin:4px 0 0;font-style:italic;">Utilization of AI in the legal industry depends entirely on the firm's or attorney's specific preferences — it is never a universal default. Different roles in this industry require human intervention regardless of how capable a tool is. Because this work touches attorney-client privilege, AI must be used with the utmost discretion, and only with actual approval.</p>
       </div>
       ${rpAssignmentCard()}
-      <div class="card" style="padding:10px 14px;background:#F8F9FC;border:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;">
+      <div class="card rp-quick-card${rp.quick ? " rp-quick-back" : ""}" style="padding:10px 14px;background:#F8F9FC;border:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;">
         <div>
           <b style="display:block;font-size:14px;color:var(--navy);">🎲 Quick Practice</b>
-          <p style="font-size:12.3px;color:var(--ink-soft);margin:2px 0 0;">Skip the picker — a random, easy-to-moderate call from the days you've opened.</p>
+          <p style="font-size:12.3px;color:var(--ink-soft);margin:2px 0 0;">${rp.quick ? "Your Quick Practice call ended when the page reloaded — start another random call here." : "Skip the picker — a random, easy-to-moderate call from the days you've opened."}</p>
         </div>
         <button class="btn btn-orange btn-sm" onclick="rpLaunchQuickPractice()">Start Random Call &rarr;</button>
       </div>
@@ -6654,13 +6676,14 @@ function renderCrisisRoleplayHub(){
       <div class="rp-hub-back"><button class="btn btn-ghost btn-sm" onclick="rpBackToCategories()">&larr; All Categories</button>${rpPracticeBack()}</div>
       <h2 class="section-title">${category.icon} ${esc(category.label)}</h2>
       <p style="font-size:13px;color:var(--ink-soft);max-width:70ch;margin:0 0 14px;">Pick the specific situation you want to practice.</p>
+      ${rp.lockNote ? `<div class="rp-lock-note" role="status">${esc(rp.lockNote)}</div>` : ""}
       <div class="rp-topic-grid">
-        ${category.topics.map(t=>`
-          <div class="card rp-topic-card" onclick="rpSelectTopic('${t.id}')">
-            <b>${esc(t.label)}</b>
-            <span class="rp-topic-who">${t.caller==="pd" ? "📞 You place the call" : "📲 They call you"}${t.client ? ` · a different client (${esc(t.client.name)})` : ""}</span>
-            <span class="rp-topic-arrow">Choose a mode &rarr;</span>
-          </div>`).join("")}
+        ${category.topics.map(t=>{ const ld = rpTopicLockDay(t); return `
+          <div class="card rp-topic-card${ld ? " rp-locked" : ""}" onclick="rpSelectTopic('${t.id}')"${ld ? ` aria-disabled="true" title="Opens on Day ${ld}"` : ""}>
+            <b>${ld ? "🔒 " : ""}${esc(t.label)}</b>
+            <span class="rp-topic-who">${rpWhoLine(t)}</span>
+            <span class="rp-topic-arrow">${ld ? `Opens on Day ${ld}` : "Choose a mode &rarr;"}</span>
+          </div>`; }).join("")}
       </div>
     `;
   }
@@ -6671,6 +6694,7 @@ function renderCrisisRoleplayHub(){
     return `
       <div class="rp-hub-back"><button class="btn btn-ghost btn-sm" onclick="rpBackToTopics()">&larr; ${esc(category.label)}</button>${rpPracticeBack()}</div>
       <h2 class="section-title">${esc(topic.label)}</h2>
+      <p class="rp-topic-who rp-mode-who">${rpWhoLine(topic)}</p>
       <p style="font-size:13px;color:#37394A;max-width:90ch;margin:0 0 6px;">${esc(topic.context)}</p>
       <p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 14px;">Choose how you want to run this one.</p>
       <div class="rp-mode-grid">
@@ -6700,6 +6724,8 @@ function renderCrisisRoleplayHub(){
     </div>
   `;
 }
+/* who places the call (and a different client's name) */
+function rpWhoLine(t){ return `${t.caller==="pd" ? "📞 You place the call" : "📲 They call you"}${t.client ? ` · a different client (${esc(t.client.name)})` : ""}`; }
 function rpStartAssigned(){
   if(!state.assignedRoleplay) return;
   const f = rpFindTopic(state.assignedRoleplay.topicId, state.assignedRoleplay.categoryId);
@@ -6714,10 +6740,12 @@ function rpSelectCategory(categoryId){
 }
 window.rpSelectCategory = rpSelectCategory;
 function rpSelectTopic(topicId){
+  { const f = rpFindTopic(topicId, state.rpHub && state.rpHub.categoryId), ld = f && rpTopicLockDay(f.topic); if(ld){ rpLockedToast(f.topic, ld); return; } }
   state.rpHub = Object.assign({step:"category", categoryId:null}, state.rpHub || {});
   state.rpHub.step = "mode";
   state.rpHub.topicId = topicId;
   state.rpHub.modeId = null;
+  delete state.rpHub.lockNote;
   render();
 }
 window.rpSelectTopic = rpSelectTopic;
@@ -6770,6 +6798,7 @@ function rpTargetText(mode){ const n = (mode && mode.targetSec) || 240; return `
 function rpLaunchRoleplay(personaId){
   const found = rpFindTopic(state.rpHub.topicId, state.rpHub.categoryId);
   const category = found.category, topic = found.topic;
+  { const ld = rpTopicLockDay(topic); if(ld){ rpLockedToast(topic, ld); state.rpHub = {step:"topic", categoryId:category.id, topicId:null}; render(); return; } }
   const mode = ROLEPLAY_MODES.find(m=>m.id===state.rpHub.modeId);
   const persona = ROLEPLAY_PERSONAS.find(p=>p.id===personaId) || rpPersonaFor(category, topic);
   state.rpSession = rpNewSession(category, topic, mode, persona);
@@ -6808,6 +6837,7 @@ function rpQuickPracticePool(){
   return open.length ? open : pool;
 }
 function rpLaunchQuickPractice(){
+  if(state.rpHub){ delete state.rpHub.quick; delete state.rpHub.lockNote; }
   const pool = rpQuickPracticePool();
   const pick = pool[Math.floor(Math.random()*pool.length)];
   // the caller fits the situation: a client topic is played by the client, an adjuster topic by the adjuster,
@@ -7428,7 +7458,10 @@ Return ONLY a JSON array of 4 strings, each a short, realistic incoming request 
 function renderRapidDelegationPart(s){
   const task = s.rapidTasks[s.rapidIndex];
   const done = s.rapidIndex >= s.rapidTasks.length;
-  return `
+  // (in .rp-call, as the call itself: one screen, the debrief scrolls inside its card — QA crawl 3: it turned into two
+  // pages at 1366×768; and a Restart, as on the call)
+  const restart = `<button class="btn btn-ghost btn-sm" id="rpRestartBtn" ${s.grading ? "disabled" : ""} onclick="rpRestart()">Restart</button>`;
+  return `<div class="rp-call rp-rapid">
     <div class="rp-session-header">
       <div class="rp-session-back"><button class="btn btn-ghost btn-sm" onclick="rpExitToHub()">&larr; All Roleplays</button>${rpPracticeBack()}</div>
       <div class="rp-session-title">
@@ -7437,19 +7470,19 @@ function renderRapidDelegationPart(s){
       </div>
     </div>
     ${!s.rapidTasks.length ? `<div class="ai-loading">Generating your rapid-fire tasks…</div>` : done ? `
-      <div class="card" style="padding:18px 20px;">
-        <p style="font-size:13px;color:#37394A;">You handled all ${s.rapidTasks.length} tasks. Ready for feedback on how you did across the full session?</p>
-        <button class="btn btn-navy btn-sm" style="margin-top:10px;" id="rpEndBtn" ${s.grading ? "disabled" : ""} onclick="rpEndDebrief()">${s.grading ? "Grading…" : s.report ? "Show My Debrief" : "Get Full-Session Debrief"}</button>
+      <div class="card rp-call-card rp-ended rp-rapid-card" style="padding:18px 20px;">
+        <p style="font-size:13px;color:#37394A;margin:0;">You handled all ${s.rapidTasks.length} tasks. Ready for feedback on how you did across the full session?</p>
+        <div class="rp-call-actions" style="margin-top:10px;">${restart}<button class="btn btn-navy btn-sm" id="rpEndBtn" ${s.grading ? "disabled" : ""} onclick="rpEndDebrief()">${s.grading ? "Grading…" : s.report ? "Show My Debrief" : "Get Full-Session Debrief"}</button></div>
         <div id="rpDebrief" class="rp-debrief" style="margin-top:14px;">${s.report ? s.reportHtml : ""}</div>
       </div>
     ` : `
       <div class="card" style="padding:18px 20px;">
         <p style="font-size:13px;color:var(--ink-soft);margin:0 0 12px;">${esc(task)}</p>
         <textarea id="rpRapidInput" placeholder="How do you handle this — right now, no time to overthink it..." style="width:100%;min-height:80px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-family:inherit;"></textarea>
-        <button class="btn btn-orange btn-sm" style="margin-top:10px;" onclick="rpSubmitRapidTask()">Next Task &rarr;</button>
+        <div class="rp-call-actions" style="margin-top:10px;">${restart}<button class="btn btn-orange btn-sm" onclick="rpSubmitRapidTask()">Next Task &rarr;</button></div>
       </div>
     `}
-  `;
+  </div>`;
 }
 function rpSubmitRapidTask(){
   const s = state.rpSession;
@@ -8335,7 +8368,8 @@ function routeHash(){
   if(state.view==="tool" && state.toolId) return "#/tool/"+encodeURIComponent(state.toolId);
   // 🔥 Live Roleplay: each hub step has its own address; a live call's reopens the step that starts it (…/call)
   if(state.view==="crisisroleplay"){ const p = typeof rpHubPath==="function" ? rpHubPath() : ""; return "#/crisisroleplay" + (p ? "/" + p : ""); }
-  if(state.view==="openroleplay" && state.rpSession){ const s = state.rpSession; return "#/crisisroleplay/" + [s.category.id, s.topic.id, s.mode.id, "call"].map(encodeURIComponent).join("/"); }
+  // (🎲 Quick Practice has its own: a reload returns to the hub's Quick Practice, not a graded call's persona step)
+  if(state.view==="openroleplay" && state.rpSession){ const s = state.rpSession; if(s.isQuickPractice) return "#/crisisroleplay/quick/call"; return "#/crisisroleplay/" + [s.category.id, s.topic.id, s.mode.id, "call"].map(encodeURIComponent).join("/"); }
   if(routeViews().includes(state.view)) return "#/"+state.view;
   return "";
 }
@@ -8405,6 +8439,10 @@ function navBackTarget(){
   if(state.view==="tool" && prev==="#/practice") return "";
   // (the Live Roleplay hub's steps and its calls have their own back buttons)
   if((state.view==="crisisroleplay" || state.view==="openroleplay") && /^#\/crisisroleplay/.test(prev)) return "";
+  // a live call has its own "← All Roleplays" (QA crawl 3: a typed hub address added "← Back to Dashboard" above it), and
+  // a hub step opened from a 🧪 Practice day has its own "← Back to Practice · Day N" (two buttons to the same place)
+  if(state.view==="openroleplay") return "";
+  if(state.view==="crisisroleplay" && state.rpFrom && state.rpFrom.day && /^#\/practice/.test(prev)) return "";
   return prev;
 }
 // Filled in after the page's history entry is recorded (afterRender), so it names the right page.
@@ -8428,7 +8466,22 @@ function parseRouteHash(){
 function openRouteFromHash(){
   const r = parseRouteHash();
   if(!r) return false;
-  if(r.view==="day" && !state.isAdmin && typeof dayUnlocked==="function" && !dayUnlocked(r.id)) return false;
+  if(r.view==="day" && !state.isAdmin && typeof dayUnlocked==="function" && !dayUnlocked(r.id)){
+    // a locked day's address: the page stays where it is, and so does the address (QA crawl 3: the dashboard showed
+    // under #/day/2)
+    try{ history.replaceState(history.state, "", location.pathname + location.search + (routeHash() || "#/dashboard")); }catch(e){}
+    if(state.routeReady) toast(`🔒 Day ${r.id} isn't open yet.`);
+    return false;
+  }
+  // Back from a Practice Lab opened at the Knowledge Check's checkpoint returns to the checkpoint, not the deck
+  // (QA crawl 3; js/pd-practice-lab.js openLab notes where it was opened from)
+  let kc = null; try{ kc = JSON.parse(sessionStorage.getItem("pd_kc_return")||"null"); }catch(e){}
+  if(r.view==="day" && state.view==="tool" && kc && kc.dayId===r.id && kc.toolId===state.toolId){
+    try{ sessionStorage.removeItem("pd_kc_return"); }catch(e){}
+    goto("day", r.id);
+    state.dayViewMode = "knowledgeCheck"; state.quizSubmitted = false; render();
+    return true;
+  }
   goto(r.view, r.id);
   return true;
 }
@@ -8555,6 +8608,8 @@ function afterRender(){
   if(state.view==="tool"){
     initTool(state.toolId);
     // A re-render (auto-update, trainer reset, sync) rebuilds the lab at step 1 — put the trainee back on their step.
+    // (and a reload of the page: the step is kept for this tab — QA crawl 3, a reload on activity 3 went back to 1)
+    if(!state.labWizard){ try{ state.labWizard = JSON.parse(sessionStorage.getItem("pd_lab_wizard")||"null"); }catch(e){} }
     const lw = state.labWizard && state.labWizard.toolId===state.toolId ? state.labWizard.idx : 0;
     const wi = state.pendingWizardIndex || lw; state.pendingWizardIndex = 0;
     if(wi){ setTimeout(()=>{ try{ wizardGoTo(wi, !state.pendingWizardScrollTop); }catch(e){} state.pendingWizardScrollTop = false; }, 60); }
@@ -10303,19 +10358,26 @@ function toolIdToDayId(toolId){
    Accuracy & Technical Precision (35) + Professional Judgment & Advocacy (30)
    + Risk Mitigation & SOP Compliance (20) + Efficiency & Structure (15)
    ============================================================ */
+/* the grade's tier, on the 70% pass mark (QA crawl 3: 65–69 read "Proficient Assistant" in orange while it doesn't pass) */
 function gradeTierFor(score){
   if(score >= 85) return "Executive Lead";
-  if(score >= 65) return "Proficient Assistant";
+  if(score >= 70) return "Proficient Specialist";
+  if(score >= 60) return "Developing — Not Yet Passing";
   return "Not Yet — Keep Building";
 }
-function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : (t||""); }
+/* a tier saved under an older label, shown in today's words (the saved entry itself is never changed) */
+function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : t==="Proficient Assistant" ? "Proficient Specialist" : (t||""); }
+/* green from 85, amber from the 70 pass mark, red below it — the debrief's tier and a trainer's averages alike */
+function passColor(score){ return score==null ? "var(--ink-soft)" : score >= 85 ? "var(--success)" : score >= 70 ? "var(--orange)" : "var(--danger)"; }
 function mindsetNote(score){
   if(score >= 85) return "";
   return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You're close. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
 }
 const GRADE_TIER_COLOR = {
   "Executive Lead": "var(--success)",
+  "Proficient Specialist": "var(--orange)",
   "Proficient Assistant": "var(--orange)",
+  "Developing — Not Yet Passing": "var(--danger)",
   "Requires Remediation": "var(--danger)",
   "Not Yet — Keep Building": "var(--danger)"
 };
@@ -10755,7 +10817,8 @@ function wizardGoTo(i, keepScroll){
   const labels = toolState.wizardLabels || [];
   if(i<0 || i>=labels.length) return;
   toolState.wizardIndex = i;
-  state.labWizard = {toolId:state.toolId, idx:i};   // survives a re-render of the same lab
+  state.labWizard = {toolId:state.toolId, idx:i};   // survives a re-render of the same lab, and a reload of this tab
+  try{ sessionStorage.setItem("pd_lab_wizard", JSON.stringify(state.labWizard)); }catch(e){}
   setTimeout(bookmarkView, 0);
   document.querySelectorAll(".wizard-screen").forEach(el=>{
     el.style.display = (parseInt(el.dataset.wizardIdx,10)===i) ? "block" : "none";
@@ -14219,6 +14282,13 @@ function logWork(entry){
   if(state.workLog.length > 300) state.workLog = state.workLog.slice(-300);
   storeSet("work-log", state.workLog);
 }
+/* the Practice plan day that teaches a call (js/pd-practice.js PLAN: the first day whose calls list it), or null */
+function rpPlanDay(topicId){
+  const plan = window.pdPracticePlan || {};
+  const days = Object.keys(plan).map(Number).filter(n=>((plan[n]||{}).talk||[]).some(x=>x && x.kind==="rp" && x.topicId===topicId)).sort((a,b)=>a-b);
+  return days.length ? days[0] : null;
+}
+window.rpPlanDay = rpPlanDay;
 (function wrapEvaluators(){
   const origLab = runRubricEvaluation;
   runRubricEvaluation = async function(label, ctx, text, notes){
@@ -14234,7 +14304,10 @@ function logWork(entry){
     const origRp = runRoleplayRubricEvaluation;
     runRoleplayRubricEvaluation = async function(scenario, transcript){
       const rep = await origRp(scenario, transcript);
-      try{ logWork({kind:"roleplay", dayId:nextDayId(), label:`Roleplay — ${scenario.topic&&scenario.topic.label||""}`, score:rep.totalScore, tier:rep.gradeTier,
+      // a graded call counts toward the day that teaches it (its Practice plan day), never the day the trainee is on
+      // (QA crawl 3: a Day 1 call taken on Day 3 gave Day 3 100%); a call on no plan day is logged to no day
+      const planDay = rpPlanDay(scenario.topic && scenario.topic.id);
+      try{ logWork({kind:"roleplay", dayId:planDay || null, label:`Roleplay — ${scenario.topic&&scenario.topic.label||""}`, score:rep.totalScore, tier:rep.gradeTier,
         strengths:(rep.strengths||[]).slice(0,3), gaps:(rep.blindspots||[]).slice(0,3), excerpt:String(transcript||"").slice(0,700),
         subs:{bluf:Math.round((rep.blufScore||0)/25*100), risk:Math.round((rep.riskPrivilegeScore||0)/25*100), composure:Math.round((rep.composureScore||0)/25*100), act:Math.round((rep.actProtocolScore||0)/25*100)}}); }catch(e){}
       return rep;
@@ -14753,7 +14826,7 @@ function renderAdminRoleplayPanel(rec){
       ${catSummary.map(c=>`
         <div style="padding:8px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);">
           <div style="font-size:11px;color:var(--ink-soft);">${c.icon} ${esc(c.label)}</div>
-          <div style="font-size:15px;font-weight:700;color:${c.avg===null?'var(--ink-soft)':c.avg<85?'var(--danger)':'var(--navy)'};">${c.avg===null?"—":c.avg+"%"}</div>
+          <div style="font-size:15px;font-weight:700;color:${passColor(c.avg)};">${c.avg===null?"—":c.avg+"%"}</div>
           <div style="font-size:10.5px;color:var(--ink-soft);">${c.runs} run${c.runs===1?"":"s"}</div>
         </div>`).join("")}
     </div>` : `<p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 14px;">No independent roleplay sessions logged yet.</p>`}
@@ -14770,7 +14843,7 @@ function renderAdminRoleplayPanel(rec){
     </div>
     ${rec.assignedRoleplay ? `
       <div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--orange-soft);font-size:12px;color:var(--orange-deep);">
-        Currently assigned: <b>${esc(rec.assignedRoleplay.topicLabel)}</b> — the trainee will see this flagged the next time they open the Live Roleplay Dashboard.
+        Currently assigned: <b>${esc(rec.assignedRoleplay.topicLabel)}</b> — the trainee will see this flagged the next time they open 🔥 Live Roleplay.
         <button class="btn btn-sm btn-ghost" style="margin-left:8px;" onclick="clearAssignedRoleplay('${esc(rec.id)}')">Clear</button>
       </div>` : ""}
   `;
@@ -17977,7 +18050,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
 <script src="js/pd-canva.js?v=8"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=8"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-practice-lab.js?v=9"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
 <script src="js/pd-caseworx-cases.js?v=3"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
 <script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
@@ -18000,8 +18073,8 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/sim-results.js?v=1"></script>
 <!-- 🏅 Scorecards (Admin) and 🏅 My Scorecard: the standard LSH Scorecard (the same file in every linear course), and what this course grades -->
 <script src="/js/lsh-scorecard.js?v=2026.12.03-blue"></script>
-<script src="js/pd-scorecard-setup.js?v=3"></script>
-<script src="js/pd-admin-shell.js?v=2"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
+<script src="js/pd-scorecard-setup.js?v=4"></script>
+<script src="js/pd-admin-shell.js?v=3"></script>   <!-- 🛡 Admin in the EA/PA layout: 🏅 Scorecard · 🛡 Admin Master Control -->
 <script src="/js/portal-link.js?v=4"></script>
 <script src="/js/show-password.js?v=1"></script>
 <script src="/js/lsh-card-frame.js?v=3"></script>
@@ -18013,7 +18086,7 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-hero-logo.js?v=3"></script>
 <script src="/js/lsh-nexus-design.js"></script>   <!-- 🎨 LSH Nexus design standard: the shared look (navy, gold, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="/js/lsh-academy-ui.js?v=1"></script>   <!-- 🏛 LSH Academy UI: the Case Management course's layout and tokens (top bar, dashboard strip, day overview, deck dock), presentation only -->
-<script src="js/pd-cm-align.js?v=3"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
+<script src="js/pd-cm-align.js?v=4"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="js/pd-bold.js?v=1"></script>   <!-- 🔠 big and bold: the LSH type standard (loaded last) -->
