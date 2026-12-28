@@ -254,12 +254,14 @@ const DAY3 = {
           "Ask the client where she wants the car repaired.",
           "If she has no preference, explain the options neutrally (DRP vs independent).",
           "Tell the adjuster the client's choice in writing.",
-          "Document any pressure from the carrier to change shops."
+          "Document any pressure from the carrier to change shops.",
+          "If the shop wants the client to sign a repair authorization, a direction to pay (the insurer pays the shop directly) or a power of attorney (the shop endorses the check), have it email the forms to the firm — the attorney reviews them before the client signs."
         ],
         bestPractices: [
           "Respect the client's choice — it's her car.",
           "Confirm the shop's contact and estimator in the CMS.",
-          "Pitfall: moving the car to the carrier's shop without the client's OK."
+          "Pitfall: moving the car to the carrier's shop without the client's OK.",
+          "Pitfall: the client signs a shop's direction to pay or power of attorney at the counter before the attorney has seen it."
         ],
         discussionCase: "The adjuster tells Angela, “If you use Riverside, we can't promise how long it'll take.” What do you do?"
       },

@@ -331,14 +331,16 @@ const DAY1 = {
         corePrinciples: [
           "Tow yards charge daily storage from the day the car arrives — it adds up fast and carriers may refuse “unreasonable” storage.",
           "Moving the car to the client's chosen repair shop (or the carrier's yard) stops the clock.",
-          "The tow yard will want the owner's (or carrier's) authorization and payment of the tow and storage to date."
+          "The tow yard will want the owner's (or carrier's) authorization and payment of the tow and storage to date.",
+          "A car left at a yard with an unpaid bill can be sold in a lien sale once the state's notice period runs out — a lien-sale notice is a hard deadline."
         ],
         howTo: [
           "Find out where the car is, the daily rate and the release requirements on day one.",
           "Get the client's authorization to release the vehicle and choose where it goes (their shop, or the carrier's yard for inspection).",
           "Tell the adjuster where the car is going and ask them to pay the tow and storage directly once liability is accepted.",
           "If liability isn't decided yet, use the client's own coverage (towing & labor, or collision) rather than let storage run.",
-          "Calendar the move and confirm it happened."
+          "Calendar the move and confirm it happened.",
+          "If a yard sends a lien-sale notice: get the sale date and the itemized bill in writing, have the carrier pay the yard directly, tell the lienholder and escalate to the attorney the same day."
         ],
         bestPractices: [
           "Check the tow invoice's VIN, plate and dates — they become part of the claim.",

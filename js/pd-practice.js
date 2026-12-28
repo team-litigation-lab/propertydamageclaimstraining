@@ -87,19 +87,19 @@ const RP = (categoryId, topicId)=> ({kind:"rp", categoryId, topicId});
    of the day's Practice Lab, so they never hold the Knowledge Check or the next day (dayLabDone, js/pd-practice-lab.js). */
 const PLAN = {
   1:{think:["pdSetup1"],
-     talk:[SIM("calls",{line:"Claim Setup", title:"Call Sim — 📋 Claim Setup", note:"Open the third-party claim · open the first-party rental claim · Angela's intake call"}), RP("towyard","findthecar"), RP("client","wheresmycar"), RP("adjuster","recordedstatement"), RP("towyard","personalproperty")],
+     talk:[SIM("calls",{line:"Claim Setup", title:"Call Sim — 📋 Claim Setup", note:"Open the third-party claim · open the first-party rental claim · Angela's intake call"}), RP("towyard","findthecar"), RP("client","wheresmycar"), RP("adjuster","recordedstatement"), RP("towyard","personalproperty"), RP("towyard","releasepaperwork")],
      do:[SIM("cms",{title:"Build Angela's PD file in LSH CaseWorX", note:"Vehicle, parties, both carriers, documents under PD, day-one tasks", })]},
   2:{think:["pdCoverage2"],
-     talk:[SIM("calls",{line:"Coverage & Liability", title:"Call Sim — 🛡 Coverage & Liability", note:"Verify the at-fault policy · spot the client's coverage · liability still under investigation"}), RP("adjuster","liabilitystall"), RP("bodyshop","directiontopay"), RP("towyard","stopstorage"), RP("client","deductible"), RP("adjuster","shopsteering")],
+     talk:[SIM("calls",{line:"Coverage & Liability", title:"Call Sim — 🛡 Coverage & Liability", note:"Verify the at-fault policy · spot the client's coverage · liability still under investigation"}), RP("adjuster","liabilitystall"), RP("towyard","stopstorage"), RP("client","deductible")],
      do:[SIM("cms",{title:"Add the coverage summary to LSH CaseWorX", note:"Every coverage, its limit, whether it applies, who handles it"})]},
   3:{think:["pdRental3"],
-     talk:[SIM("calls",{line:"Rental, Tow & Shop", title:"Call Sim — 🚙 Rental, Tow & Shop", note:"Rental authorization · the rental counter · the tow-yard release · the supplement stall"}), RP("bodyshop","teardownsupplement"), RP("towyard","releasepaperwork"), RP("vendors","rentalcounter"), RP("towyard","storagedispute"), RP("adjuster","supplementdelay"), RP("bodyshop","laborrate")],
+     talk:[SIM("calls",{line:"Rental, Tow & Shop", title:"Call Sim — 🚙 Rental, Tow & Shop", note:"Rental authorization · the rental counter · the tow-yard release · the supplement stall"}), RP("bodyshop","directiontopay"), RP("adjuster","shopsteering"), RP("bodyshop","laborrate"), RP("bodyshop","teardownsupplement"), RP("adjuster","supplementdelay"), RP("vendors","rentalcounter"), RP("towyard","storagedispute"), RP("bodyshop","partsbackorder")],
      do:[SIM("cms",{title:"Log the rental and the repair in LSH CaseWorX", note:"Reservation #, rate, end date, estimate, supplement, tasks"})]},
   4:{think:["pdTotal4"],
-     talk:[SIM("calls",{line:"Negotiation & Total Loss", title:"Call Sim — 💵 Negotiation & Total Loss", note:"Negotiate the total loss · “my rental ends Thursday” · the payoff call"}), RP("bodyshop","totallossmove"), RP("towyard","liensale"), RP("adjuster","takeitorleaveit"), RP("client","shouldtakeit"), RP("client","upsidedown")],
+     talk:[SIM("calls",{line:"Negotiation & Total Loss", title:"Call Sim — 💵 Negotiation & Total Loss", note:"Negotiate the total loss · “my rental ends Thursday” · the payoff call"}), RP("adjuster","takeitorleaveit"), RP("client","rentalends"), RP("client","shouldtakeit"), RP("client","upsidedown"), RP("bodyshop","totallossmove"), RP("towyard","liensale")],
      do:[SIM("cms",{title:"Log the valuation audit and counter in LSH CaseWorX", note:"Audit table, comparables, counter letter, rental extension request"}), SIM("email",{note:"Generate a Property Damage inbox and clear it"})]},
   5:{think:["pdClose5"],
-     talk:[SIM("calls",{line:"Settlement & Close", title:"Call Sim — ✍️ Settlement & Close", note:"The “standard release” · “should I take it?” · the subrogation follow-up"}), RP("bodyshop","finalbill"), RP("adjuster","releaseallclaims"), RP("vendors","lienholder"), RP("client","notsatisfied")],
+     talk:[SIM("calls",{line:"Settlement & Close", title:"Call Sim — ✍️ Settlement & Close", note:"The “standard release” · “should I take it?” (practiced live on Day 4) · the subrogation follow-up"}), RP("bodyshop","finalbill"), RP("adjuster","releaseallclaims"), RP("vendors","lienholder"), RP("client","notsatisfied")],
      do:[SIM("cms",{title:"Close Angela's PD file in LSH CaseWorX", note:"Release, payments, closing note, BI handoff, subrogation task"})]}
 };
 
@@ -145,6 +145,11 @@ function itemView(it){
 window.__pdPracticeItem = itemView;   // (read-only hook for the browser checks: a Practice card's state)
 window.pdPracticePlan = PLAN; window.pdPracticeCats = CATS;   // (read by js/pd-practice-lab.js: each day's tools, once)
 window.pxRoleplay = function(categoryId, topicId){
+  // opened from 🧪 Practice: the call keeps a way back to that day ("← Back to Practice · Day N", index.html rpPracticeBack)
+  const planDay = Object.keys(PLAN).find(n=>(PLAN[n].talk||[]).some(x=>x && x.kind==="rp" && x.topicId===topicId));
+  const cur = window.pdPracticeLab && pdPracticeLab.pickDay ? pdPracticeLab.pickDay() : state.pxlDay;
+  const onDay = state.view==="practice" && !state.pxAll && PLAN[cur] && (PLAN[cur].talk||[]).some(x=>x && x.topicId===topicId) ? cur : null;
+  state.rpFrom = state.view==="practice" ? {day: +(onDay || planDay || cur || 1)} : null;
   state.rpHub = {step:"mode", categoryId, topicId};
   goto("crisisroleplay");
 };
