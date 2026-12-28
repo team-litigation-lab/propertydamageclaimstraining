@@ -35,6 +35,9 @@ function bar(){
     // a trainee: no admin sign-in on the bar
     nav.querySelectorAll(":scope > [onclick=\"openAdmin()\"]").forEach(b => b.remove());
   }
+  // 👁 Trainee view's bar is a trainee's plus 👁 Switch View: ten pills, a little tighter, so they stay on one row
+  const tb = nav.closest(".topbar"), many = [...nav.children].filter(b => !b.hidden && !b.classList.contains("pdca-off")).length >= 10;
+  if(tb && tb.classList.contains("pdca-many") !== many) tb.classList.toggle("pdca-many", many);
   // 📋 Activities lives on the 🧪 Practice page (its "Any day" row)
   nav.querySelectorAll(":scope > [onclick=\"goto('activities')\"]").forEach(b => { b.hidden = true; b.classList.add("pdca-off"); });
   // a Guides menu whose every item is hidden is not shown
@@ -208,10 +211,19 @@ html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{margin:0 !important
   html body main.main-dash .dash-main > .module-grid${XXX}${X}{flex:1 1 0 !important;min-height:220px !important;max-height:460px;grid-auto-rows:minmax(0,1fr) !important;}
   html body main.main-dash .dash-main > .module-grid > .module-card.mc-clean${XXX}${X}{min-height:0 !important;height:auto !important;}
 }
+/* ten pills on the bar (👁 Trainee view): tighter, on one row */
+@media(min-width:1001px) and (max-width:1599px){
+  html body .topbar.pdca-many .nav${XXX}{gap:3px !important;flex-wrap:nowrap !important;}
+  html body .topbar.pdca-many .nav > button${XXX}, html body .topbar.pdca-many .nav > .nav-tools > button${XXX}, html body .topbar.pdca-many .nav > .lsh-grp > button${XXX}{padding-left:8px !important;padding-right:8px !important;font-size:12.5px !important;}
+}
 /* the theme under a day's icon drops a line at a time as its card gets shorter, so a line is never cut in half */
 @container (max-height:170px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:2 !important;} }
 @container (max-height:136px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{-webkit-line-clamp:1 !important;} }
-@container (max-height:100px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:none !important;} }
+/* (a day with a three-line title keeps its topic line: the icon shrinks, then goes, before the line does — QA crawl 3,
+   Day 2 and Day 5 showed no topics) */
+@container (max-height:100px){ html body .dash-main .module-card.mc-clean .module-icon${XXX}${X}{font-size:22px !important;} html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:-webkit-box !important;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:1 !important;} }
+@container (max-height:64px){ html body .dash-main .module-card.mc-clean .module-icon${XXX}${X}{display:none !important;} }
+@container (max-height:30px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:none !important;} }
 /* the row under the day cards: 🧪 Next activity · 🎓 Certificate · 💬 feedback, one line on a computer */
 html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{margin:0 !important;display:flex !important;flex-direction:row !important;align-items:center !important;gap:10px !important;flex:0 1 auto;min-width:0;
   padding:6px 12px !important;background:#FFFFFF !important;border:1px solid #E2E8F0 !important;border-top:3px solid #F59E0B !important;border-radius:14px !important;box-shadow:0 6px 16px -10px rgba(15,23,42,.35) !important;}

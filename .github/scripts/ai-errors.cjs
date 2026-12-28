@@ -5,7 +5,7 @@
 // 2. a trainee reads a plain message ("The AI coach is unavailable right now — your work is saved…"), a trainer the fix
 //    (ANTHROPIC_API_KEY on the Worker; credit under Billing in the Anthropic Console); no stale Gemini setup wording;
 // 3. a Practice Lab AI review whose JSON is in the wrong shape is read the way it was meant ([{...}] unwrapped, "30/35" read as
-//    30, held to the part's max); one still missing its scores is asked again once, then kept as "⏳ Handed in" with no attempt
+//    30; a part above its max is asked again, never clamped to full marks — QA crawl 3); one still missing its scores is asked again once, then kept as "⏳ Handed in" with no attempt
 //    used, never saved as 0 or NaN.
 // Usage: node .github/scripts/ai-errors.cjs http://localhost:8787/
 const { open, finish } = require('./ai-stub.cjs');
@@ -59,8 +59,12 @@ const NOTE = '09/21/2026 Claim setup note, Angela Carter PD file. Opened the thi
     const full = { accuracyScore: 30, presenceScore: 25, riskScore: 17, efficiencyScore: 12, strengths: ['a'], blindspots: ['b'], growthSuggestions: ['c'] };
     const w = await review('pdSetup1:note', JSON.stringify([full]));
     if (w.part !== 84) fail(`a review wrapped in an array is read (84): part saved ${w.part}, "${w.out}"`);
-    const f = await review('pdClose5:note', JSON.stringify(Object.assign({}, full, { accuracyScore: '30/35', presenceScore: '25/30', riskScore: '17/20', efficiencyScore: '40/15' })));
-    if (f.part !== 84 - 12 + 15) fail(`scores written "30/35" are read, each held to its max (87): part saved ${f.part}, "${f.out}"`);
+    const f = await review('pdClose5:note', JSON.stringify(Object.assign({}, full, { accuracyScore: '30/35', presenceScore: '25/30', riskScore: '17/20', efficiencyScore: '12/15' })));
+    if (f.part !== 84) fail(`scores written "30/35" are read (84): part saved ${f.part}, "${f.out}"`);
+    // a part above its maximum is a wrong scale, never full marks (QA crawl 3): asked again, then kept as handed in
+    await page.evaluate(() => { const p = pdAutoGrade.store().parts['pdClose5:note']; if (p) p.handedAt = ''; state.practiceProgress.pdClose5.parts['pdClose5:note'] = undefined; });
+    const o = await review('pdClose5:note', JSON.stringify(Object.assign({}, full, { efficiencyScore: '40/15' })));
+    if (o.part !== undefined || o.asked !== 2) fail(`a part above its maximum ("40/15") is asked again and never saved: part saved ${o.part}, asked ${o.asked} time(s)`);
     const usedBefore = await page.evaluate(() => state.labAttemptsGlobal || 0);
     const b = await review('pdCoverage2:memo', JSON.stringify({ verdict: 'good memo', score: 'high' }));
     if (b.part !== undefined) fail(`a review with no readable scores is never saved as a score: part saved ${b.part}`);

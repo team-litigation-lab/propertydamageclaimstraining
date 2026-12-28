@@ -57,4 +57,8 @@ async function finish(browser, failures, okLine) {
     if (failures.length) { console.log(`${failures.length} failure(s):`); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
     console.log(okLine);
 }
-module.exports = { open, finish, defaultReply };
+// every day open for this trainee, as one who has started Days 2–5 (the 🔥 hub keeps a locked day's calls locked)
+async function openDays(page) {
+    await page.evaluate(async () => { state.slideProgress = Object.assign({}, state.slideProgress, { 2: 1, 3: 1, 4: 1, 5: 1 }); await storeSet('slide-progress', state.slideProgress); });
+}
+module.exports = { open, finish, defaultReply, openDays };

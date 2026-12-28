@@ -344,7 +344,7 @@ const DAY1 = {
         ],
         bestPractices: [
           "Check the tow invoice's VIN, plate and dates — they become part of the claim.",
-          "Ask the client to remove personal items (and the car seat) when the car is moved — photograph them first.",
+          "Ask the client to remove personal items (and the car seat) before the car is moved — photograph them first.",
           "Pitfall: waiting for the adjuster to “get to it” while storage runs for two weeks."
         ],
         discussionCase: "The adjuster says, “We'll move it after the inspection next week.” Storage is $65 a day. What do you do?"

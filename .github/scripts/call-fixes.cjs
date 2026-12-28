@@ -22,11 +22,12 @@
 // SHOTS=<dir> also saves screenshots (hub paths, a call, the debrief with checklist, Practice days) at 1366×768,
 // 1920×1080 and 390×844.
 // Usage: node .github/scripts/call-fixes.cjs http://localhost:8787/
-const { open, finish, defaultReply } = require('./ai-stub.cjs');
+const { open, finish, defaultReply, openDays } = require('./ai-stub.cjs');
 const BASE = process.argv[2] || 'http://localhost:8787/';
 const SHOTS = process.env.SHOTS || '';
 (async () => {
     const { browser, page, ai, failures, fail } = await open(BASE, { last: 'Callfix', w: 1366, h: 768 });
+    await openDays(page);   // (its calls run on every day: a Day 1 trainee's 🔥 hub keeps Days 2–5 locked)
     const sleep = (ms) => page.waitForTimeout(ms);
     const settled = () => page.waitForFunction(() => state.rpSession && !state.rpSession.chatHistory.some((m) => m.pending), null, { timeout: 15000 });
     const start = async (cat, topic, mode) => {

@@ -53,6 +53,18 @@ const SUBS = [["cards", "🏅 Scorecards"], ["ranks", "🏆 Rankings"], ["people
 const hasStd = () => !!(window.LSHScorecard && LSHScorecard.adminHtml);
 const subOf = () => SUBS.some(x => x[0] === state.scSub) && (state.scSub !== "cards" || hasStd()) ? state.scSub : (hasStd() ? "cards" : "people");
 const subTabs = sub => `<nav class="eash-subs" role="tablist">${SUBS.filter(x => x[0] !== "cards" || hasStd()).map(([id, l]) => `<button type="button" role="tab" class="eash-sub-b ${sub === id ? "on" : ""}" onclick="PDShell.sub('${id}')">${l}</button>`).join("")}</nav>`;
+const part = (id, title, note, html) => `<section class="eash-part" id="eash-${id}">${title ? `<h3 class="eash-h">${title}</h3>` : ""}${note ? `<p class="eash-note">${note}</p>` : ""}${html}</section>`;
+/* 👥 Trainees & Actions: the batch's trainee rows, then 📈 Activities — each part drawn by its own function, as on the
+   batch folder page */
+function peopleHtml(k){
+  state.batchFolder = k;
+  const members = typeof batchMembers === "function" ? batchMembers(k) : [];
+  const sub0 = state.batchSub;
+  state.batchSub = "registry"; const people = renderBatchFolderBody();
+  state.batchSub = "activities"; const acts = members.length ? renderBatchFolderBody() : `<div class="empty-note">No activity yet.</div>`;
+  state.batchSub = sub0 === "activities" || sub0 === "rankings" || sub0 === "feedback" ? "registry" : (sub0 || "registry");
+  return part("people", "👥 Trainees & Actions", "Every trainee in the batch: where they are, their scores, the feedback to write, and every action — ✍ Feedback, 🎓 Certificate, ↺ Reset Attempts, ♻ Restore, Revoke — on their row.", people) + part("acts", "📈 Activities", "Where each trainee is, and when they were last active.", acts);
+}
 function scorecardHtml(){
   if(subOf() === "cards") return `<div class="eash-page">${subTabs("cards")}${LSHScorecard.adminHtml()}</div>`;
   if(state.adminLoading || !state.adminData){
@@ -81,22 +93,27 @@ function scorecardHtml(){
           : k !== NO_BATCH && members.some(r => !r.archived) ? `<button class="btn btn-sm eash-b eash-danger" onclick="confirmArchiveBatch('${kq}')">📦 Archive This Batch</button>` : ""}
         ${asked.length ? `<button class="btn btn-sm eash-o" onclick="PDShell.asked()" title="${E(asked.map(r => cleanName(r.name) || r.id).join(", "))}">🙋 ${asked.length} asked for more attempts</button>` : ""}
       </div></div>`;
-  // (each part drawn by its own function, as on the batch folder page)
-  const sub0 = state.batchSub;
-  state.batchSub = "registry"; const people = renderBatchFolderBody();
-  state.batchSub = "activities"; const acts = members.length ? renderBatchFolderBody() : `<div class="empty-note">No activity yet.</div>`;
-  state.batchSub = sub0 === "activities" || sub0 === "rankings" || sub0 === "feedback" ? "registry" : (sub0 || "registry");
   const fb = typeof renderAdminTraineeFeedback === "function" ? bare(renderAdminTraineeFeedback()) : "";
-  const part = (id, title, note, html) => `<section class="eash-part" id="eash-${id}">${title ? `<h3 class="eash-h">${title}</h3>` : ""}${note ? `<p class="eash-note">${note}</p>` : ""}${html}</section>`;
   // sub-tabs, the Case Management way: 🏅 Scorecards (the standard Scorecard, drawn above) first
   const sub = subOf(), tabs = subTabs(sub);
   let html;
   if(sub === "ranks") html = part("ranks", "🏆 Rankings", "Every trainee ranked on their scores.", typeof renderAdminRankings === "function" ? bare(renderAdminRankings()) : "");
   else if(sub === "fb") html = part("fb", "💬 Trainee Feedback", "What trainees think of the platform, lessons, facilitator, Practice Lab and assessments.", fb);
-  else html = part("people", "👥 Trainees & Actions", "Every trainee in the batch: where they are, their scores, the feedback to write, and every action — ✍ Feedback, 🎓 Certificate, ↺ Reset Attempts, ♻ Restore, Revoke — on their row.", people) + part("acts", "📈 Activities", "Where each trainee is, and when they were last active.", acts);
+  // (in #adminRowsWrap, the box every row action redraws — View Detail, the audit strips once loaded: QA crawl 3, they
+  // did nothing on this tab)
+  else html = `<div id="adminRowsWrap" data-pd-shell="people">${peopleHtml(k)}</div>`;
   return `<div class="eash-page">${banner}${tabs}${html}</div>`;
 }
 
+/* a row action redraws #adminRowsWrap with renderAdminRows(): on this tab that box holds 👥 Trainees & Actions */
+if(typeof renderAdminRows === "function"){
+  const __rows = renderAdminRows;
+  renderAdminRows = window.renderAdminRows = function(){
+    const w = document.getElementById("adminRowsWrap");
+    if(state.isAdmin && state.view === "admin" && w && w.dataset.pdShell === "people" && state.adminData){ const k = pickBatch(); if(k) return peopleHtml(k); }
+    return __rows.apply(this, arguments);
+  };
+}
 const __admin = renderAdmin;
 renderAdmin = function(){
   if(!state.isAdmin) return __admin.apply(this, arguments);

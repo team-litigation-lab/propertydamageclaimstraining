@@ -1,6 +1,6 @@
 const ROLEPLAY_CATEGORIES = [
   {id:"client", icon:"🤝", label:"Client Communication", persona:"client",
-   focus:"Plain words and a clear bottom line for the client; acknowledge the stress before the facts; dates for every next step (rental, inspection, payment); exactly what she must send or do; no legal advice, no opinion on whether to accept, no promised values or outcomes — the decision goes to the attorney; nothing signed with a carrier, shop or yard until the firm has reviewed it.",
+   focus:"Plain words and a clear bottom line for the client; acknowledge the stress before the facts; dates for every next step (rental, inspection, payment); exactly what they must send or do; no legal advice, no opinion on whether to accept, no promised values or outcomes — the decision goes to the attorney; nothing signed with a carrier, shop or yard until the firm has reviewed it.",
    topics:[
     {id:"wheresmycar", label:"“What Happens to My Car?”", caller:"them",
      context:"Mon 09/21, the afternoon Angela signs her retainer: she calls the PD Specialist upset. A-1 Metro Towing has called her about $65 a day in storage and asked who's paying; she knows the RAV4 is at A-1 but not whether it stays there, where it goes next or who pays for it. Crestline keeps calling her for a recorded statement, and she has no car to get to work or take her two kids to school.",
@@ -17,7 +17,7 @@ const ROLEPLAY_CATEGORIES = [
      must:"Explain negative equity plainly (the payoff goes to the lender first; any shortfall stays his debt unless something covers it); check for GAP or loan/lease payoff coverage through the lender, the dealer and his own policy; ask for the valuation report and a payoff letter so the firm can check the valuation for errors before anything is accepted; escalate to the attorney; make no promises about the value or the debt; log it in LSH CaseWorX."},
     {id:"deductible", label:"“Why Do I Pay the Deductible?”", caller:"them",
      context:"Tue 09/22, before Crestline has decided liability: Angela calls. Nicole Ferris at Harbor Point told her that if Crestline denies liability, her own collision coverage would fix the RAV4 minus her $500 deductible. She's angry she might have to pay anything when the other driver rear-ended her.",
-     must:"Explain the first-party path as the backup if Crestline denies liability (Harbor Point collision pays at ACV minus the $500 deductible); explain subrogation — Harbor Point recovers from Crestline, and the deductible is usually reimbursed from that recovery; tell her where things stand now (liability under investigation, the firm is sending Crestline the police report, the citation and the witness); make no promise about the outcome; which path to use goes through the attorney; log it in LSH CaseWorX."},
+     must:"Explain the first-party path as the backup if Crestline denies liability (Harbor Point collision pays the repair (or ACV if a total loss) minus the $500 deductible); explain subrogation — Harbor Point recovers from Crestline, and the deductible is usually reimbursed from that recovery; tell her where things stand now (liability under investigation, the firm is sending Crestline the police report, the citation and the witness); make no promise about the outcome; which path to use goes through the attorney; log it in LSH CaseWorX."},
     {id:"notsatisfied", label:"“The Shop Says It's Done, but…”", caller:"them",
      client:{name:"Tanya Brooks", facts:"2022 Honda CR-V EX, repairable, third-party claim with Crestline Mutual (liability accepted); repaired at Riverside Collision Center; rental on Crestline's direct bill until pickup."},
      context:"A different client, Tanya Brooks, calls from Riverside Collision Center's counter: the new rear bumper doesn't match the paint, the liftgate gap is uneven and the blind-spot warning light is on. The shop says the car is done and wants her to sign the completion form and take it today.",
@@ -115,7 +115,7 @@ const ROLEPLAY_PERSONAS = [
 
 const CRISIS_SCENARIO_SETS = {
   pdSetup1: [
-    {id:"daycall", title:"The Day-One Client Call",
+    {id:"daycall", title:"The Day-One Client Call", date:"09/21",
      setup:"Angela Carter signed her retainer this morning. Her RAV4 is at A-1 Metro Towing ($65/day), she has no car, she has two kids to get to school, and Crestline hasn't decided liability.",
      stakes:"If the first call is vague, she'll call the other carrier herself — and storage keeps running.",
      script:`OPENING LINE (Angela, stressed): "Hi, it's Angela Carter. I don't even know where my car is right now, and the tow place left me a message about daily fees. How am I supposed to get my kids to school tomorrow?"
@@ -124,7 +124,7 @@ CURVEBALL: "Honestly, how much do you think I'll get for the car? I still owe li
      objective:{recommendation:"Lead with the plan and dates: the Crestline claim is open, a rental through her own Harbor Point coverage today (Crestline takes over once liability is accepted), the car moves to her chosen shop, and she should send photos, the odometer photo and her loan info. No statements to Crestline — everything goes through the firm. No value guesses.",
        risksTradeoffs:"Promising that Crestline will pay everything, or guessing the car's value, sets up disappointment. Letting her talk to Crestline risks a damaging recorded statement.",
        blufStatement:`"Here's the plan for today: I'm setting up a rental under your own policy so you're driving by this afternoon, and I'm moving your car out of the tow yard to stop those fees. Please don't talk to their insurance — send any calls to me."`}},
-    {id:"statement", title:"The Recorded-Statement Push",
+    {id:"statement", title:"The Recorded-Statement Push", date:"09/21",
      setup:"You call Crestline to open the claim. The claims rep, Derek Lawson, says liability can't be decided without a recorded statement from Angela and asks for her cell.",
      stakes:"A represented client's statement is the attorney's decision; giving her number breaks the firm's control of the claim.",
      script:`OPENING LINE (Derek Lawson, friendly and quick): "Crestline Mutual, Derek Lawson. I've got the claim up — I just need a quick recorded statement from Ms. Carter. What's her cell? Five minutes, tops."
@@ -135,18 +135,18 @@ CURVEBALL: "Can you at least tell me — did she stop suddenly on the yellow? My
        blufStatement:`"Ms. Carter is represented, so all contact comes through us, and any statement request goes to our attorney. What I can send you today is the police report, the citation and an independent witness — when can you make the liability decision?"`}}
   ],
   pdCoverage2: [
-    {id:"verify", title:"Verify the Expired Dec Page",
+    {id:"verify", title:"Verify the Expired Dec Page", date:"09/21",
      setup:"The only at-fault dec page in the file shows Crestline's term 03/01/2026–09/01/2026; the crash was 09/18. You call Crestline to verify coverage.",
      stakes:"If the policy lapsed, Angela's own coverage becomes the path — today, not in two weeks.",
      script:`OPENING LINE (Crestline coverage rep, neutral): "Crestline Mutual policy services. How can I help?"
 FOLLOW-UP PRESSURE: "I can't give out limits over the phone without the insured's authorization."
-CURVEBALL: "The system shows the policy was renewed, but the payment posted on 09/19. I'd have to check with underwriting."`,
+CURVEBALL: "The system shows it renewed on 09/01, but I'd have to confirm with underwriting that it renewed on time before I put anything in writing."`,
      objective:{recommendation:"Confirm the policy period in force on 09/18, the vehicle and the listed drivers (Kevin Hale); ask what's needed for a written limits disclosure; if a payment or lapse question exists, ask for the coverage position in writing, flag it to the attorney, and prepare the first-party path.",
        risksTradeoffs:"Accepting “there's coverage” without the date of loss in the question can leave the client with no recovery.",
        blufStatement:`"I need to confirm the policy was in force on September 18 — not just today. If there's any question about the payment date, please send the coverage position in writing so our attorney can review it."`}}
   ],
   pdRental3: [
-    {id:"counter", title:"“No Authorization on File”",
+    {id:"counter", title:"“No Authorization on File”", date:"09/24",
      setup:"Angela is at the Metro Car Rental counter. The agent says there's no authorization and wants a $300 deposit plus a daily charge on her card.",
      stakes:"If Angela pays at the counter, she may wait weeks to be reimbursed.",
      script:`OPENING LINE (Metro Car Rental agent, busy): "Metro Car Rental, Harbor Blvd. I've got a Ms. Carter here but I don't see any insurance authorization. She'll have to put it on her card."
@@ -155,18 +155,18 @@ CURVEBALL: "Does she want our damage waiver? It's eighteen a day."`,
      objective:{recommendation:"Give the carrier claim number and adjuster, ask the branch to search by claim number and direct bill, confirm the authorized rate/class, explain the upgrade difference and damage waiver are Angela's choice and cost, and get the reservation number.",
        risksTradeoffs:"Letting the client front the rental risks unpaid reimbursements; approving extras yourself commits her money.",
        blufStatement:`"This is an insurance replacement on Crestline claim CMI-26-0918-4471, direct bill at $45 a day. Please search by the claim number — Ms. Carter only pays if she chooses an upgrade or extras."`}},
-    {id:"extension", title:"The Supplement and the Rental Extension",
-     setup:"Riverside's supplement has sat with Crestline for 3 days. The rental is running and Derek Lawson says the rental will be cut off on Friday.",
+    {id:"extension", title:"The Supplement and the Rental Extension", date:"09/30",
+     setup:"Wed 09/30: Riverside's teardown supplement ($15,379.65) has sat with Crestline since yesterday (09/29). The rental is running on Crestline's direct bill, and Derek Lawson says Crestline will stop extending it once they decide.",
      stakes:"Every day of delay is the carrier's delay — the client shouldn't pay for it.",
      script:`OPENING LINE (Derek Lawson, busy): "Derek Lawson. I saw the supplement — I haven't had time to review it. What do you need?"
-FOLLOW-UP PRESSURE: "The rental's authorized through Friday. After that it's on her."
+FOLLOW-UP PRESSURE: "Once we decide on this one, we stop extending the rental. After that it's on her."
 CURVEBALL: "If this supplement is as big as it looks, we're probably totaling it anyway."`,
      objective:{recommendation:"Get a review/reinspection date, request a rental extension because the delay is the approval (not the client), ask whether a total-loss evaluation is starting and when the valuation will come, and confirm everything in writing.",
-       risksTradeoffs:"Accepting the Friday cut-off transfers the carrier's delay to the client.",
+       risksTradeoffs:"Accepting a cut-off tied to Crestline's own review transfers the carrier's delay to the client — under its own rule the rental runs until the repairs are done, or 3 days after a written total-loss offer.",
        blufStatement:`"The repair is waiting on your approval, not on Ms. Carter, so the rental needs to continue until the supplement is decided. Can you review it by tomorrow and confirm the extension in writing?"`}}
   ],
   pdTotal4: [
-    {id:"negotiate", title:"The Total-Loss Negotiation",
+    {id:"negotiate", title:"The Total-Loss Negotiation", date:"10/07",
      setup:"Crestline's offer is $27,221.63 (valuation VR-26-18840). LSH's counter is $34,110.16. You call Priya Shah, the total-loss adjuster.",
      stakes:"Each uncorrected error is Angela's money; the rental ends 10/08.",
      script:`OPENING LINE (Priya Shah, professional): "Priya Shah, total loss. I got your counter. Honestly, our valuation vendor is independent — I can't just override it."
@@ -177,7 +177,7 @@ CURVEBALL: "I can fix the trim, but the mileage came from our inspector, so that
        blufStatement:`"I'm not asking you to override the vendor — I'm asking you to re-run it with the right car: an XLE Premium with 28,412 miles. The odometer photo and the window sticker are attached, and the fees are required by the state."`}}
   ],
   pdClose5: [
-    {id:"release", title:"“It's Our Standard Release”",
+    {id:"release", title:"“It's Our Standard Release”", date:"10/12",
      setup:"Crestline sent a “Release of All Claims” with bodily-injury language, an indemnity and a confidentiality clause, for one two-party check.",
      stakes:"Signing it could end Angela's injury claim.",
      script:`OPENING LINE (Derek Lawson, impatient): "Derek Lawson. I sent the release — it's our standard form. Just have her sign and I'll cut the check today."
