@@ -75,7 +75,7 @@ const CLIENT_PROFILE_DOC = [
     "The at-fault dec page from the scene is an expired term — coverage on the date of loss had to be confirmed.",
     "Kevin Hale is not the named insured — he is a listed driver on his mother's policy, which is primary for the car he was driving.",
     "Crestline's BI limits are only $25,000 / $50,000 — Angela's UM/UIM BI ($50,000 / $100,000) and MedPay ($5,000) go to the BI Case Manager right away.",
-    "Storage at A-1 costs $65 a day — move the car the first business day.",
+    "Storage at A-1 costs $65 a day — move the car as soon as the release paperwork is in (it moved 09/23).",
     "Crestline's valuation used the wrong trim, the wrong mileage, non-comparable comps and two unsupported deductions, and left out fees.",
     "Crestline's release is titled “Release of All Claims” and includes bodily injury — it must be a property-damage-only release.",
     "The payoff letter expires 10/15; payment on 10/20 needs an updated payoff."

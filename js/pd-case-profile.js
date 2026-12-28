@@ -53,7 +53,7 @@ const BODY = {
       "Bodily injury items (urgent care, MedPay, UM/UIM BI) go to Rachel Owens the same day.",
       "Use the VIN from the registration (TRNG4RAV4XLE22014) on every claim and every form."
     ])}${block("Deadlines on this file", [
-      "Storage at A-1 runs $65 a day from 09/18: move the car the first business day (it moved 09/23: $390 + tow $325 = $715).",
+      "Storage at A-1 runs $65 a day from 09/18: move the car as soon as the release paperwork is in (it moved 09/23: $390 + tow $325 = $715).",
       "Crestline's rental ends 3 days after its written offer: offer 10/05, rental ends 10/08.",
       "Riverbank's 10-day payoff of $19,850.42 is good through 10/15, then $3.10 a day: payment on 10/20 needs the updated payoff ($19,865.92).",
       "Confirm the at-fault coverage on the date of loss (09/18): the dec page from the scene ended 09/01/2026."
@@ -84,7 +84,7 @@ const BODY = {
   },
   quick: () => `<div class="cfp-cols2">${block("✅ Do", [
       "Verify every fact against the document, not the intake sheet's summary.",
-      "Move the car out of storage the first business day.",
+      "Move the car out of storage as soon as the release paperwork is in.",
       "Confirm coverage on the date of loss with the carrier, in writing.",
       "Counter a valuation with true comparables: same trim, drivetrain, year, miles and options.",
       "Add sales tax and title, registration and plate fees to a third-party total loss.",
