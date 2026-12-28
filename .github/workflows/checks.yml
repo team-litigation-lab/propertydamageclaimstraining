@@ -163,6 +163,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/crawl3-fixes.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: 🧭 QA crawl 3 flow (Trainees & Actions detail, calls credited to their plan day, locked days stay locked on the 🔥 hub, one back button, Quick Practice's own address, tiers on the 70 pass mark, the trainee view's top bar, Back to the Knowledge Check gate)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/crawl3-flow.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🖥 One screen, no scrolling (every step fits 1366×768 and 1920×1080)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

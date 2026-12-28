@@ -19,13 +19,14 @@
 // Usage: node .github/scripts/crawl3-fixes.cjs http://localhost:8787/
 const fs = require('fs');
 const path = require('path');
-const { open, finish } = require('./ai-stub.cjs');
+const { open, finish, openDays } = require('./ai-stub.cjs');
 const BASE = process.argv[2] || 'http://localhost:8787/';
 const SHOTS = process.env.SHOTS || '';
 const ROOT = path.join(__dirname, '..', '..');
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 (async () => {
     const { browser, page, ai, failures, fail } = await open(BASE, { last: 'Crawlthree', w: 1366, h: 768 });
+    await openDays(page);   // (its calls run on every day: a Day 1 trainee's 🔥 hub keeps Days 2–5 locked)
     const sleep = (ms) => page.waitForTimeout(ms);
     const settled = () => page.waitForFunction(() => state.rpSession && !state.rpSession.chatHistory.some((m) => m.pending), null, { timeout: 15000 });
     const start = async (cat, topic, mode) => {

@@ -12,11 +12,12 @@
 // SHOTS=<dir> also saves screenshots (the hub, each new category, a live call with each new persona, each day's
 // Practice Lab) at 1366×768 and 1920×1080.
 // Usage: node .github/scripts/shop-tow-calls.cjs http://localhost:8787/
-const { open, finish } = require('./ai-stub.cjs');
+const { open, finish, openDays } = require('./ai-stub.cjs');
 const BASE = process.argv[2] || 'http://localhost:8787/';
 const SHOTS = process.env.SHOTS || '';
 (async () => {
     const { browser, page, ai, failures, fail } = await open(BASE, { last: 'Shoptow', w: 1366, h: 768 });
+    await openDays(page);   // (its calls run on every day: a Day 1 trainee's 🔥 hub keeps Days 2–5 locked)
 
     // 1 + 2. categories, personas, ids
     const cat = await page.evaluate(() => ({
