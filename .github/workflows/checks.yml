@@ -73,6 +73,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/portal-landing.cjs
+      - name: 🛡 A trainee can't copy, right-click, print or screenshot the course (their name watermarks the page; answer boxes still take typing and paste); a trainer and 👁 Trainee view are unrestricted
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/no-copy.cjs
       - name: Blueprints (the Trainer blueprint and its PDF; the Trainee blueprint republished after every deploy)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
