@@ -86,6 +86,33 @@ const ticket = (o) => {
         if (await refused(page, lesson, 'copy') !== true) fail("copying a lesson's text isn't refused for a trainee");
         if (await refused(page, lesson, 'contextmenu') !== true) fail("right-clicking a lesson's text isn't refused for a trainee");
         if (!(await mark(page))) fail('the watermark is gone after the trainee opens a lesson');
+        // a printed page shows none of the course
+        await page.emulateMedia({ media: 'print' });
+        const plainPrint = await page.evaluate(() => getComputedStyle(document.getElementById('app')).display);
+        // 🖨 a trainee's own scorecard (🏅 My Scorecard) prints: its Print button calls lshNoCopy.printOwn (watermark and all);
+        // printing anything else stays blank, and is blank again once that print is over
+        await page.emulateMedia({ media: 'screen' });
+        await page.waitForFunction(() => window.LSHScorecard && /🖨 Print/.test(LSHScorecard.mineHtml()), null, { timeout: 15000 }).catch(() => {});
+        await page.emulateMedia({ media: 'print' });
+        const own = await page.evaluate(() => {
+          const host = document.getElementById('app'), box = document.createElement('div');
+          box.innerHTML = window.LSHScorecard ? LSHScorecard.mineHtml() : ''; host.appendChild(box);
+          const btn = [...box.querySelectorAll('button')].find((b) => /Print/.test(b.textContent));
+          const out = { btn: !!btn }, print0 = window.print;
+          window.print = () => { const m = document.getElementById('lsh-no-copy-mark'); out.shown = getComputedStyle(host).display; out.mark = m ? getComputedStyle(m).display : 'none'; };
+          if (btn) btn.click();
+          window.print = print0; window.dispatchEvent(new Event('afterprint'));
+          out.after = getComputedStyle(host).display; box.remove();
+          return out;
+        });
+        await page.emulateMedia({ media: 'screen' });
+        if (plainPrint !== 'none') fail('a trainee printing the course gets it on paper');
+        if (!own.btn) fail("a trainee's My Scorecard has no 🖨 Print button");
+        else {
+          if (!own.shown || own.shown === 'none') fail('a trainee printing their own scorecard gets a blank page');
+          if (own.mark === 'none') fail("a trainee's printed scorecard has no watermark");
+          if (own.after !== 'none') fail('after printing their scorecard, printing the course is no longer blank for a trainee');
+        }
         // the course's own drag-and-drop (draggable="true": the calendar's events, the inbox's mail rows) still drags; text doesn't
         const drags = await page.evaluate(() => {
             const d = document.createElement('div'); d.setAttribute('draggable', 'true'); d.innerHTML = '<span>event</span>'; document.getElementById('app').appendChild(d);
