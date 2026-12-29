@@ -1,4 +1,4 @@
-// ⬅ Back / Forward (index.html syncRouteHash): a page with no address of its own (🧰 All tools & my work log, 📞 the Call
+// ⬅ Back / Forward (index.html syncRouteHash): a page with no address of its own (🧰 All tools & my work log — #/tools since QA crawl 4 flow, 📞 the Call
 // Sim, 🛡 Admin, 🏅 Scorecards) gets its own browser history entry, so the browser's Back returns to the page before it
 // (it used to overwrite that page's entry, so Back skipped a page) and Forward comes back to it (it used to land on a
 // bare address that showed 🧪 Practice). No new address is made up: the entry keeps the page's own URL. Checked for a
