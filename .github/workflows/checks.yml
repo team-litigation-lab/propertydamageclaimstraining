@@ -172,6 +172,14 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/crawl3-fixes.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: "🧪 QA crawl 4 (Random Task notes fenced, every < > from a trainee defused, case facts for Random and Surprise Tasks, the Claim File by day with no answer key, the caller's file by date, a different client's identifiers, dated rapid tasks, the run of show's live-call part, practice calls off the Scorecard, dead calendar and EA simulators gone)"
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/crawl4-fixes.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: "🧭 QA crawl 4 flow (the Knowledge Check and its result at their own addresses with answers auto-saved, All tools' address, the trainer's assignment flagged on the Dashboard and Practice, the debrief note's bands, Quick Practice history, one way back per screen, the 2-Part debrief, wraps at 1366 and 390, the assign toast, the lab's activity count)"
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/crawl4-flow.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
       - name: 🧭 QA crawl 3 flow (Trainees & Actions detail, calls credited to their plan day, locked days stay locked on the 🔥 hub, one back button, Quick Practice's own address, tiers on the 70 pass mark, the trainee view's top bar, Back to the Knowledge Check gate)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

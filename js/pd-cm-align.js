@@ -69,6 +69,15 @@ function nextFoot(){
   const n = next();
   let r = main.querySelector(".cm-next-foot");
   if(!r){ r = document.createElement("div"); r.className = "cm-next-foot"; grid.after(r); }
+  // 🧑‍🏫 a trainer's assigned call: its own line over the row, so its name reads whole (QA crawl 4 flow; index.html
+  // rpAssignedFlag, gone once it's done)
+  const fl = typeof rpAssignedFlag === "function" ? rpAssignedFlag("cm-assigned") : "";
+  let ar = main.querySelector(".cm-assigned-row");
+  if(!fl){ if(ar) ar.remove(); }
+  else{
+    if(!ar){ ar = document.createElement("div"); ar.className = "cm-assigned-row"; r.before(ar); }
+    if(ar.innerHTML !== fl) ar.innerHTML = fl;
+  }
   const old = r.querySelector(".cm-next-btn");
   if(!n){ if(old) old.remove(); }
   else{
@@ -118,6 +127,9 @@ if(typeof window.renderDayIntro === "function"){
     if(!d || !Array.isArray(d.lessons)) return __intro.apply(this, arguments);
     const PL = window.pdPracticeLab, L = PL && PL.labLeft ? PL.labLeft(d.id) : {t: null, all: []}, t = L.t || (typeof relatedTools === "function" ? relatedTools(d.id)[0] : null);
     const nActs = t && PL && PL.LABS && PL.LABS[t.id] ? PL.LABS[t.id].length : 0;
+    // (how many of them are graded, as the Knowledge Check's checkpoint counts them — QA crawl 4 flow: "4 activities" here,
+    // "0 of 3 done" there)
+    const nGraded = (L.all || []).length, actsTxt = nActs ? `${nActs} activities${nGraded && nGraded < nActs ? ` (${nGraded} graded)` : ""}` : "";
     const warm = (d.quickChecks || []).slice(0, 2);
     const rows = d.lessons.map((l, i) => `<li><span class="pda-n">${String(i + 1).padStart(2, "0")}</span><span class="pda-t">${E(l.h)}</span></li>`).join("");
     const k = d.lessons.length + 1;
@@ -128,7 +140,7 @@ if(typeof window.renderDayIntro === "function"){
         <div class="pda-part"><b>Part 1 · 📚 Lessons</b><span>${d.lessons.length} topics, then the deck's Quick Checks</span></div>
         <ol class="pda-rows">${rows}</ol>
         <div class="pda-part"><b>Part 2 · 🔁 The daily loop</b><span>then the day is done</span></div>
-        <ol class="pda-loop"><li><span class="pda-n">${String(k).padStart(2, "0")}</span><span class="pda-t">🧪 Practice Lab${t ? `: ${E(t.title)}` : ""}${nActs ? ` <small>· ${nActs} activities</small>` : ""}</span></li>
+        <ol class="pda-loop"><li><span class="pda-n">${String(k).padStart(2, "0")}</span><span class="pda-t">🧪 Practice Lab${t ? `: ${E(t.title)}` : ""}${actsTxt ? ` <small>· ${actsTxt}</small>` : ""}</span></li>
           <li><span class="pda-n">${String(k + 1).padStart(2, "0")}</span><span class="pda-t">✍️ Knowledge Check <small>· ${(d.quiz || []).length} questions · 70% to pass</small></span></li>
           ${warm.length && typeof warmupQuestionHtml === "function" ? `<li class="pda-wli"><details class="di-warm pda-warm"><summary>🧠 Warm-up <small>· ${warm.length} ungraded questions</small></summary>
           <div class="pda-wpop">${warm.map((q, i) => warmupQuestionHtml(d.id, q, i)).join("")}</div></details></li>` : ""}</ol>
@@ -225,6 +237,7 @@ html body .dash-main > .cm-next-foot > .bottom-actions${XXX}{margin:0 !important
 @container (max-height:64px){ html body .dash-main .module-card.mc-clean .module-icon${XXX}${X}{display:none !important;} }
 @container (max-height:30px){ html body .dash-main .module-card.mc-clean .module-theme${XXX}${X}{display:none !important;} }
 /* the row under the day cards: 🧪 Next activity · 🎓 Certificate · 💬 feedback, one line on a computer */
+html body .dash-main > .cm-assigned-row${XXX}{display:flex;justify-content:center;padding:8px 0 0;flex:0 0 auto;order:2 !important;min-width:0;}
 html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{margin:0 !important;display:flex !important;flex-direction:row !important;align-items:center !important;gap:10px !important;flex:0 1 auto;min-width:0;
   padding:6px 12px !important;background:#FFFFFF !important;border:1px solid #E2E8F0 !important;border-top:3px solid #F59E0B !important;border-radius:14px !important;box-shadow:0 6px 16px -10px rgba(15,23,42,.35) !important;}
 html body .dash-main > .cm-next-foot > .tfb-dash .lbl${XXX}{margin:0 !important;white-space:nowrap;font-size:12px !important;font-weight:800 !important;letter-spacing:.08em !important;text-transform:uppercase;color:#0F172A !important;}
@@ -242,6 +255,12 @@ html body .dash-main > .cm-next-foot > .tfb-dash .btn${XXX}{white-space:nowrap;p
   html body .dash-main > .cm-next-foot > .bottom-actions > *${XXX}{margin:0 !important;}
   html body .dash-main > .cm-next-foot > .bottom-actions > .cert-hero-locked${XXX}{flex:0 0 auto;}
   html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{flex:0 0 auto;}
+}
+/* a phone: 💬 Your feedback wraps inside its card (QA crawl 4 flow: at 390 px "Write feedback" ran 15px past it) */
+@media(max-width:700px){
+  html body .dash-main > .cm-next-foot > .tfb-dash${XXX}{flex-wrap:wrap !important;max-width:100%;box-sizing:border-box;}
+  html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-actions${XXX}{flex-wrap:wrap;min-width:0;max-width:100%;}
+  html body .dash-main > .cm-next-foot > .tfb-dash .tfb-dash-actions .btn${XXX}{white-space:normal;}
 }
 /* with ▶ Resume in the row too, the stars wait inside ✍ Write feedback (a narrower screen) */
 @media(max-width:1600px){ html body .dash-main > .cm-next-foot:has(.resume-btn) > .tfb-dash .tfb-dash-stars${XXX}{display:none !important;} }

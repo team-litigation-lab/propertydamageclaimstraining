@@ -199,7 +199,8 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     await page.waitForFunction(() => (state.rpSession.rapidTasks || []).length, null, { timeout: 10000 }).catch(() => {});
     const rt = await page.evaluate(() => state.rpSession.rapidTasks.join(' | '));
     ai.reply = null;
-    if (/for 3 days/.test(rt) || !/since yesterday \(09\/29\)/.test(rt)) fail(`5. the 2-Part fallback's supplement task: ${rt.slice(-160)}`);
+    // (QA crawl 4: the fallback is one set per stretch of the file, so a 09/21 call's tasks stop at 09/21 — crawl4-fixes.cjs)
+    if (/for 3 days/.test(rt) || /09\/29|10\/\d\d/.test(rt)) fail(`5. the 2-Part fallback (a 09/21 call) has a task from a later date: ${rt.slice(-160)}`);
     await page.evaluate(() => rpExitToHub());
 
     // ---------- 10: the calculator ----------
@@ -221,7 +222,7 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     // ---------- 5, 6, 11, 12, 13: content (index.html and build/ in step) ----------
     const c = await page.evaluate(() => ({
         sets: CRISIS_SCENARIO_SETS, d1: JSON.stringify(DAYS.find((d) => d.id === 1)), file: JSON.stringify(CLIENT_PROFILE_DOC),
-        cal: CAL_EVENTS, hub: (() => { const keep = toolState.cr; toolState.cr = null; const h = renderCrisisRoleplaySection('pdRental3'); toolState.cr = keep; return h; })()
+        cal: typeof CAL_EVENTS !== 'undefined' ? CAL_EVENTS : null, hub: (() => { const keep = toolState.cr; toolState.cr = null; const h = renderCrisisRoleplaySection('pdRental3'); toolState.cr = keep; return h; })()
     }));
     const ext2 = c.sets.pdRental3.find((s) => s.id === 'extension');
     const extTxt = JSON.stringify(ext2);
@@ -234,13 +235,13 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     if (/Day 4 Intake Call/.test(src('index.html'))) fail('13. the facilitator guide still mentions a Day 4 Intake Call');
     if (/Three high-pressure, conflicting scenarios designed/.test(src('index.html'))) fail('13. the Skill Builder roleplay intro still says "Three" scenarios');
     if (/Three high-pressure/.test(c.hub)) fail('13. the pdRental3 roleplay intro still says "Three" scenarios');
-    const tow = c.cal.find((e) => /Tow release/.test(e.t)), insp = c.cal.find((e) => /Field inspection/.test(e.t));
-    if (!tow || tow.day !== 'Wed' || !insp || insp.day !== 'Thu' || insp.s !== 14) fail(`13. the week's calendar: tow release on ${tow && tow.day}, inspection on ${insp && insp.day} ${insp && insp.s}`);
+    // (QA crawl 4 removed the dead calendar tool and its data: checked only while it exists)
+    const tow = c.cal && c.cal.find((e) => /Tow release/.test(e.t)), insp = c.cal && c.cal.find((e) => /Field inspection/.test(e.t));
+    if (c.cal && (!tow || tow.day !== 'Wed' || !insp || insp.day !== 'Thu' || insp.s !== 14)) fail(`13. the week's calendar: tow release on ${tow && tow.day}, inspection on ${insp && insp.day} ${insp && insp.s}`);
     // build/ in step with index.html
     const idx = src('index.html');
     [['build/pd_roleplay.js', /since yesterday \(09\/29\)/], ['build/pd_roleplay.js', /renewed on 09\/01/], ['build/pd_roleplay.js', /exactly what they must send/],
         ['build/pd_roleplay.js', /pays the repair \(or ACV if a total loss\)/], ['build/day1.js', /before the car is moved/], ['build/pd_casefile.js', /as soon as the release paperwork is in/],
-        ['build/pd_calendar.js', /Tow release \+ move[^\n]*day:"Wed"/], ['build/pd_calendar.js', /Field inspection[^\n]*day:"Thu", s:14/],
         ['build/build.py', /since yesterday \(09\/29\)/], ['build/build.py', /Live Roleplay calls run as real voice calls/]].forEach(([f, re]) => {
         if (!re.test(src(f))) fail(`build: ${f} is not in step (${re})`);
         if (!re.test(idx) && !/build\.py/.test(f)) fail(`index.html is not in step with ${f} (${re})`);

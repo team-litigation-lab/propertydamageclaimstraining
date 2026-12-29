@@ -1,7 +1,7 @@
 /* ============================================================
    🧭 THE PRACTICE LAB ACTIVITY, THE LSH ACADEMY LAYOUT (as the Settlement & Liens track draws it).
    On a laptop or larger, a day's Practice Lab (view "tool" for a lab in js/pd-practice-lab.js) reads:
-     · a breadcrumb row: PRACTICE LAB · DAY n · ACTIVITY i OF 4 · its name (the way back is ← Back to Progress, under it);
+     · a breadcrumb row: PRACTICE LAB · DAY n · ACTIVITY i OF 4 · its name (the way back is ← Back to Day n lessons, under it);
      · DAY n'S ACTIVITIES on the left: the day's four activities, each with its status (✓ its score, ⏳ handed in,
        In progress, Not started, or "Logged in LSH CaseWorX" for one worked there), the open one lit, and 🧪 Every
        activity (the Practice Lab page), then 🗂 Today in CaseWorX: the day's update to the trainee's assigned

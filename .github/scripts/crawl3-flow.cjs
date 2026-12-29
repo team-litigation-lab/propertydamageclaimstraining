@@ -92,8 +92,9 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     // ---------- P9: the mode step from a Practice day ----------
     await page.evaluate(() => goto('practice')); await sleep(500);
     await page.evaluate(() => pxRoleplay('adjuster', 'recordedstatement')); await sleep(500);
-    const backs = (await visibleText('#app button, #navBackSlot button, #navBackSlot a')).filter((t) => /Back to Practice/.test(t));
-    if (backs.length !== 1) fail(`P9: the mode step from a Practice day shows ${backs.length} back buttons (${backs.join(' / ')})`);
+    // (every back button counts, not only "Back to Practice" — QA crawl 4 flow: "← Tow Yards" stood beside it)
+    const backs = (await visibleText('#app button, #app a')).filter((t) => /^←|\bBack\b/.test(t.trim()));
+    if (backs.length !== 1 || !/Back to Practice/.test(backs[0] || '')) fail(`P9: the mode step from a Practice day shows ${backs.length} back buttons (${backs.join(' / ')})`);
     if (!(await visibleText('#app .rp-topic-who')).some((t) => /You place the call|They call you/.test(t))) fail('P9: the mode step has no "You place the call / They call you" line');
     await both('mode-from-practice', () => page.evaluate(() => render()));
 

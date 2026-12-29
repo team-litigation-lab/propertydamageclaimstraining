@@ -14,7 +14,7 @@
 //   E. one screen at 1366×768 and 1920×1080: the hub in every entry path (with the "← Back to …" row, with a trainer's
 //      assignment), the live call (Send and End on screen, the transcript scrolls inside) and the debrief with its checklist;
 //   F. navigation: reload on a hub step / mid-call / after a debrief returns to the hub step; browser Back walks the hub
-//      steps; a call opened from Practice has "← Back to Practice · Day N"; the in-call button is "← All Roleplays";
+//      steps; a call opened from Practice has "← Back to Practice · Day N" (its one way back), otherwise "← All Roleplays";
 //   G. the Practice Lab's day call buttons show the best score ("✓ 83%"); 🎲 Quick Practice only lands on unlocked days;
 //      a trainer's assignment clears once the call is done, an unknown one says so;
 //   H. content: the situations agree with Angela Carter's file (dates, deductible, title, hours, car seat, tow yard),
@@ -257,7 +257,8 @@ const SHOTS = process.env.SHOTS || '';
     await page.click('#app [onclick*="rpLaunchRoleplay("]'); await settled(); await sleep(200);
     const btns = await page.evaluate(() => [...document.querySelectorAll('#app > main button')].map((b) => b.textContent.trim()));
     if (btns.some((t) => /Back to Dashboard/.test(t))) fail('F. the call still has "← Back to Dashboard" (it goes to the hub)');
-    if (!btns.some((t) => /All Roleplays/.test(t))) fail('F. the call has no "← All Roleplays"');
+    // (opened from Practice, "← Back to Practice · Day N" is the call's one way back — QA crawl 4 flow; "← All Roleplays" otherwise)
+    if (btns.some((t) => /All Roleplays/.test(t))) fail('F. a call opened from Practice shows "← All Roleplays" beside "← Back to Practice"');
     if (!btns.some((t) => /Back to Practice · Day 1/.test(t))) fail(`F. a call opened from Practice Day 1 has no "← Back to Practice · Day 1": ${btns.slice(0, 6).join(' | ')}`);
     else {
         await page.click('#app > main button:has-text("Back to Practice · Day 1")'); await sleep(400);

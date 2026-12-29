@@ -83,8 +83,9 @@ window.pdToolCategory = (id)=> { const t = PRACTICE_TOOLS.find(x=>x.id===id); re
 const SIM = (id, extra)=> Object.assign({kind:"sim", id}, extra||{});
 const RP = (categoryId, topicId)=> ({kind:"rp", categoryId, topicId});
 /* Each day's calls cover every caller a PD Specialist talks to over the week: 🤝 the client, 🛡 the adjusters, 🔧 the body
-   shop, 🚛 the tow yard and 🚙 the rental counter / lender. The live roleplays are practice: they are not graded parts
-   of the day's Practice Lab, so they never hold the Knowledge Check or the next day (dayLabDone, js/pd-practice-lab.js). */
+   shop, 🚛 the tow yard and 🚙 the rental counter / lender. The live roleplays are not parts of the day's Practice Lab,
+   so they never hold the Knowledge Check or the next day (dayLabDone, js/pd-practice-lab.js). On the 🏅 Scorecard,
+   Skill Builder practice calls don't count; graded 🔥 Live Roleplay calls count toward their plan day (QA crawl 4). */
 const PLAN = {
   1:{think:["pdSetup1"],
      talk:[SIM("calls",{line:"Claim Setup", title:"Call Sim — 📋 Claim Setup", note:"Open the third-party claim · open the first-party rental claim · Angela's intake call"}), RP("towyard","findthecar"), RP("client","wheresmycar"), RP("adjuster","recordedstatement"), RP("towyard","personalproperty"), RP("towyard","releasepaperwork")],

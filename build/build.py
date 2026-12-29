@@ -13,7 +13,10 @@ Presenter view, SOP) and swaps in the PD content from build/:
     pd_practice_tools.js     the five Skill Builders (registry; the tools are in js/pd-skillbuilders.js)
     pd_casefile.js           the Angela Carter claim file (also what the AI grader reads)
     pd_roleplay.js           Live Roleplay categories, personas and in-tool scenarios
-    pd_calendar.js           a PD Specialist's week (calendar data)
+
+The EA/PA engine's simulators that no PD route opens (the calendar resolver and its travel planner, email management
+and inbox triage, the social media, dossier and insurance simulators, and the crisis roleplay's crSendChat that
+js/pd-skillbuilders.js replaces) are cut out of the page (QA crawl 4; build/pd_calendar.js is gone with the calendar).
 
 Every edit checks that its anchor exists, so the script stops with an error if the CM
 page changed that part: update the anchor here and run it again. Writes ../index.html.
@@ -77,10 +80,13 @@ rep('"The attorney needs the updated lien totals for the Doe file in the next 10
 rep('"A court clerk leaves a voicemail: the Answer in another matter was rejected for a missing signature page."', '"Riverside Collision Center leaves a voicemail: the supplement has sat with Crestline since yesterday (09/29) and the car is blocking a bay."')
 # QA crawl 3: the PD course has no Day 4 intake call; a Skill Builder roleplay set has one or two scenarios, not three
 rep("The Day 4 Intake Call and Live Roleplay run as real voice calls:", "Live Roleplay calls run as real voice calls:")
+# QA crawl 4 flow: the debrief note in the tiers' bands (70–84 passes)
+rep_re(r'function mindsetNote\(score\)\{\n[\s\S]*?\n\}\n', '/* the note over a graded debrief, in the tiers\' bands (QA crawl 4 flow: a passing 70–84 read "Not this way — yet") */\nfunction mindsetNote(score){\n  if(score >= 85) return "";\n  if(score >= 70) return `<div class="mindset-note"><b>Passed — now sharpen it.</b> You cleared the 70% mark. The notes below show how to lift the parts that fell short.</div>`;\n  return `<div class="mindset-note"><b>${score>=60 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=60 ? "You\'re close to the 70% mark. The notes below show the better way to handle the parts that fell short." : "This isn\'t a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;\n}\n')
+# QA crawl 4: the top tier is "Exemplary PD Specialist" (a saved "Executive Lead" shows in today's words)
 # QA crawl 3 (flow): the page is 🔥 Live Roleplay (there is no "Live Roleplay Dashboard"); the tier labels sit on the 70 pass mark
 rep("the next time they open the Live Roleplay Dashboard.", "the next time they open 🔥 Live Roleplay.", 0)
 rep('function gradeTierFor(score){\n  if(score >= 85) return "Executive Lead";\n  if(score >= 65) return "Proficient Assistant";\n  return "Not Yet — Keep Building";\n}\nfunction displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : (t||""); }\nfunction mindsetNote(score){\n  if(score >= 85) return "";\n  return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You\'re close. The notes below show the better way to handle the parts that fell short." : "This isn\'t a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;\n}\nconst GRADE_TIER_COLOR = {\n  "Executive Lead": "var(--success)",\n  "Proficient Assistant": "var(--orange)",',
-    '/* the grade\'s tier, on the 70% pass mark (QA crawl 3: 65–69 read "Proficient Assistant" in orange while it doesn\'t pass) */\nfunction gradeTierFor(score){\n  if(score >= 85) return "Executive Lead";\n  if(score >= 70) return "Proficient Specialist";\n  if(score >= 60) return "Developing — Not Yet Passing";\n  return "Not Yet — Keep Building";\n}\n/* a tier saved under an older label, shown in today\'s words (the saved entry itself is never changed) */\nfunction displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : t==="Proficient Assistant" ? "Proficient Specialist" : (t||""); }\n/* green from 85, amber from the 70 pass mark, red below it — the debrief\'s tier and a trainer\'s averages alike */\nfunction passColor(score){ return score==null ? "var(--ink-soft)" : score >= 85 ? "var(--success)" : score >= 70 ? "var(--orange)" : "var(--danger)"; }\nfunction mindsetNote(score){\n  if(score >= 85) return "";\n  return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You\'re close. The notes below show the better way to handle the parts that fell short." : "This isn\'t a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;\n}\nconst GRADE_TIER_COLOR = {\n  "Executive Lead": "var(--success)",\n  "Proficient Specialist": "var(--orange)",\n  "Proficient Assistant": "var(--orange)",\n  "Developing — Not Yet Passing": "var(--danger)",', 0)
+    '/* the grade\'s tier, on the 70% pass mark (QA crawl 3: 65–69 read "Proficient Assistant" in orange while it doesn\'t pass) */\nfunction gradeTierFor(score){\n  if(score >= 85) return "Exemplary PD Specialist";\n  if(score >= 70) return "Proficient Specialist";\n  if(score >= 60) return "Developing — Not Yet Passing";\n  return "Not Yet — Keep Building";\n}\n/* a tier saved under an older label, shown in today\'s words (the saved entry itself is never changed) */\nfunction displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : t==="Proficient Assistant" ? "Proficient Specialist" : t==="Executive Lead" ? "Exemplary PD Specialist" : (t||""); }\n/* green from 85, amber from the 70 pass mark, red below it — the debrief\'s tier and a trainer\'s averages alike */\nfunction passColor(score){ return score==null ? "var(--ink-soft)" : score >= 85 ? "var(--success)" : score >= 70 ? "var(--orange)" : "var(--danger)"; }\nfunction mindsetNote(score){\n  if(score >= 85) return "";\n  return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You\'re close. The notes below show the better way to handle the parts that fell short." : "This isn\'t a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;\n}\nconst GRADE_TIER_COLOR = {\n  "Exemplary PD Specialist": "var(--success)",\n  "Executive Lead": "var(--success)",\n  "Proficient Specialist": "var(--orange)",\n  "Proficient Assistant": "var(--orange)",\n  "Developing — Not Yet Passing": "var(--danger)",', 0)
 rep('<div style="font-size:15px;font-weight:700;color:${c.avg===null?\'var(--ink-soft)\':c.avg<85?\'var(--danger)\':\'var(--navy)\'};">',
     '<div style="font-size:15px;font-weight:700;color:${passColor(c.avg)};">', 0)
 rep('<p style="font-size:12.8px;color:var(--ink-soft);margin:0 0 14px;">Three high-pressure, conflicting scenarios designed to test how you hold up under pressure — not to teach you the "correct" line in advance. Pick one below. Your trainer may run this live in person, or you can rehearse solo first.</p>',
@@ -130,7 +136,20 @@ i = s.index("const DAY1 = {")
 j = s.index("const DAYS = [DAY1, DAY2, DAY3, DAY4, DAY5];")
 s = s[:i] + days + "\n\n" + s[j:]
 replace_block("const PRACTICE_TOOLS = [", "\n];\n", rd("pd_practice_tools.js") + "\n")
-replace_block("const DAY_ORDER = [", "\n];\n", rd("pd_calendar.js") + "\n")
+# QA crawl 4: dead EA/PA simulators, cut out (no PRACTICE_TOOLS entry or route opens them; cssId is kept, others use it)
+def cut(start, end, keep_end=True):
+    replace_block(start, end, end if keep_end else "")
+cut("/* ---------- 2. Legal Calendar Conflict Resolver (week view) ---------- */", "const COLOR_PRESETS")
+cut("/* ============================================================\n   2. LEGAL CALENDAR CONFLICT RESOLVER", "/* ============================================================\n   3. FINANCIAL PRACTICE SHEET")
+cut("/* ---------- image-or-placeholder helper ---------- */", "window.downloadTravelPdf = downloadTravelPdf;\n", keep_end=False)
+cut("/* ============================================================\n   EMAIL MANAGEMENT", "/* ============================================================\n   LIVE CRISIS ROLEPLAY")
+cut("async function crSendChat(){", "window.crSendChat = crSendChat;\n", keep_end=False)
+cut("/* ============================================================\n   DAY 10 SIMULATOR: SOCIAL MEDIA METRICS LAB", "function cssId(s)")
+cut("function renderMatchCard(", "/* ============================================================\n   DAY 6 SIMULATOR: BUSINESS COMPLIANCE")
+for _b, _f in [("calendar", "initCalendar"), ("socialmedia10", "initSocial10"), ("dossier1", "initDossier1"), ("insurance5", "initInsurance5"), ("forcemultiplier2", "initForceMultiplier2")]:
+    s = re.sub(r'\n  (?:else )?if\(id==="%s"\) %s\(body\);' % (_b, _f), "", s)
+s = s.replace('  if(!body) return;\n  else if(id===', '  if(!body) return;\n  if(id===', 1)
+s = re.sub(r'\n      <p style="font-size:13px;"><b>Inbox triage \(Eisenhower\) tool:</b>[^\n]*</p>', "", s, count=1)   # (a tool this course doesn't have)
 replace_block("const CLIENT_PROFILE_DOC = [", "\n];\n", rd("pd_casefile.js") + "\n")
 rp = rd("pd_roleplay.js")
 cats_personas, crisis = rp.split("const CRISIS_SCENARIO_SETS = ")
@@ -144,8 +163,8 @@ replace_block("const QUICK_PRACTICE_TOPIC_IDS = [", "];", 'const QUICK_PRACTICE_
 s = re.sub(r'<script src="/js/cm-mindset\.js[^"]*"></script>\n?', '', s)
 rep_re(r'<script src="/js/cm-updates\.js\?v=[^"]*"></script>', '<script src="js/pd-updates.js?v=3"></script>')
 rep_re(r'<script src="/js/cm-documents\.js\?v=[^"]*"></script>', '<script src="js/pd-documents.js?v=1"></script>')
-rep_re(r'<script src="/js/cm-skillbuilders\.js\?v=[^"]*"></script>', '<script src="js/pd-skillbuilders.js?v=12"></script>')
-rep_re(r'<script src="/js/cm-practice\.js\?v=[^"]*"></script>', '<script src="js/pd-practice.js?v=1"></script>\n<script src="js/deck-pages.js?v=c9e7caaf"></script>\n<script src="js/pd-canva.js?v=7"></script>\n<script src="js/pd-deck-style.js?v=1"></script>\n<script src="js/slide-scripts/day1.js?v=1"></script>\n<script src="js/slide-scripts/day2.js?v=1"></script>\n<script src="js/slide-scripts/day3.js?v=1"></script>\n<script src="js/slide-scripts/day4.js?v=1"></script>\n<script src="js/slide-scripts/day5.js?v=1"></script>\n<script src="js/deck-notes/day1.js?v=1"></script>\n<script src="js/pd-scripts.js?v=2"></script>')
+rep_re(r'<script src="/js/cm-skillbuilders\.js\?v=[^"]*"></script>', '<script src="js/pd-skillbuilders.js?v=13"></script>')
+rep_re(r'<script src="/js/cm-practice\.js\?v=[^"]*"></script>', '<script src="js/pd-practice.js?v=1"></script>\n<script src="js/deck-pages.js?v=c9e7caaf"></script>\n<script src="js/pd-canva.js?v=7"></script>\n<script src="js/pd-deck-style.js?v=1"></script>\n<script src="js/slide-scripts/day1.js?v=1"></script>\n<script src="js/slide-scripts/day2.js?v=2"></script>\n<script src="js/slide-scripts/day3.js?v=2"></script>\n<script src="js/slide-scripts/day4.js?v=1"></script>\n<script src="js/slide-scripts/day5.js?v=1"></script>\n<script src="js/deck-notes/day1.js?v=1"></script>\n<script src="js/pd-scripts.js?v=2"></script>')
 # The admins' "🏠 Main Portal" button (js/portal-link.js) and 🕘 Attendance (js/attendance.js), the same files in
 # every LSH course: drop any copy inherited from the CM page and add ours after the last script.
 s = re.sub(r'<script src="/?js/(portal-link|attendance)\.js[^"]*"></script>\n?', '', s)

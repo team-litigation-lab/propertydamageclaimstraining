@@ -1018,6 +1018,9 @@ const SOP_LAB_ACTIVITIES = {
   pdTotal4:["Audit the Valuation","Pick the Comparables","Build the Counter","Counter & Negotiate"],
   pdClose5:["Mark Up the Release","Route the Payment","Close-Out Checklist","Closing Note & BI Handoff"]
 };
+/* the Skill Builder part that holds its live call (renderCrisisRoleplaySection in js/pd-skillbuilders.js): Day 1 "Client
+   Call & LSH CaseWorX", Day 3 "Email the Adjuster", Day 4 "Counter & Negotiate", Day 5 "Closing Note & BI Handoff" */
+const SOP_LIVE_CALL_PART = /Roleplay|\bCall\b|Negotiate|Email the Adjuster|Closing Note/i;   // (the last matching part: Day 1's part C is the Call Sim)
 (function(){ const s = document.createElement("style"); s.id = "eapa-sop-flow"; s.textContent = `
 .sopf{padding:22px 26px;margin-bottom:16px;border-top:6px solid var(--orange);}
 .sopf-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
@@ -1094,7 +1097,8 @@ function sopRunOfShow(dRaw){
       `Trainees open it from the Skill Builders slide (or <b>🧪 Practice</b> in the top bar). They work in their own portal with the case documents; stop presenting or leave the Skill Builders slide up.`,
       parts.length ? `Parts (≈10 min each): ${parts.map((a,k)=>`<b>${k+1}. ${esc(a)}</b>`).join(" · ")}.` : "",
       ti>0 ? `If time is short, trainees finish this one after the session; debrief it at the start of tomorrow.` : "",
-      /Roleplay|The Call|Transportation Wall|Break the Adjuster|Deposition Prep/i.test(parts.join(" ")) ? `The live roleplay part can be run by you, or trainees rehearse solo first.` : "",
+      // the part with the Skill Builder's live call (QA crawl 4: the old pattern matched none of PD's part names)
+      ((k)=> k>=0 ? `Part ${k+1} (<b>${esc(parts[k])}</b>) has the live roleplay call: you can run it with a trainee, or trainees rehearse it solo first.` : "")(parts.map(a=>SOP_LIVE_CALL_PART.test(a)).lastIndexOf(true)),
       `Steps marked <b>Do this in LSH CaseWorX</b> are done in 🗂 LSH CaseWorX (🧰 Tools); trainees log the Case ID.`,
       `First submission of each exercise is free; repeats use one of 3 program-wide attempts (reset in Trainee Audit if someone is blocked by a technical issue).`].filter(Boolean),
       watch:"Anyone stuck on the same part for more than 10 minutes — nudge them to submit and move on; the debrief is where the learning lands."});

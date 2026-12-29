@@ -57,7 +57,8 @@ function compute(rec, extra){
   const days = DAYS.map(d => {
     let pieces = [];
     try{ pieces = dayScoreRows(rec, work, dayEvidence(rec, work, d.id)) || []; }catch(e){ pieces = []; }
-    pieces = pieces.map(p => ({name: p.name, sub: p.sub, score: num(p.score) ? p.score : null,
+    // (a Skill Builder's practice call isn't a graded part of the day: left out — QA crawl 4; 🔥 Live Roleplay calls count)
+    pieces = pieces.filter(p => !p.practice).map(p => ({name: p.name, sub: p.sub, score: num(p.score) ? p.score : null,
       why: (p.why || []).filter(Boolean), great: (p.great || []).filter(Boolean), wrong: (p.wrong || []).filter(Boolean), better: (p.better || []).filter(Boolean)}))
       .concat(portalPieces(d.id, extra, rec.id));
     const scored = pieces.filter(p => num(p.score)), open = pieces.filter(p => !num(p.score));
@@ -104,7 +105,7 @@ LSHScorecard.setup({
    "every activity, one not done counts as 0" (QA crawl 3). js/lsh-scorecard.js is shared by every LSH course and is
    not edited here: its wording is swapped in its output. */
 const KEY_STD = "the day's score, every activity of the day (one not done counts as 0)";
-const KEY_PD = "the day's score, the average of the day's scored pieces (a piece not done yet isn't counted; the day is In progress until every piece is scored)";
+const KEY_PD = "the day's score, the average of the day's scored pieces (a piece not done yet isn't counted; the day is In progress until every piece is scored; Skill Builder practice calls don't count, graded 🔥 Live Roleplay calls count toward their day)";
 ["adminHtml", "mineHtml"].forEach(f => {
   const orig = LSHScorecard[f]; if(typeof orig !== "function") return;
   LSHScorecard[f] = function(){ return String(orig.apply(this, arguments)).split(KEY_STD).join(KEY_PD); };

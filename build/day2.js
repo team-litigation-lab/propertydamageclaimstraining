@@ -205,7 +205,7 @@ const DAY2 = {
           "Calendar the rental end date and the day the coverage maximum runs out.",
           "Pitfall: letting the client rent a luxury SUV “because the other guy is paying.”"
         ],
-        discussionCase: "Angela's coverage is $40/day; the midsize SUV costs $52/day. What does she pay, and how could you avoid it?"
+        discussionCase: "Angela's coverage is $40/day, and her midsize SUV is $40/day on direct bill. Suppose she had wanted a full-size SUV at $52/day instead (a hypothetical — not her rental): what would she pay, and how could you avoid it?"
       },
       trainerCue: "Preview Day 3 (rental setup). Today the skill is spotting the coverage; tomorrow is setting it up."
     },

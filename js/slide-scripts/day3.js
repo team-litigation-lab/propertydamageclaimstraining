@@ -135,7 +135,7 @@ window.SLIDE_SCRIPTS = Object.assign(window.SLIDE_SCRIPTS || {}, {
     "First, ask the shop to send the supplement and photos to the adjuster the day it's written. Every day it sits is a day the rental keeps running.",
     "Next, follow up with the adjuster within 1 business day for approval or reinspection, and ask for a time commitment, like \"by end of day tomorrow?\"",
     "Then, recalculate: repair cost divided by ACV. At or over 75%, the threshold in this course's training state, the file becomes a total loss.",
-    "After that, request a rental extension if the approval delays the repair, so the extra days don't land on the client.",
+    "After that, confirm in writing that the rental keeps running while the approval delays the repair (ask for an extension only if it has a fixed end date), so the extra days don't land on the client.",
     "Finally, update the client with the new timeline, and keep the shop, adjuster and client on that same timeline in writing. The pitfall is letting a supplement sit a week while the rental runs."
    ],
    "ask": "Angela's first estimate was $9,480.35, and Riverside's supplement brings the repairs to $24,860.00. Crestline's ACV is about $25,000. Run the math: what happens to her file now?"

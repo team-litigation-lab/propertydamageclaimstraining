@@ -67,7 +67,7 @@ const HEADS = ['Activity', 'Score', '🧾 Why this score', '⭐ What you did gre
     const qc = row('Quick Checks');
     if (qc[1] !== '67%' || !/2 of 3 Quick Checks/.test(qc[2]) || !/1 Quick Check answered wrong/.test(qc[4])) fail(`Quick Checks row: ${JSON.stringify(qc)}`);
     const lab = row(r.tool);
-    if (lab[1] !== '88%' || !/Best of 3 runs \(62%, 88%, 74%\)/.test(lab[2]) || !/Graded Executive Lead/.test(lab[2]) || !/By area: Accuracy 91%/.test(lab[2])
+    if (lab[1] !== '88%' || !/Best of 3 runs \(62%, 88%, 74%\)/.test(lab[2]) || !/Graded Exemplary PD Specialist/.test(lab[2]) || !/By area: Accuracy 91%/.test(lab[2])
       || !/Confirmed coverage/.test(lab[3]) || !/anyone was hurt/.test(lab[4]) || !/injury question/.test(lab[5]) || !/Their answer/.test(lab[0])) fail(`Skill Builder row (grader's notes): ${JSON.stringify(lab)}`);
     const rp = row('Upset claimant');
     if (rp[1] !== '72%' || !/Live Roleplay/.test(rp[0]) || !/Stayed calm/.test(rp[3]) || !/release time/.test(rp[4]) || !/then run it again/.test(rp[5])) fail(`Roleplay row: ${JSON.stringify(rp)}`);
