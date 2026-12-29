@@ -181,6 +181,14 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node .github/scripts/crawl4-flow.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: "🧪 QA crawl 5 (trainee words fenced for Daily Activities, day feedback and note feedback, prompt-safe names, Surprise Tasks and the 2-Part grader on the right day's file, later documents locked by day, Days 1–3 coherent with their dates, the compact SUV, the Day 2 live call, dead EA/PA code gone; flow: Forward after the Knowledge Check, one back button, the footer for a trainer, page 1 starts its content, Every practice item's address, the call's real length, no #/scorecard loop)"
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/crawl5-fixes.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: "🧭 QA crawl 5 flow, with the Portal's sign-in (a trainer stays signed in on a reload, 👁 Trainee view too; a finished assignment stays cleared)"
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node .github/scripts/crawl5-secure.cjs   # (its own test server, with the sign-in secrets on)
       - name: 🧭 QA crawl 3 flow (Trainees & Actions detail, calls credited to their plan day, locked days stay locked on the 🔥 hub, one back button, Quick Practice's own address, tiers on the 70 pass mark, the trainee view's top bar, Back to the Knowledge Check gate)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
