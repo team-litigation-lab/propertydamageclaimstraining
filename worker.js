@@ -76,12 +76,14 @@ function adminPassStatus(env) {
   return "MASTER_ADMIN_PASSWORD" + (ignored.length ? ` (had ${ignored.join(", ")}: ignored)` : "") + odd;
 }
 function secretOf(env) { return env.SESSION_SECRET || adminPass(env); }
-// 🔓 A sign-in lasts until 8 hours with no activity (the LSH Training Portal's rule): every session token, a trainer's
-// and a trainee's, runs out SESSION_IDLE_HOURS after it was made, and a page of the course that is open and in view
-// renews it every 10 minutes (/api/auth/refresh, js/lsh-session.js). So closing the tab or the browser doesn't sign
-// anyone out; 8 hours with no page open does, and so do Log out and a revoked trainee. (It was 12 hours for a trainer
-// however busy; a trainee's was 30 days.)
+// 🔓 A trainee is never signed out for being idle (the LSH Training Portal's rule): their session token runs 30 days
+// (TRAINEE_SESSION_HOURS) and a page of the course that is open and in view renews it every 10 minutes (/api/auth/refresh,
+// js/lsh-session.js), so a trainee who uses the course stays signed in. A trainer's sign-in lasts until 8 hours with no
+// activity (SESSION_IDLE_HOURS, renewed the same way): it opens every trainee's record. Closing the tab or the browser signs
+// no one out; Log out and a revoked trainee end the session at once.
 const SESSION_IDLE_HOURS = 8;
+const TRAINEE_SESSION_HOURS = 30 * 24;
+const sessionHours = (role) => (role === "t" ? TRAINEE_SESSION_HOURS : SESSION_IDLE_HOURS);
 /* ---------- 🧑‍💼 the staff edition: the same course, self-paced, for LSH staff ----------
    Staff open it from the course's Staff card on the LSH Training Portal, whose ticket names STAFF_TOPIC. Their records are kept
    apart from the trainees' under STAFF_PREFIX, and so are the admin's lists when an admin opens that card: the whole request runs
@@ -112,7 +114,7 @@ async function editionEnv(request, env) {
   return env;
 }
 async function signToken(env, body) { return env.LSH_STAFF ? STAFF_SIG + await hmac("staff:" + secretOf(env), body) : hmac(secretOf(env), body); }
-async function makeToken(env, role, subject, hours = SESSION_IDLE_HOURS) {
+async function makeToken(env, role, subject, hours = sessionHours(role)) {
   const exp = Date.now() + hours * 3600 * 1000;
   const body = `${role}.${encodeURIComponent(subject)}.${exp}`;
   return `${body}.${await signToken(env, body)}`;
@@ -196,7 +198,7 @@ async function readPortalTicket(env, ticket, why = {}) {
   return { name: `${first} ${last}`, first, last, batch, full, u };
 }
 // Like readToken, for a trainee's renewal by name + batch (and with PREVIOUS_SESSION_SECRET, below). A token that has
-// run out isn't renewed: that is 8 hours with no activity (SESSION_IDLE_HOURS), and the trainee comes back in from the
+// run out isn't renewed: that is 30 days without opening the course (TRAINEE_SESSION_HOURS), and the trainee comes back in from the
 // Portal. (It was kept 60 days after it ran out, so a trainee was never signed out.)
 const TOKEN_GRACE_MS = 0;
 async function readTraineeTokenGrace(env, request) {
@@ -681,7 +683,7 @@ export default {
         if (id && id !== chosen && id !== newId && id !== rawId && id !== legacyId) return json({ error: "Name/batch don't match this session" }, 403);
         if (id && (id === newId || id === rawId || id === legacyId)) chosen = id;
         if ((await blockedIds(env, true))[chosen]) return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
-        return json({ id: chosen, token: await makeToken(env, "t", chosen, SESSION_IDLE_HOURS), existing: existing ? JSON.parse(existing) : null, batch: canonicalBatch(batch) || String(batch || "").trim() });
+        return json({ id: chosen, token: await makeToken(env, "t", chosen, sessionHours("t")), existing: existing ? JSON.parse(existing) : null, batch: canonicalBatch(batch) || String(batch || "").trim() });
       };
       if (path === "/api/auth/trainee") {
         if (!secure) return json({ error: "not-configured" }, 501);
@@ -766,12 +768,12 @@ export default {
         return json({ error: BLOCK_MSG, code: "access-offboarded" }, 403);
       }
 
-      /* ---------- 🔓 a session in use is renewed (js/lsh-session.js): 8 hours from now (SESSION_IDLE_HOURS) ----------
-         Only a token that is still good: one that has run out (8 hours with no page of the course open) is never renewed,
+      /* ---------- 🔓 a session in use is renewed (js/lsh-session.js): 30 days from now for a trainee, 8 hours for a trainer (sessionHours) ----------
+         Only a token that is still good: one that has run out is never renewed,
          and a revoked trainee was turned away just above. */
       if (path === "/api/auth/refresh") {
         if (!secure) return json({ token: "" });
-        return json({ token: await makeToken(env, tok.role, tok.id, SESSION_IDLE_HOURS) });
+        return json({ token: await makeToken(env, tok.role, tok.id, sessionHours(tok.role)) });
       }
 
       /* ---------- 🕘 automatic Time In: a trainee's first visit today (see checkIn) ---------- */

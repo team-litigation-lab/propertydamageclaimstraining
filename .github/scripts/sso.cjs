@@ -175,33 +175,33 @@ async function ticketFor(payloadObj, secret) {
         if (afterM.name !== 'Maria Santos' || afterM.batch !== 'B110226' || afterM.portalUid !== 'M2') fail(`who the record is can't be rewritten by the trainee: ${JSON.stringify(afterM)}`);
     }
 
-    // 🔓 signed in until 8 hours with no activity (worker.js SESSION_IDLE_HOURS, js/lsh-session.js): a trainee's and a
-    // trainer's sign-in lasts 8 hours and a page in use renews it, so 7 hours away is still signed in and 9 hours away isn't
-    // (a trainee's name + batch can't bring it back either). It was 12 hours for a trainer, however busy, and 30 days for a trainee.
+    // 🔓 a trainee is never signed out for being idle, a trainer after 8 hours with no activity (worker.js sessionHours,
+    // js/lsh-session.js): a trainee's sign-in lasts 30 days and a trainer's 8 hours, and a page in use renews it, so it still works an
+    // hour before that and not an hour after (a trainee's name + batch can't bring it back either).
     {
         const eI = makeEnv({ PORTAL_SSO_SECRET: SECRET }), realNow = Date.now, later = (h) => { Date.now = () => realNow() + h * 3600e3; };
         const tIn = await call(eI, '/api/auth/portal', { ticket: await ticketFor({ first: 'Ida', last: 'Idle', b: 'B100926', exp: realNow() + 60000 }, SECRET) });
         const aIn = await call(eI, '/api/auth/admin', { passphrase: 'ci-pass' });
         try {
-            for (const [who, t0, renewBy] of [['a trainee', tIn.body && tIn.body.token, true], ['a trainer', aIn.body && aIn.body.token, false]]) {
+            for (const [who, t0, renewBy, h] of [['a trainee', tIn.body && tIn.body.token, true, 30 * 24], ['a trainer', aIn.body && aIn.body.token, false, 8]]) {
                 if (!t0) { fail(`${who} wasn't signed in: ${JSON.stringify(who === 'a trainee' ? tIn : aIn)}`); continue; }
                 const left = Number(t0.split('.')[2]) - realNow();
-                if (Math.abs(left - 8 * 3600e3) > 60e3) fail(`${who}'s sign-in should last 8 hours from the last activity (it lasts ${(left / 3600e3).toFixed(1)} h)`);
-                later(7);
+                if (Math.abs(left - h * 3600e3) > 60e3) fail(`${who}'s sign-in should last ${h} hours from the last activity (it lasts ${(left / 3600e3).toFixed(1)} h)`);
+                later(h - 1);
                 const r7 = await call(eI, '/api/auth/refresh', {}, { Authorization: 'Bearer ' + t0 });
-                if (r7.status !== 200 || !r7.body.token) fail(`${who} 7 hours idle should still be signed in (and renewed): ${JSON.stringify(r7)}`);
-                if (renewBy && (await call(eI, '/api/auth/trainee', { name: 'Ida Idle', batch: 'B100926' }, { Authorization: 'Bearer ' + t0 })).status !== 200) fail(`${who} 7 hours idle should still renew by name + batch`);
+                if (r7.status !== 200 || !r7.body.token) fail(`${who} ${h - 1} hours idle should still be signed in (and renewed): ${JSON.stringify(r7)}`);
+                if (renewBy && (await call(eI, '/api/auth/trainee', { name: 'Ida Idle', batch: 'B100926' }, { Authorization: 'Bearer ' + t0 })).status !== 200) fail(`${who} ${h - 1} hours idle should still renew by name + batch`);
                 const t1 = r7.body && r7.body.token;
-                later(7 + 7);
-                if (t1 && (await call(eI, '/api/auth/refresh', {}, { Authorization: 'Bearer ' + t1 })).status !== 200) fail(`${who}'s renewed sign-in should last 8 hours from the renewal`);
-                later(9);
+                later(h - 1 + h - 1);
+                if (t1 && (await call(eI, '/api/auth/refresh', {}, { Authorization: 'Bearer ' + t1 })).status !== 200) fail(`${who}'s renewed sign-in should last ${h} hours from the renewal`);
+                later(h + 1);
                 const r9 = await call(eI, '/api/auth/refresh', {}, { Authorization: 'Bearer ' + t0 });
-                if (r9.status !== 401) fail(`${who} 9 hours idle should be signed out (401): ${JSON.stringify(r9)}`);
+                if (r9.status !== 401) fail(`${who} ${h + 1} hours idle should be signed out (401): ${JSON.stringify(r9)}`);
                 const s9 = await call(eI, '/api/storage/get', { key: 'trainee:ida-idle--b100926' }, { Authorization: 'Bearer ' + t0 });
-                if (s9.status !== 401) fail(`${who} 9 hours idle should get nothing (401): ${JSON.stringify(s9)}`);
+                if (s9.status !== 401) fail(`${who} ${h + 1} hours idle should get nothing (401): ${JSON.stringify(s9)}`);
                 if (renewBy) {
                     const n9 = await call(eI, '/api/auth/trainee', { name: 'Ida Idle', batch: 'B100926' }, { Authorization: 'Bearer ' + t0 });
-                    if (n9.status !== 403 || n9.body.error !== 'portal-required') fail(`${who} 9 hours idle can't renew by name + batch (back in from the Portal): ${JSON.stringify(n9)}`);
+                    if (n9.status !== 403 || n9.body.error !== 'portal-required') fail(`${who} ${h + 1} hours idle can't renew by name + batch (back in from the Portal): ${JSON.stringify(n9)}`);
                 }
                 Date.now = realNow;
             }
@@ -209,7 +209,7 @@ async function ticketFor(payloadObj, secret) {
     }
 
     // 🔓 the page's side (js/lsh-session.js, in <head>): a stored sign-in that has run out (9 hours idle) is dropped before
-    // the page reads it, one 7 hours idle is kept and renewed, and a hidden tab asks nothing
+    // the page reads it, one still good is kept and renewed, and a hidden tab asks nothing
     {
       const vm = require('node:vm'), fs = require('node:fs');
       const mkStore = (o) => { const m = new Map(Object.entries(o)); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
@@ -223,14 +223,16 @@ async function ticketFor(payloadObj, secret) {
       vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/lsh-session.js'), 'utf8'), sb);
       const f = fail;
       if (ls.getItem('a') !== null || ss.getItem('old') !== null) f('a stored sign-in that has run out (9 hours idle) should be dropped when the page opens');
-      if (ls.getItem('t') !== t7 || ls.getItem('other') !== 'kept') f('a stored sign-in 7 hours idle (and anything else stored) should be kept');
+      if (ls.getItem('t') !== t7 || ls.getItem('other') !== 'kept') f('a stored sign-in still good (and anything else stored) should be kept');
       sb.state = { authToken: t7, adminToken: '' }; sb.setTraineeToken = (t) => { set.push(t); sb.state.authToken = t; }; sb.setAdminToken = () => {};
       vis = 'hidden'; await sb.lshSessionRenew();
       if (asked.length) f('a tab in the background should ask nothing');
       vis = 'visible'; await sb.lshSessionRenew();
       if (asked.length !== 1 || asked[0][0] !== '/api/auth/refresh' || asked[0][1] !== 'Bearer ' + t7 || set[0] !== 'renewed') f(`a sign-in in use should be renewed: ${JSON.stringify({ asked, set })}`);
-      sb.state.authToken = tok('t', 8); await sb.lshSessionRenew();
+      sb.state.authToken = tok('t', 30 * 24); sb.state.adminToken = tok('a', 8); await sb.lshSessionRenew();
       if (asked.length !== 1) f('a sign-in renewed in the last 10 minutes should not be renewed again');
+      sb.state.adminToken = '';
+      for (const h of [8, 30 * 24 - 1]) { sb.state.authToken = tok('t', h); asked.length = 0; await sb.lshSessionRenew(); if (asked.length !== 1) f(`a trainee's sign-in with ${h} hours left (30 days when fresh) should be renewed`); }
       if (typeof interval !== 'function') f('the renewal should run on a timer');
     }
 
