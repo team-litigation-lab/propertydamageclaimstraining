@@ -380,10 +380,22 @@ def build():
         ["<b>Total</b>", "", "", "<b>$715.00</b>"],
     ]) + '<p>Paid 09/28/2026 by Crestline Mutual, check # 0048127 (claim CMI-26-0918-4471).</p>')
 
+    # QA crawl 5: the Day 1 packet's tow paperwork, as it stood on 09/21 (the final invoice above, released 09/23 and paid
+    # 09/28, is Day 3's) — the same transposed VIN, the tow and the storage running at $65 a day from 09/18
+    page("rental/AC_22_A1_Tow_Ticket_Storage_Notice.html", "A-1 Tow Ticket & Storage Invoice (to date)", hdr("A-1 Metro Towing &amp; Storage", "4410 Industrial Way · (555) 318-6620<br>Tow ticket # A1-26-7719 · printed 09/21/2026 08:15") + "<h1>Tow Ticket &amp; Storage Invoice — Charges to Date</h1>" + kv([
+        ("Vehicle", "2022 Toyota RAV4 · blue · plate 8KTR512"), ("VIN", "TRNG4RAV4XLE22041"),
+        ("Owner", "Angela Carter"), ("Towed from", "Harbor Blvd &amp; 9th St (police rotation, RPPD-26-091844)"),
+        ("In", "09/18/2026 18:25"), ("Status", "<b>In storage</b> — not released"),
+    ]) + table(["Charge", "Qty", "Rate", "Amount"], [
+        ["Tow — light duty, police rotation", "1", "$325.00", "$325.00"],
+        ["Storage (09/18 – 09/21, calendar days incl. day in)", "4", "$65.00", "$260.00"],
+        ["<b>Balance to date</b>", "", "", "<b>$585.00</b>"],
+    ]) + '<div class="note"><b>Storage continues at $65.00 per calendar day</b> until the vehicle is released. Release requires the registered owner\'s signed authorization (or the insurer\'s, with the owner\'s consent) and photo ID; release to a repair facility on the owner\'s written authorization. Charges are due at release unless an insurer has agreed in writing to pay the facility directly.</div>')
+
     page("rental/AC_13_Metro_Car_Rental_Agreement.html", "Metro Car Rental Agreement", hdr("Metro Car Rental — Harbor Blvd", "(555) 248-3100<br>Rental Agreement RA-2026-88412") + "<h1>Insurance Replacement Rental</h1>" + kv([
         ("Renter", "Angela Carter · DL on file"), ("Opened", "09/21/2026 15:45"),
     ]) + table(["Period", "Billed to", "Claim #", "Class", "Rate", "Notes"], [
-        ["09/21 – 09/23", "Harbor Point Insurance", "HPI-26-55012", "Midsize SUV", "$40.00/day", "Direct bill; Harbor Point max $1,200"],
+        ["09/21 – 09/23", "Harbor Point Insurance", "HPI-26-55012", "Compact SUV", "$40.00/day", "Direct bill at Harbor Point's contracted rate; Harbor Point max $1,200"],
         ["From 09/24", "Crestline Mutual", "CMI-26-0918-4471", "Standard SUV (renter upgrade)", "$58.00/day", "Crestline authorized $45.00/day (compact SUV). <b>Renter pays the $13.00/day difference.</b>"],
     ]) + kv([
         ("Damage waiver", "DECLINED — renter's own auto policy extends to rentals (confirmed with agent Paul Brennan 09/21)"),
@@ -445,7 +457,7 @@ def build():
 
     page("settlement/AC_20_Child_Car_Seat_Receipt.html", "Receipt — Child Car Seat", hdr("KidSafe Baby Supply", "Store #212 · Riverview Park<br>02/14/2026 13:22") + "<h1>Sales Receipt</h1>" + table(["Item", "Qty", "Price"], [
         ["Convertible child car seat — rear/forward facing, 5-point harness", "1", "$267.89"], ["Sales tax 8.25%", "", "$22.10"], ["<b>Total paid (card ending 4410)</b>", "", "<b>$289.99</b>"],
-    ]) + '<div class="note">Manufacturer’s instructions: replace the car seat after a moderate or severe crash, even if no damage is visible. The seat was occupied-position installed (rear-facing) in the RAV4 at the time of the 09/18/2026 rear-end collision.</div>')
+    ]) + '<div class="note">Manufacturer’s instructions: replace the car seat after a moderate or severe crash, even if no damage is visible. The seat was installed rear-facing and occupied in the RAV4 at the time of the 09/18/2026 rear-end collision.</div>')
 
     page("settlement/AC_21_Settlement_Confirmation.html", "Settlement Confirmation — Crestline", hdr("Crestline Mutual Insurance", "Email from Priya Shah<br>10/09/2026 4:12 PM") + f"""
 <h1>Re: Carter — revised total loss (CMI-26-0918-4471)</h1>
