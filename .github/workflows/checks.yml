@@ -34,6 +34,8 @@ jobs:
         run: node .github/scripts/ranking.cjs
       - name: Single sign-on (the Portal is the only way a trainee gets in; a missing PORTAL_SSO_SECRET says so)
         run: node .github/scripts/sso.cjs
+      - name: The staff edition keeps its own records, sessions and access (worker.js, editionEnv)
+        run: node .github/scripts/staff-records.mjs
       - name: A request the Worker can't read is refused with a 4xx, never a crash with its stack trace
         run: node .github/scripts/bad-requests.cjs
       - name: The certificate's name takes the middle name and suffix from the full registered name, matching names as whole words (index.html formatCertName)
@@ -69,6 +71,7 @@ jobs:
           node .github/scripts/server.mjs 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
           sleep 2
           node .github/scripts/smoke.cjs http://localhost:8787/ || { echo "--- server log ---"; cat "$RUNNER_TEMP/server.log"; exit 1; }
+          node .github/scripts/staff-walk.cjs   # (the self-paced staff edition; it starts its own test server)
       - name: 🔐 Arriving from the Portal lands on the dashboard, the first time too (a returning trainee gets "Resume where you left off")
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

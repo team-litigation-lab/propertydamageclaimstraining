@@ -412,3 +412,7 @@ Changing any surface here means re-checking contrast against the photo. The
 audit that produced these numbers screenshots each view twice — normally and
 with every glyph transparent — and scores each text run against the pixels
 actually behind its own lettering.
+
+## 🧑‍💼 Staff edition (self-paced)
+
+LSH staff take this same course from its Staff card on the LSH Training Portal: same site, nothing a trainer runs. The Portal's ticket names the topic `STAFF PROPERTY DAMAGE`; `worker.js` (`editionEnv`) then keeps their records under `pdstaff:`, apart from the trainees', and `js/lsh-staff.js` opens every video, hides rankings, Batch Sheet, Presenter view and trainer feedback, and says staff / admin instead of trainee / trainer. Nothing changes for trainees and trainers. Checked by `.github/scripts/staff-records.mjs` and `staff-walk.cjs`.
