@@ -37,8 +37,8 @@ window.PD_DOCS = [
   {id:"AC05", folder:"vehicle", file:"vehicle/AC_05_Photo_Log.pdf", title:"Photo Log (scene + day-one photos)", cms:"PD", day:1,
    desc:"Scene photos of the damage and the car seat; day-one photos of the odometer (28,412), VIN label, interior and options.",
    key:"Photos 7–10 defeat three valuation errors on Day 4: mileage (28,412), condition (clean interior) and options (Weather Package, moonroof)."},
-  {id:"AC06", folder:"vehicle", file:"vehicle/AC_06_Window_Sticker.pdf", title:"Window Sticker — RAV4 XLE Premium AWD", cms:"PD", day:4,
-   desc:"Factory label: XLE Premium AWD, Weather Package, standard moonroof and blind-spot monitor.",
+  {id:"AC06", folder:"vehicle", file:"vehicle/AC_06_Window_Sticker.pdf", title:"Window Sticker — RAV4 XLE Premium AWD", cms:"PD", day:3,
+   desc:"Factory label from Angela's purchase file (requested on Day 1, in the file by 09/29): XLE Premium AWD, Weather Package, standard moonroof and blind-spot monitor.",
    key:"Proves the trim (XLE Premium, not XLE) and the Weather Package the valuation left out. Blind-spot monitor = radar calibration after rear repairs."},
   {id:"AC07", folder:"vehicle", file:"vehicle/AC_07_Riverbank_Payoff_Letter.pdf", title:"Riverbank Auto Finance — 10-Day Payoff Letter", cms:"PD", day:4,
    desc:"Payoff $19,850.42 good through 10/15/2026; $3.10 per day after.",
@@ -57,11 +57,15 @@ window.PD_DOCS = [
    desc:"100% liability accepted; renewed term 09/01/2026–03/01/2027 confirmed; rental $45/day direct bill from 09/24; rental ends 3 days after a total-loss offer.",
    key:"Switch the rental to Crestline from 09/24. Harbor Point's 3 days ($120) go through subrogation. Note the end-date rule for Day 3–4."},
   /* ---------- RENTAL / TOW ---------- */
-  {id:"AC12", folder:"rental", file:"rental/AC_12_A1_Tow_and_Storage_Invoice.pdf", title:"A-1 Metro Towing & Storage Invoice", cms:"Invoices", day:1,
-   desc:"Tow $325 + storage 6 days × $65 (09/18–09/23) = $715. Paid by Crestline 09/28.",
-   key:"PLANTED: VIN …22041 (transposed) — ask A-1 to correct it. Moving the car on 09/23 held storage to $390; waiting to 10/01 would have cost $910."},
+  /* (QA crawl 5) Day 1 has the tow ticket as of 09/21 (AC22); the final invoice — released 09/23, paid 09/28 — is Day 3's */
+  {id:"AC22", folder:"rental", file:"rental/AC_22_A1_Tow_Ticket_Storage_Notice.pdf", title:"A-1 Metro Tow Ticket & Storage Invoice (to date, 09/21)", cms:"Invoices", day:1,
+   desc:"Police-rotation tow on 09/18: tow $325, storage $65/day from 09/18 and still running (4 days, $260, by 09/21). Release needs the owner's signed authorization.",
+   key:"PLANTED: VIN …22041 (transposed) — ask A-1 to correct it. Storage runs every day ($65 from 09/18): get Angela's authorization and move the car to Riverside (it moved 09/23 — the final invoice, AC12, is $715)."},
+  {id:"AC12", folder:"rental", file:"rental/AC_12_A1_Tow_and_Storage_Invoice.pdf", title:"A-1 Metro Towing & Storage — Final Invoice", cms:"Invoices", day:3,
+   desc:"Tow $325 + storage 6 days × $65 (09/18–09/23) = $715. Released 09/23 to Riverside; paid by Crestline 09/28.",
+   key:"Same transposed VIN …22041 — still ask A-1 to correct it. Moving the car on 09/23 held storage to $390; leaving it at A-1 until the teardown on 09/29 would have cost $780."},
   {id:"AC13", folder:"rental", file:"rental/AC_13_Metro_Car_Rental_Agreement.pdf", title:"Metro Car Rental Agreement RA-2026-88412", cms:"Invoices", day:3,
-   desc:"09/21–09/23 on Harbor Point ($40/day); from 09/24 on Crestline (authorized $45/day) — renter upgraded to a $58/day standard SUV.",
+   desc:"Compact SUV 09/21–09/23 on Harbor Point ($40/day, its contracted rate); from 09/24 on Crestline (authorized $45/day) — renter upgraded to a $58/day standard SUV.",
    key:"Angela pays $13/day × 15 days = $195. Damage waiver declined (her own policy extends to rentals — confirmed with the agent). Days after 10/08 are hers at $58/day."},
   /* ---------- REPAIRS ---------- */
   {id:"AC14", folder:"repair", file:"repair/AC_14_Crestline_Estimate.pdf", title:"Crestline Field Estimate E-4471-01 ($9,480.35)", cms:"PD", day:3,
@@ -107,3 +111,17 @@ window.PD_HANDOUTS = [
 
 window.pdDoc = function(id){ return (window.PD_DOCS||[]).find(d=>d.id===id); };
 window.pdDocUrl = function(d){ return "documents/" + d.file.split("/").map(encodeURIComponent).join("/"); };
+/* The library by day (QA crawl 5): a trainee sees a document from the day it arrives on the file — d.day no later than
+   their furthest open day (index.html caseFileViewer; the whole set once Day 5 is passed). A later one is listed as
+   "🔒 Arrives on Day N", with no description and no Open link, its title without the figures it would give away. A
+   trainer (and 👁 Trainee view shows what a trainee sees) sees every one. A Skill Builder's own packet links its documents
+   directly (pdDocUrl), so a packet always opens what its activity uses. Returns the day it arrives, or 0 when open. */
+window.pdDocLocked = function(d){
+  if(!d || typeof caseFileViewer !== "function") return 0;
+  const v = caseFileViewer();
+  if(v.full || v.finished || !v.day) return 0;
+  return (d.day || 1) > v.day ? (d.day || 1) : 0;
+};
+window.pdDocLockedTitle = function(d){
+  return String(d.title || "").replace(/\s*—\s*\$[\d,.]+/g, "").replace(/\s*\(\$[\d,.]+\)/g, "").replace(/\s*\(\d\d\/\d\d\)/g, "").trim();
+};

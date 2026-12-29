@@ -110,6 +110,17 @@ const KEY_PD = "the day's score, the average of the day's scored pieces (a piece
   const orig = LSHScorecard[f]; if(typeof orig !== "function") return;
   LSHScorecard[f] = function(){ return String(orig.apply(this, arguments)).split(KEY_STD).join(KEY_PD); };
 });
+/* 🏅 My Scorecard with no trainee signed in (#/scorecard as a trainer or in 👁 Trainee view): there are no grades to
+   collect, so it says so (QA crawl 5 flow: me() found no trainee, the shared page asked again on every redraw, and
+   redraw → render → ask again looped until the tab crashed) */
+{
+  const mine = LSHScorecard.mineHtml;
+  if(typeof mine === "function") LSHScorecard.mineHtml = function(){
+    if(!state.traineeId || state.isAdmin) return `<div class="lsc-page lsc-mine"><div class="card" style="padding:20px 24px;max-width:760px"><h1 style="color:var(--navy);font-size:24px;margin:0 0 8px">🏅 My Scorecard</h1>
+      <p style="color:var(--ink-soft);font-size:14px;margin:0">My Scorecard shows a signed-in trainee's own grades. ${state.isAdmin || state.adminPreview ? "As a trainer, open 🛡 Admin → 🏅 Scorecards to see every trainee's." : "Sign in from the LSH Training Portal to see yours."}</p></div></div>`;
+    return mine.apply(this, arguments);
+  };
+}
 
 /* ---------- where it shows: Admin → 🏅 Scorecards, 🏅 My Scorecard, and a top-bar button for each ---------- */
 window.EXTRA_ROUTE_VIEWS = (window.EXTRA_ROUTE_VIEWS || []).concat(["scorecard"]);   // #/scorecard

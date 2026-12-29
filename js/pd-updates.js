@@ -241,11 +241,14 @@ function authHeaders(){
   return Object.assign({"Content-Type":"application/json"}, t ? {"Authorization":"Bearer "+t} : {});
 }
 async function authFetch(url, payload){
-  const sentAs = state.adminToken;   // a request sent before the admin signed in can be refused after: that is not their session expiring
-  const doFetch = ()=>fetch(url, {method:"POST", headers:authHeaders(), body: JSON.stringify(payload)});
+  // Only a 401 for a request that actually CARRIED the current admin token signs the admin out (QA crawl 5: on a reload the
+  // token is back from storage before the session is restored, so the boot reads — settings:cms, settings:tools — go out
+  // without it, are refused, and the refusal arriving after the restore signed the trainer out)
+  let sentAdmin = "";
+  const doFetch = ()=>{ sentAdmin = ((state.isAdmin || state.adminPreview) && state.adminToken) || ""; return fetch(url, {method:"POST", headers:authHeaders(), body: JSON.stringify(payload)}); };
   let res = await doFetch();
   if(res.status===401 && !state.isAdmin && await reauthTrainee()) res = await doFetch();
-  if(res.status===401 && sentAs===state.adminToken && (state.isAdmin || state.adminPreview)){ setAdminToken(""); state.isAdmin = false; state.adminPreview = false; try{ sessionStorage.removeItem("lsh_admin_preview"); }catch(e){} toast("Your admin session expired — click 🛡 Admin and sign in again."); }
+  if(res.status===401 && sentAdmin && sentAdmin===state.adminToken && (state.isAdmin || state.adminPreview)){ setAdminToken(""); state.isAdmin = false; state.adminPreview = false; try{ sessionStorage.removeItem("lsh_admin_preview"); }catch(e){} toast("Your admin session expired — click 🛡 Admin and sign in again."); }
   return res;
 }
 Narrator.slideText = function(){

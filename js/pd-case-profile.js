@@ -68,7 +68,9 @@ const BODY = {
   nonneg: () => `<div class="cfp-cols2">${block("Non-negotiables", [
       "All carrier contact goes through the firm. No recorded statement to Crestline without Michael Grant's approval.",
       "Settlement authority, releases and anything over the policy limits are the attorney's call: Michael Grant.",
-      "The release must be property-damage-only. Crestline's “Release of All Claims” includes bodily injury: mark it up, never send it to Angela to sign.",
+      // (QA crawl 5: the 10/12 draft release's problem showed from Day 1 — before 10/12, the general rule)
+      by(1012) ? "The release must be property-damage-only. Crestline's “Release of All Claims” includes bodily injury: mark it up, never send it to Angela to sign."
+        : "Any release on this file must be property-damage-only: no bodily injury language, and nothing goes to Angela to sign before Michael Grant reviews it.",
       "Bodily injury items (urgent care, MedPay, UM/UIM BI) go to Rachel Owens the same day.",
       "Use the VIN from the registration (TRNG4RAV4XLE22014) on every claim and every form."
     ])}${block("Deadlines on this file", [
@@ -99,7 +101,7 @@ const BODY = {
     "Send every settlement figure and every release to Michael Grant for authority before it goes to Crestline or to Angela.",
     "Copy Rachel Owens on anything that touches the bodily injury claim."
   ]),
-  facts: () => `${list(sec("Facts of Loss"))}<div class="cfp-note">Liability: ${hl(sec("At-Fault Coverage").find(i => /^Liability/.test(i)) || "")}</div>`,
+  facts: () => `${list(sec("Facts of Loss"))}<div class="cfp-note">Liability: ${hl((sec("At-Fault Coverage").find(i => /^Liability/.test(i)) || "").replace(/^Liability:\s*/, ""))}</div>`,
   timeline: () => list(sec("Claim Timeline")),
   coverage: () => `<div class="cfp-cols2">${block("At-fault: Crestline Mutual Insurance", sec("At-Fault Coverage").filter(i => !/^Liability/.test(i)))}${block("Angela's own: Harbor Point Insurance", sec("Angela's Own Coverage"))}</div>`,
   money: () => {
@@ -111,7 +113,10 @@ const BODY = {
   },
   docs: () => {
     const D = (window.PD_DOCS || []).filter(d => d.folder !== "templates");
-    return `<div class="cfp-docs">${D.map(d => `<div class="cfp-doc"><span class="cfp-doc-t">${E(d.title)}</span><span class="cfp-doc-c" title="LSH CaseWorX upload category">${E(d.cms || "")}</span>${typeof pdDocUrl === "function" ? `<a class="cfp-doc-o" href="${pdDocUrl(d)}" target="_blank" rel="noopener">Open</a>` : ""}</div>`).join("")}</div>`;
+    // (QA crawl 5) a document that arrives on a later day is listed locked, not openable (js/pd-documents.js pdDocLocked)
+    return `<div class="cfp-docs">${D.map(d => { const lock = typeof pdDocLocked === "function" ? pdDocLocked(d) : 0;
+      return lock ? `<div class="cfp-doc cfp-doc-locked" data-doc="${d.id}"><span class="cfp-doc-t">${E(pdDocLockedTitle(d))}</span><span class="cfp-doc-c">🔒 Arrives on Day ${lock}</span></div>`
+        : `<div class="cfp-doc" data-doc="${d.id}"><span class="cfp-doc-t">${E(d.title)}</span><span class="cfp-doc-c" title="LSH CaseWorX upload category">${E(d.cms || "")}</span>${typeof pdDocUrl === "function" ? `<a class="cfp-doc-o" href="${pdDocUrl(d)}" target="_blank" rel="noopener">Open</a>` : ""}</div>`; }).join("")}</div>`;
   },
   quick: () => `<div class="cfp-cols2">${block("✅ Do", [
       "Verify every fact against the document, not the intake sheet's summary.",
@@ -218,6 +223,7 @@ body.one-screen #app > main:has(.cfp) > :not(.cfp){flex:0 0 auto;}
 .cfp-doc{display:flex;align-items:center;gap:8px;padding:.35em .7em;border:1px solid #E2E8F0;border-radius:8px;font-size:.9em;line-height:1.3;}
 .cfp-doc-t{flex:1 1 auto;min-width:0;font-weight:700;color:#1A2238;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cfp-doc-c{flex:0 0 auto;font-size:.82em;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:9999px;padding:2px 8px;}
+.cfp-doc-locked{opacity:.6;background:#F8FAFC;}
 .cfp-doc-o{flex:0 0 auto;font-size:.95em;font-weight:800;color:#1A2238;}
 body.one-screen #app > main:has(.cfp) .lsh-subtabs{margin:0 0 4px !important;padding:4px !important;}
 body.one-screen #app > main:has(.cfp) .lsh-subtabs button{padding:6px 14px !important;}

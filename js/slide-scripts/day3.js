@@ -54,7 +54,7 @@ window.SLIDE_SCRIPTS = Object.assign(window.SLIDE_SCRIPTS || {}, {
     "After that, if a total-loss offer is based on the wrong vehicle, argue it wasn't a fair offer and ask that the rental continue until a corrected offer.",
     "Finally, tell the client the end date and remind her two days before, so she never keeps the car past it because no one told her."
    ],
-   "ask": "Crestline's offer on 10/05 used the wrong trim and mileage, and Angela's rental ends 10/08. What do you ask for, and what's your argument?"
+   "ask": "Suppose Crestline's total-loss offer arrives with the wrong trim and mileage, and Angela's rental ends 3 days later. What do you ask for, and what's your argument?"
   }
  },
  "3::Loss of Use: When There's No Rental": {

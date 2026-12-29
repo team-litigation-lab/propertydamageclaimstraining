@@ -205,7 +205,7 @@ const DAY2 = {
           "Calendar the rental end date and the day the coverage maximum runs out.",
           "Pitfall: letting the client rent a luxury SUV “because the other guy is paying.”"
         ],
-        discussionCase: "Angela's coverage is $40/day, and her midsize SUV is $40/day on direct bill. Suppose she had wanted a full-size SUV at $52/day instead (a hypothetical — not her rental): what would she pay, and how could you avoid it?"
+        discussionCase: "Angela's coverage is $40/day, and her compact SUV is $40/day on direct bill. Suppose she had wanted a standard SUV at $58/day instead (a hypothetical — not her rental): what would she pay, and how could you avoid it?"
       },
       trainerCue: "Preview Day 3 (rental setup). Today the skill is spotting the coverage; tomorrow is setting it up."
     },
@@ -237,7 +237,7 @@ const DAY2 = {
           "When in doubt, list it and let the attorney rule it out.",
           "Pitfall: missing GAP on a new car with negative equity — the client ends up owing the lender."
         ],
-        discussionCase: "Angela has no GAP and owes $19,850. If her car is worth $30,000, does GAP matter? What if it were worth $17,000?"
+        discussionCase: "Angela has no GAP and thinks she owes about $20,000 (no payoff letter yet). If her car is worth $30,000, does GAP matter? What if it were worth $17,000?"
       },
       trainerCue: "Angela has equity, so GAP doesn't matter here — but ask about it on every total loss."
     },

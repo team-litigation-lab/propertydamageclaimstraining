@@ -38,7 +38,7 @@ const CLIENT_PROFILE_DOC = [
   {section:"Claim Timeline", items:[
     "Fri 09/18 — Crash at 5:40 PM. The RAV4 is towed to A-1 Metro Towing & Storage (tow $325; storage $65 per day starting 09/18).",
     "Sat 09/19 — Angela goes to urgent care for neck and back pain (BI file — MedPay and treatment go to Rachel Owens).",
-    "Mon 09/21 — Retainer signed; PD file opened; Crestline claim opened (liability under investigation); Harbor Point claim opened for rental; Angela rents a midsize SUV from Metro Car Rental on Harbor Point's $40/day direct bill.",
+    "Mon 09/21 — Retainer signed; PD file opened; Crestline claim opened (liability under investigation); Harbor Point claim opened for rental; Angela rents a compact SUV from Metro Car Rental on Harbor Point's $40/day direct bill.",
     "Wed 09/23 — RAV4 moved from A-1 to Riverside Collision Center (Angela's choice of shop). Storage stops: 6 days (09/18–09/23) × $65 = $390 + tow $325 = $715.",
     "Thu 09/24 — Crestline accepts liability 100%. Field appraiser writes $9,480.35 (repairable). Crestline takes over the rental on direct bill at $45/day (compact SUV, like kind); Angela upgrades to a standard SUV at $58/day and pays the $13/day difference.",
     "Tue 09/29 — Teardown at Riverside finds a buckled left rear frame rail and rear floor pan: supplement $15,379.65 → repairs $24,860.00.",
