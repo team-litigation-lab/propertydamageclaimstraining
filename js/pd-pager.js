@@ -45,13 +45,21 @@ function build(m){
   const avail = m.clientHeight - BAR_H - GAP;
   if(avail < 160) return null;
   const top0 = m.getBoundingClientRect().top - m.scrollTop;
-  const U = units(m, avail, 0, []).map(({el: u, lead}) => { const r = u.getBoundingClientRect(), t = lead ? Math.min(r.top, lead.getBoundingClientRect().top) : r.top; return {t: t - top0, b: r.bottom - top0, head: u.tagName === "THEAD"}; })
+  const measure = list => list.map(({el: u, lead}) => { const r = u.getBoundingClientRect(), t = lead ? Math.min(r.top, lead.getBoundingClientRect().top) : r.top; return {el: u, t: t - top0, b: r.bottom - top0, head: u.tagName === "THEAD"}; })
     .filter(u => u.b > u.t).sort((a, b) => a.t - b.t);
+  const U = measure(units(m, avail, 0, []));
   if(!U.length) return null;
   const end = Math.max(...U.map(u => u.b));
   const starts = [0]; let s = 0;
-  for(const u of U){
+  for(let i = 0; i < U.length; i++){
+    const u = U[i];
     if(u.b - s <= avail) continue;
+    // a block that would leave a good part of this screen empty (QA crawl 5 flow: 📁 Documents, Trainees & Actions and
+    // Trainee Audit showed only their heading on page 1) is opened up into its own rows, so the screen fills before it is cut
+    if(s + avail - u.t >= 110 && u.b - u.t <= avail && u.el && u.el.children.length > 1 && !/^(IMG|VIDEO|IFRAME|CANVAS|SVG|TEXTAREA|SELECT)$/i.test(u.el.tagName)){
+      const inner = measure([...u.el.children].filter(c => c !== spacer && c.offsetHeight).map((c, k) => ({el: c, lead: k === 0 ? u.el : null})));
+      if(inner.length > 1){ U.splice(i, 1, ...inner); i--; continue; }
+    }
     // a block that fits a screen starts the next one; a block taller than a screen is cut anyway, so it starts where
     // the page is (a page is never left with only its heading)
     if(u.t > s + 1 && u.b - u.t <= avail){ s = Math.max(s + 1, u.t - 6); starts.push(s); }
