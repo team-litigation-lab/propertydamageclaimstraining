@@ -282,7 +282,7 @@ def build():
         ("Title status", "Clean · title held by lienholder (electronic lien)"),
     ]) + '<div class="note">The lienholder holds the title until the loan is paid off. In a total loss, the lienholder must be paid and release the title before the carrier takes the vehicle.</div>')
 
-    page("vehicle/AC_05_Photo_Log.html", "Photo Log — Angela Carter RAV4", hdr("LSH Law Group", "PD photo log<br>Updated 09/22/2026") + "<h1>Photo Log — 2022 RAV4 (PD-AC-2026-014)</h1>" + table(
+    page("vehicle/AC_05_Photo_Log.html", "Photo Log — Angela Carter RAV4", hdr("LSH Law Group", "PD photo log<br>Updated 09/21/2026, 3:30 PM") + "<h1>Photo Log — 2022 RAV4 (PD-AC-2026-014)</h1>" + table(
         ["#", "Taken", "By", "What it shows"], [
             ["1", "09/18 17:48", "Client (scene)", "Rear view: bumper cover pushed in, liftgate buckled, both tail lamps broken"],
             ["2", "09/18 17:48", "Client (scene)", "Rear 3/4 left: left quarter panel creased above the wheel"],
@@ -444,7 +444,7 @@ def build():
 <div class="sig"><div>Releasor: Angela Carter · Date</div><div>Notary</div></div>""")
 
     page("settlement/AC_20_Child_Car_Seat_Receipt.html", "Receipt — Child Car Seat", hdr("KidSafe Baby Supply", "Store #212 · Riverview Park<br>02/14/2026 13:22") + "<h1>Sales Receipt</h1>" + table(["Item", "Qty", "Price"], [
-        ["Convertible child car seat — rear/forward facing, 5-point harness", "1", "$268.00"], ["Sales tax 8.25%", "", "$21.99"], ["<b>Total paid (card ending 4410)</b>", "", "<b>$289.99</b>"],
+        ["Convertible child car seat — rear/forward facing, 5-point harness", "1", "$267.89"], ["Sales tax 8.25%", "", "$22.10"], ["<b>Total paid (card ending 4410)</b>", "", "<b>$289.99</b>"],
     ]) + '<div class="note">Manufacturer’s instructions: replace the car seat after a moderate or severe crash, even if no damage is visible. The seat was occupied-position installed (rear-facing) in the RAV4 at the time of the 09/18/2026 rear-end collision.</div>')
 
     page("settlement/AC_21_Settlement_Confirmation.html", "Settlement Confirmation — Crestline", hdr("Crestline Mutual Insurance", "Email from Priya Shah<br>10/09/2026 4:12 PM") + f"""

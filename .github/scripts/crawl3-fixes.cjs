@@ -199,7 +199,8 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     await page.waitForFunction(() => (state.rpSession.rapidTasks || []).length, null, { timeout: 10000 }).catch(() => {});
     const rt = await page.evaluate(() => state.rpSession.rapidTasks.join(' | '));
     ai.reply = null;
-    if (/for 3 days/.test(rt) || !/since yesterday \(09\/29\)/.test(rt)) fail(`5. the 2-Part fallback's supplement task: ${rt.slice(-160)}`);
+    // (QA crawl 4: the fallback is one set per stretch of the file, so a 09/21 call's tasks stop at 09/21 — crawl4-fixes.cjs)
+    if (/for 3 days/.test(rt) || /09\/29|10\/\d\d/.test(rt)) fail(`5. the 2-Part fallback (a 09/21 call) has a task from a later date: ${rt.slice(-160)}`);
     await page.evaluate(() => rpExitToHub());
 
     // ---------- 10: the calculator ----------

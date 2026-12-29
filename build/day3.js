@@ -286,7 +286,7 @@ const DAY3 = {
           "Ask the shop to send the supplement and photos to the adjuster the day it's written.",
           "Follow up with the adjuster within 1 business day for approval or reinspection.",
           "Recalculate: repair cost ÷ ACV — at or over the threshold (75% in this course's training state) means total loss.",
-          "Request a rental extension if the approval delays the repair.",
+          "Confirm in writing that the rental keeps running while the approval delays the repair (request an extension only if it has a fixed end date).",
           "Update the client with the new timeline."
         ],
         bestPractices: [

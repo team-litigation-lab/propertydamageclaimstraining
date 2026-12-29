@@ -17,7 +17,26 @@
 "use strict";
 if(typeof window === "undefined" || typeof CLIENT_PROFILE_DOC === "undefined") return;
 const E = s => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]));
-const sec = name => (CLIENT_PROFILE_DOC.find(s => s.section.indexOf(name) === 0) || {items: []}).items;
+/* who is reading (QA crawl 4): a trainer sees the whole file and its answer key; a trainee (and 👁 Trainee view) the file
+   as it stood when their furthest open day's work starts, without "Must Catch" or the valuation's "What's Wrong"
+   (index.html caseFileViewer / caseFileAsOf) */
+let V = {full: true, on: null};
+let DOC = CLIENT_PROFILE_DOC;
+function look(){
+  V = typeof caseFileViewer === "function" ? caseFileViewer() : {full: true, on: null};
+  DOC = typeof caseFileAsOf === "function" ? caseFileAsOf(V.on, V.full) : CLIENT_PROFILE_DOC;
+}
+const sec = name => (DOC.find(s => s.section.indexOf(name) === 0) || {items: []}).items;
+const by = d => V.on == null || V.on >= d;   // is something dated d (MMDD) known yet?
+const mmdd = n => String(n).padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1/$2");
+// the claim's posture in the hero: only what is known by then
+function posture(){
+  if(V.full || V.on == null) return "Liability accepted 100% · Total loss · PD-only release";
+  if(V.on < 924) return "Liability under investigation · RAV4 in storage at A-1 Metro · Rental on Angela's Harbor Point coverage";
+  if(V.on < 1001) return `Liability accepted 100% · Repairable at Riverside Collision Center${V.on >= 929 ? " · Teardown supplement pending" : ""} · Rental on Crestline's direct bill`;
+  if(V.on < 1010) return "Liability accepted 100% · Total loss · Crestline's valuation under review";
+  return "Liability accepted 100% · Total loss settled 10/09 · Release and payment next";
+}
 // amounts, dates, claim / policy / file numbers and the people who decide things, in bold amber
 const HL = /(\$[\d,]+(?:\.\d\d)?(?:\s*\/\s*\$[\d,]+)?|\b\d{2}\/\d{2}(?:\/\d{4})?\b|\b(?:CMI|HPI|PD|MVA|VR|RAF|RPPD)-[\w-]+|TRNG4RAV4XLE\d+|Michael Grant|Rachel Owens|Derek Lawson|Priya Shah|Nicole Ferris|PD-only|property-damage-only)/g;
 const hl = t => E(t).replace(HL, m => `<b class="cfp-hl">${m}</b>`);
@@ -53,12 +72,18 @@ const BODY = {
       "Bodily injury items (urgent care, MedPay, UM/UIM BI) go to Rachel Owens the same day.",
       "Use the VIN from the registration (TRNG4RAV4XLE22014) on every claim and every form."
     ])}${block("Deadlines on this file", [
-      "Storage at A-1 runs $65 a day from 09/18: move the car as soon as the release paperwork is in (it moved 09/23: $390 + tow $325 = $715).",
-      "Crestline's rental ends 3 days after its written offer: offer 10/05, rental ends 10/08.",
-      "Riverbank's 10-day payoff of $19,850.42 is good through 10/15, then $3.10 a day: payment on 10/20 needs the updated payoff ($19,865.92).",
+      by(923) ? "Storage at A-1 runs $65 a day from 09/18: move the car as soon as the release paperwork is in (it moved 09/23: $390 + tow $325 = $715)."
+        : "Storage at A-1 runs $65 a day from 09/18: move the car as soon as the release paperwork is in.",
+      by(1005) ? "Crestline's rental ends 3 days after its written offer: offer 10/05, rental ends 10/08."
+        : by(924) ? "Crestline's rental (from 09/24) runs until the repairs are complete, or 3 days after a written total-loss offer."
+        : "Angela's own Harbor Point rental coverage: $40 a day, $1,200 maximum, while Crestline investigates liability.",
+      V.full || V.on == null ? "Riverbank's 10-day payoff of $19,850.42 is good through 10/15, then $3.10 a day: payment on 10/20 needs the updated payoff ($19,865.92)."
+        : by(1005) ? "Riverbank's 10-day payoff of $19,850.42 is good through 10/15, then $3.10 a day: a payment after 10/15 needs an updated payoff."
+        : "Riverbank Auto Finance holds the lien (loan RAF-5530981): request the payoff letter early — any total-loss payment needs it.",
       "Confirm the at-fault coverage on the date of loss (09/18): the dec page from the scene ended 09/01/2026."
     ])}</div>`,
-  complex: () => list(sec("⚠ What a PD Specialist Must Catch")),
+  complex: () => V.full ? list(sec("⚠ What a PD Specialist Must Catch"))
+    : `<div class="cfp-note">🔒 This file's answer key is your trainer's. Like a real file, the documents contain real errors — a VIN that doesn't match, a policy term, a figure that's wrong — and catching them is the job: check every document against the others in the Skill Builders.</div>`,
   parties: () => `<div class="cfp-cols2">${block("Client and the other side", [
       "Client: Angela Carter · (555) 214-7730 · angela.carter@email.com · prefers texts before 5 PM (dental hygienist at Bright Smile Dental)",
       "At-fault driver: Kevin Hale (listed driver) · Vehicle owner and named insured: Linda Hale, his mother · 2015 Ford Explorer",
@@ -77,7 +102,13 @@ const BODY = {
   facts: () => `${list(sec("Facts of Loss"))}<div class="cfp-note">Liability: ${hl(sec("At-Fault Coverage").find(i => /^Liability/.test(i)) || "")}</div>`,
   timeline: () => list(sec("Claim Timeline")),
   coverage: () => `<div class="cfp-cols2">${block("At-fault: Crestline Mutual Insurance", sec("At-Fault Coverage").filter(i => !/^Liability/.test(i)))}${block("Angela's own: Harbor Point Insurance", sec("Angela's Own Coverage"))}</div>`,
-  money: () => `<div class="cfp-cols2">${block("Money on the PD file", sec("Money on the PD File"))}${block("Crestline's valuation VR-26-18840: what's wrong with it", sec("Crestline's Valuation Report"))}</div>`,
+  money: () => {
+    const m = sec("Money on the PD File");
+    const left = m.length ? block("Money on the PD file", m) : block("Money on the PD file", ["Nothing paid or offered yet."]);
+    const right = V.full ? block("Crestline's valuation VR-26-18840: what's wrong with it", sec("Crestline's Valuation Report"))
+      : by(1002) ? block("Crestline's valuation VR-26-18840", ["ACV $25,147.00 (10/02). Audit it line by line against the documents in the Day 4 Skill Builder."]) : "";
+    return `<div class="cfp-cols2">${left}${right}</div>`;
+  },
   docs: () => {
     const D = (window.PD_DOCS || []).filter(d => d.folder !== "templates");
     return `<div class="cfp-docs">${D.map(d => `<div class="cfp-doc"><span class="cfp-doc-t">${E(d.title)}</span><span class="cfp-doc-c" title="LSH CaseWorX upload category">${E(d.cms || "")}</span>${typeof pdDocUrl === "function" ? `<a class="cfp-doc-o" href="${pdDocUrl(d)}" target="_blank" rel="noopener">Open</a>` : ""}</div>`).join("")}</div>`;
@@ -100,6 +131,7 @@ const BODY = {
 };
 
 window.renderClientProfile = function(){
+  look();
   const tab = TABS.some(t => t[0] === state.cfTab) ? state.cfTab : "read";
   const T = TABS.find(t => t[0] === tab);
   return `<div class="cfp">
@@ -109,12 +141,12 @@ window.renderClientProfile = function(){
         <div class="cfp-kick">LSH Nexus · Property Damage Claims Track · Case Profile</div>
         <h1 class="cfp-name">Angela Carter — Property Damage Claim</h1>
         <div class="cfp-sub">Property Damage · Rear-end Motor Vehicle Collision · Riverview Park, ST · LSH File PD-AC-2026-014 · Crestline Claim CMI-26-0918-4471</div>
-        <div class="cfp-epi">“Liability accepted 100% · Total loss · PD-only release”</div>
+        <div class="cfp-epi">“${E(posture())}”</div>
       </div>
     </div>
     <div class="cfp-tabs" role="tablist">${TABS.map(([id, ic, lab]) => `<button type="button" role="tab" aria-selected="${id === tab}" class="cfp-tab${id === tab ? " on" : ""}" onclick="pdCaseProfile.tab('${id}')"><span>${ic}</span>${E(lab)}</button>`).join("")}</div>
     <div class="cfp-card" role="tabpanel">
-      <div class="cfp-kicker">${T[1]} ${E(T[2])}</div>
+      <div class="cfp-kicker">${T[1]} ${E(T[2])}${V.full ? "" : V.on == null ? ` <span class="cfp-asof">· the whole file (Day ${DAYS.length} complete)</span>` : ` <span class="cfp-asof">· 📅 the file as of ${mmdd(V.on)} (Day ${V.day}) — later facts appear as your days open</span>`}</div>
       <h2 class="cfp-sec-h">${E(tab === "read" ? "One claim, from intake to the final payment" : T[2])}</h2>
       <div class="cfp-body">${BODY[tab]()}</div>
     </div>
@@ -139,7 +171,7 @@ if(typeof window.afterRender === "function"){
   window.afterRender = afterRender = function(){ const v = __after.apply(this, arguments); try{ fit(); setTimeout(fit, 200); }catch(e){} return v; };
 }
 window.addEventListener("resize", () => setTimeout(fit, 50));
-window.pdCaseProfile = {TABS, fit, tab(id){ state.cfTab = id; if(typeof render === "function") render(); setTimeout(fit, 0); }};
+window.pdCaseProfile = {TABS, fit, viewer: () => (look(), V), tab(id){ state.cfTab = id; if(typeof render === "function") render(); setTimeout(fit, 0); }};
 
 const st = document.createElement("style"); st.id = "pd-case-profile"; st.textContent = `
 .cfp{display:flex;flex-direction:column;gap:12px;}
@@ -171,6 +203,7 @@ body.one-screen #app > main:has(.cfp) > :not(.cfp){flex:0 0 auto;}
 .cfp-sec-h{margin:4px 0 10px;font-size:21px;color:#1A2238;}
 .cfp-body{flex:1 1 auto;min-height:0;overflow:auto;color:#1E293B;font-size:14.5px;font-weight:500;line-height:1.6;}
 .cfp-hl{color:#B45309;font-weight:700;}
+.cfp-asof{font-weight:600;color:#64748B;letter-spacing:0;}
 .cfp-list{margin:0;padding-left:18px;columns:2 380px;column-gap:34px;}
 .cfp-list li{break-inside:avoid;margin:0 0 7px;}
 .cfp-cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;}

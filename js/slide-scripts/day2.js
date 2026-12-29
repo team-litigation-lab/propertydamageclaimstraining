@@ -96,7 +96,7 @@ window.SLIDE_SCRIPTS = Object.assign(window.SLIDE_SCRIPTS || {}, {
     "After that, tell the client what they'll pay themselves: an upgrade difference, fuel, a damage waiver, or extra days. And don't let them rent a luxury SUV \"because the other guy is paying.\"",
     "Finally, calendar the rental end date and the day the coverage maximum runs out. Otherwise the client gets the bill."
    ],
-   "ask": "Angela's coverage is $40 a day with a $1,200 maximum, and the midsize SUV costs $52 a day. What does she pay, and how could you avoid it?"
+   "ask": "Angela's coverage is $40 a day with a $1,200 maximum, and her midsize SUV is $40 a day on direct bill. Suppose she had wanted a full-size SUV at $52 a day instead, a hypothetical, not her rental: what would she pay, and how could you avoid it?"
   }
  },
  "2::Other Coverages to Spot": {
