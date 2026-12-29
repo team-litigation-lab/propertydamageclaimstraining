@@ -450,7 +450,7 @@ TOOLS.pdSetup1 = ()=>[
   {label:"Intake Packet Audit", html: part("A. Intake Packet Audit",
     "Angela Carter's PD file opened this morning. Before you open a single claim, verify the intake against the documents — not against the intake sheet's own summary. Make a call on every row.",
     scenario(`<b>Scenario:</b> Monday 09/21/2026. Angela signed the retainer at 11:05 AM (BI and PD), and her day-one photos from A-1 came in at 3:25 PM. Her 2022 RAV4 was rear-ended on Friday and is sitting at a tow yard. She has no car, two kids to get to school, and Crestline Mutual has called her twice.`)
-    + docPacket(["AC01","AC02","AC03","AC04","AC05","AC08","AC09","AC10","AC12"], "Intake packet")
+    + docPacket(["AC01","AC02","AC03","AC04","AC05","AC08","AC09","AC10","AC22"], "Intake packet")
     + flagTable("pdSetup1:flags", [
       {item:"Date & time of loss", shows:"09/18/2026 about 5:40 PM on the intake; 17:40 on the police report; towed in at 18:25.", answer:"OK", why:"Consistent across every source."},
       {item:"VIN", shows:"Intake sheet and tow invoice: TRNG4RAV4XLE22041 · registration, police report, Harbor Point dec page and the VIN-label photo: TRNG4RAV4XLE22014.", answer:"Inconsistent", why:"The registration is the source of truth — use …22014 on every claim, fix the intake, and ask A-1 to correct its invoice."},
@@ -482,13 +482,13 @@ TOOLS.pdSetup1 = ()=>[
     ], "Check my plan"))},
   {label:"First Call & Claim Setup Note", html: part("C. The first carrier call and the claim setup note",
     "Practice the call in the Call Sim, then write the LSH CaseWorX note for the claim setup exactly as it goes in the file.",
-    scenario(`<b>What the calls gave you (09/21):</b> Crestline claim <b>CMI-26-0918-4471</b>, PD adjuster <b>Derek Lawson</b>, (555) 640-2280 ext 418, dlawson@crestlinemutual.example. Policy CMI-PA-7730215 <b>renewed 09/01/2026–03/01/2027</b> (confirmed by phone; written confirmation requested). Kevin Hale is a listed driver. Liability <b>under investigation</b> — Kevin now says Angela “stopped short on a yellow”; decision expected within 3 business days of the police report. No rental until liability. Harbor Point first-party claim <b>HPI-26-55012</b> (adjuster Nicole Ferris) opened for rental: midsize SUV, Metro Car Rental, $40/day direct bill, pickup today 3:30 PM. A-1 will release the car to Riverside on 09/23 with Angela's signed authorization.`)
+    scenario(`<b>What the calls gave you (09/21):</b> Crestline claim <b>CMI-26-0918-4471</b>, PD adjuster <b>Derek Lawson</b>, (555) 640-2280 ext 418, dlawson@crestlinemutual.example. Policy CMI-PA-7730215 <b>renewed 09/01/2026–03/01/2027</b> (confirmed by phone; written confirmation requested). Kevin Hale is a listed driver. Liability <b>under investigation</b> — Kevin now says Angela “stopped short on a yellow”; decision expected within 3 business days of the police report. No rental until liability. Harbor Point first-party claim <b>HPI-26-55012</b> (adjuster Nicole Ferris) opened for rental: compact SUV, Metro Car Rental, $40/day direct bill, pickup today 3:30 PM. A-1 will release the car to Riverside on 09/23 with Angela's signed authorization.`)
     + toolStep("calls", "pdSetup1:call", "Place the <b>Property Damage</b> pack's <b>“Open the Third-Party PD Claim”</b> call (📋 Claim Setup line): get the claim number, the adjuster, coverage on the date of loss and the liability status — and handle the recorded-statement request. Log your score here.")
     + aiTask("pdSetup1:note", {
       label:"Your claim setup note (as it will read in LSH CaseWorX)",
       exercise:"Claim Setup Challenge — day-one claim setup note",
       rows:190,
-      context:"Day one (09/21/2026) of Angela Carter's PD claim. The trainee audited the intake (VIN mismatch: intake/tow invoice …22041 vs registration …22014; trim unknown (no window sticker yet; the odometer photo shows 28,412 miles); expired Crestline dec page 03/01–09/01/2026; car at A-1 at $65/day; recorded-statement requests; injuries; no rental) and made the first calls: Crestline claim CMI-26-0918-4471, adjuster Derek Lawson ext 418, renewal 09/01/2026–03/01/2027 confirmed by phone, Kevin a listed driver, liability under investigation (decision expected within 3 business days of the police report), no rental until liability; Harbor Point claim HPI-26-55012 for rental ($40/day, midsize SUV, Metro Car Rental direct bill, pickup 3:30 PM); A-1 releasing to Riverside 09/23.",
+      context:"Day one (09/21/2026) of Angela Carter's PD claim. The trainee audited the intake (VIN mismatch: intake/tow invoice …22041 vs registration …22014; trim unknown (no window sticker yet; the odometer photo shows 28,412 miles); expired Crestline dec page 03/01–09/01/2026; car at A-1 at $65/day; recorded-statement requests; injuries; no rental) and made the first calls: Crestline claim CMI-26-0918-4471, adjuster Derek Lawson ext 418, renewal 09/01/2026–03/01/2027 confirmed by phone, Kevin a listed driver, liability under investigation (decision expected within 3 business days of the police report), no rental until liability; Harbor Point claim HPI-26-55012 for rental ($40/day, compact SUV, Metro Car Rental direct bill, pickup 3:30 PM); A-1 releasing to Riverside 09/23.",
       criteria:"A strong note: (1) both claim numbers, adjusters and contact details; (2) coverage status — renewal confirmed for the date of loss, written confirmation requested; (3) liability status, what Crestline is waiting for, the evidence sent (police report, citation, witness) and the decision date; (4) the rental plan (Harbor Point $40/day now, switch to Crestline once accepted) and the pickup; (5) the vehicle move (A-1 → Riverside, 09/23) and the storage rate; (6) the corrected VIN …22014 and the request to fix the tow invoice; (7) LOR sent, recorded-statement request routed to the attorney, no direct contact; (8) injuries/MedPay/low BI limits flagged to Rachel Owens; (9) follow-up tasks with dates (liability decision, payoff letter, odometer/window-sticker photos, vehicle move). Penalize invented facts, value predictions, agreeing to a recorded statement, or no follow-up dates."
     }))},
   {label:"Client Call & LSH CaseWorX", html: part("D. The day-one client call — then set up the PD side of your case in LSH CaseWorX",
@@ -521,13 +521,16 @@ TOOLS.pdCoverage2 = ()=>[
       {item:"Kevin Hale", shows:"Listed household driver on Linda Hale's policy; no excluded drivers.", answer:"Confirmed", why:"The driver is covered under the owner's policy."},
       {item:"2015 Ford Explorer", shows:"Listed on the Crestline policy by VIN.", answer:"Confirmed", why:"The vehicle in the crash is on the policy."},
       {item:"Crestline BI limits", shows:"$25,000 each person / $50,000 each accident.", answer:"Red flag — route it", why:"Low BI limits — Angela's UIM ($50,000/$100,000) may be needed. Tell the BI team today."},
-      {item:"Crestline PD limit", shows:"$50,000 each accident; Angela is the only other vehicle.", answer:"Confirmed", why:"Enough for this loss (vehicle + rental + tow/storage + car seat ≈ $36,000)."},
+      {item:"Crestline PD limit", shows:"$50,000 each accident; Angela is the only other vehicle.", answer:"Confirmed", why:"Enough for this loss as it stands on 09/24: repairable at Crestline's $9,480.35 estimate + tow/storage $715 + car seat $289.99 + the rental ≈ $11,000–$12,000 — room to spare if the teardown finds more."},
       {item:"Harbor Point UMPD", shows:"$3,500, $250 deductible — at-fault uninsured or unidentified only.", answer:"Doesn't apply", why:"Kevin is insured."},
       {item:"Harbor Point MedPay", shows:"$5,000 each person.", answer:"Red flag — route it", why:"A medical coverage — the BI team uses it."},
-      {item:"Harbor Point GAP", shows:"Not purchased. Loan payoff ≈ $19,850.", answer:"Doesn't apply", why:"The car is worth far more than the loan — no gap to cover."},
+      {item:"Harbor Point GAP", shows:"Not purchased. Loan balance ≈ $20,000 (Angela's estimate — no payoff letter yet).", answer:"Doesn't apply", why:"The car is worth far more than the loan — no gap to cover."},
       {item:"Harbor Point rental reimbursement", shows:"$40 per day / $1,200 maximum.", answer:"Confirmed", why:"Spotted and used 09/21–09/23."},
       {item:"Crestline's liability decision", shows:"Letter 09/24: 100% accepted after the police report and the witness.", answer:"Confirmed", why:"In writing — switch the rental and set up the inspection."}
-    ], ["Confirmed","Confirm with the carrier","Red flag — route it","Doesn't apply"]))},
+    ], ["Confirmed","Confirm with the carrier","Red flag — route it","Doesn't apply"])
+    // (QA crawl 5) the Day 2 live call: "Verify the Expired Dec Page" (CRISIS_SCENARIO_SETS.pdCoverage2) — practice, logged
+    // practice:true like every Skill Builder call, never on the 🏅 Scorecard
+    + `<div style="margin-top:14px">${renderCrisisRoleplaySection("pdCoverage2", "Live call — verify the expired dec page with Crestline (practice)")}</div>`)},
   {label:"What If?", html: part("C. What if the file looked different?",
     "The same skills on five different files. Pick the best path for each.",
     flagTable("pdCoverage2:whatif", [
@@ -544,7 +547,7 @@ TOOLS.pdCoverage2 = ()=>[
       label:"Your coverage memo (to Michael Grant, cc Rachel Owens)",
       exercise:"Coverage Spotter — coverage memo",
       rows:190,
-      context:"Angela Carter PD claim after Crestline's 09/24 liability acceptance. Crestline (Linda Hale; Kevin Hale listed driver): renewed term 09/01/2026–03/01/2027 confirmed in writing; BI $25,000/$50,000; PD $50,000; no collision/rental on that policy. Harbor Point (Angela): collision $500, comprehensive $250, rental $40/$1,200 (used 09/21–09/23 = $120), towing $100, UMPD $3,500/$250 (n/a), MedPay $5,000, UIM $50,000/$100,000, no GAP (equity), loss payee Riverbank. Estimated PD exposure ≈ $36,000.",
+      context:"Angela Carter PD claim after Crestline's 09/24 liability acceptance. Crestline (Linda Hale; Kevin Hale listed driver): renewed term 09/01/2026–03/01/2027 confirmed in writing; BI $25,000/$50,000; PD $50,000; no collision/rental on that policy. Harbor Point (Angela): collision $500, comprehensive $250, rental $40/$1,200 (used 09/21–09/23 = $120), towing $100, UMPD $3,500/$250 (n/a), MedPay $5,000, UIM $50,000/$100,000, no GAP (equity: loan balance ≈ $20,000 by Angela's estimate, payoff letter requested, on a 2022 RAV4), loss payee Riverbank. PD exposure as of 09/24 (repairable): Crestline's field estimate $9,480.35 (teardown may add) + A-1 tow/storage $715 + car seat $289.99 + rental (Harbor Point $120, then Crestline $45/day during repairs) ≈ $11,000–$12,000, well within the $50,000 PD limit. Nothing later than 09/24 is known yet (no supplement, no total loss, no payoff letter) — don't penalize the trainee for not citing later figures.",
       criteria:"BLUF first (coverage confirmed, liability accepted, PD path = Crestline third-party). Lists what pays each loss (vehicle, rental before/after 09/24, tow/storage, car seat) and Harbor Point's $120 subrogation. Flags for the BI team: Crestline's low BI limits ($25,000/$50,000) + Angela's UIM ($50,000/$100,000) and MedPay ($5,000). States what doesn't apply and why (UMPD, GAP, Crestline MedPay). Notes the resolved red flag (expired dec page → renewal confirmed in writing). PD limit vs exposure. Next steps with dates. Penalize wrong coverages, missing the UIM flag, or legal conclusions/advice."
     }))}
 ];
@@ -552,36 +555,36 @@ TOOLS.pdCoverage2 = ()=>[
 /* ---------- DAY 3 · Rental, Storage & Repair Desk ---------- */
 TOOLS.pdRental3 = ()=>[
   {label:"Rental Math", html: part("A. Rental math: who pays which days?",
-    "Work it from the rental agreement and Crestline's letters. Days count both the first and the last day.",
-    docPacket(["AC11","AC13","AC16"], "Rental agreement and Crestline's letters")
+    "Work it from the rental agreement and Crestline's 09/24 letter. Riverside's supplement (09/29) puts the RAV4 near the total-loss line, so plan the rental both ways: Crestline's rental runs until the repairs are complete, or 3 days after a written total-loss offer. Days count both the first and the last day.",
+    docPacket(["AC11","AC13"], "Rental agreement and Crestline's 09/24 letter")
     + calc("pdRental3:rental", [
       Object.assign({label:"Days Harbor Point paid (09/21 – 09/23)"}, days(3)),
       {label:"Harbor Point's rental payment — its subrogation claim ($)", answer:120},
-      Object.assign({label:"Days on Crestline's direct bill (09/24 through the end date, 10/08)"}, days(15)),
-      {label:"Crestline pays for the rental ($45/day)", answer:675},
-      {label:"Angela's upgrade cost ($58 − $45 per day)", answer:195},
-      {label:"If Angela keeps the car through 10/12 with no extension, she owes ($58/day)", answer:232, method:"count the days from 10/09 to 10/12 (both included) × $58", hint:"10/09–10/12 = 4 days × $58"}
+      Object.assign({label:"If Crestline makes a written total-loss offer on Mon 10/05: days on its direct bill (09/24 through 3 days after the offer)"}, days(15)),
+      {label:"Crestline would pay for the rental ($45/day)", answer:675},
+      {label:"Angela's upgrade cost for those days ($58 − $45 per day)", answer:195},
+      {label:"…and if she then kept the car 4 more days with no extension, she would owe ($58/day)", answer:232, method:"4 days past the end date × $58", hint:"4 days × $58"}
     ], `<div class="pd-scn" style="margin:0"><b>Why it matters:</b> tell Angela her costs <i>before</i> they happen — the $13/day upgrade, fuel, and any day after the end date — and ask for extensions before the end date, in writing.</div>`))},
   {label:"Who Pays Which Charge?", html: part("B. Who pays each charge?",
     "The rental counter, the tow yard and the carrier all have rules. Sort each charge.",
     sorter("pdRental3:who", [
-      {t:"$45/day base rate, 09/24 – 10/08", z:"Crestline pays", why:"The authorized like-kind rate for the authorized period."},
+      {t:"$45/day base rate, from 09/24 to Crestline's end date", z:"Crestline pays", why:"The authorized like-kind rate for the authorized period."},
       {t:"The $13/day difference for the standard SUV upgrade", z:"Angela pays", why:"Upgrades are the renter's choice and cost."},
       {t:"Taxes and fees on the authorized $45 rate", z:"Crestline pays", why:"They come with the authorized rate."},
       {t:"Fuel at return", z:"Angela pays", why:"Fuel is the renter's responsibility."},
       {t:"A counter damage waiver at $18/day (if she had bought it)", z:"Angela pays", why:"Optional; her own policy extends to rentals — confirmed with her agent."},
-      {t:"Midsize SUV 09/21 – 09/23 at $40/day", z:"Harbor Point paid (recovers by subrogation)", why:"First-party rental while liability was pending."},
-      {t:"Days after 10/08 without an approved extension", z:"Angela pays", why:"Outside the authorization."},
+      {t:"Compact SUV 09/21 – 09/23 at $40/day", z:"Harbor Point paid (recovers by subrogation)", why:"First-party rental while liability was pending."},
+      {t:"Days after Crestline's end date without an approved extension", z:"Angela pays", why:"Outside the authorization."},
       {t:"A-1's tow ($325) and storage ($390)", z:"Crestline pays", why:"Reasonable tow and storage — paid directly to A-1 on 09/28."}
     ], ["Crestline pays","Angela pays","Harbor Point paid (recovers by subrogation)"], "Charge"))},
   {label:"Storage & the Estimate", html: part("C. The storage bill and the estimate review",
     "First the storage math — then review Crestline's field estimate line by line against the shop's findings.",
-    docPacket(["AC12","AC14","AC15","AC06"], "Tow invoice, estimate, supplement and window sticker")
+    docPacket(["AC12","AC14","AC15","AC06"], "A-1's final invoice, the estimate, the supplement and the window sticker")
     + calc("pdRental3:storage", [
       Object.assign({label:"Storage days at A-1 (09/18 – 09/23, both days counted)"}, days(6)),
       {label:"Storage charge ($65/day)", answer:390},
       {label:"Tow + storage total", answer:715},
-      {label:"What storage alone would have cost if the car had stayed at A-1 until the total-loss decision on 10/01 (both days counted)", answer:910, method:"count the days from 09/18 to 10/01 (both included) × $65", hint:"09/18 – 10/01 = 14 days × $65"}
+      {label:"What storage alone would have cost if the car had stayed at A-1 until the teardown today, 09/29 (both days counted)", answer:780, method:"count the days from 09/18 to 09/29 (both included) × $65", hint:"09/18 – 09/29 = 12 days × $65"}
     ])
     + flagTable("pdRental3:estimate", [
       {item:"Rear bumper reinforcement", shows:"Aftermarket (A/M) on a 2022 with 28,412 miles.", answer:"Ask for OEM", why:"A structural part on a late-model car — the strongest OEM argument."},
@@ -811,8 +814,11 @@ window.renderCaseDocuments = function(){
       <button class="btn btn-sm btn-ghost" onclick="openCms()">🗂 Open LSH CaseWorX</button></div>
     ${state.isAdmin ? `<div class="card" style="padding:12px 16px;margin-bottom:16px;border-left:4px solid var(--danger);font-size:12.8px">🔑 <b>Trainer view:</b> the red notes under each document are the audit key — planted errors and what a strong trainee should catch. Trainees don't see them.</div>` : ""}
     ${byFolder.map(({fo,items})=>`<div class="card pd-lib-folder" style="padding:14px 18px"><h3>${fo.icon} ${E(fo.label)} <span style="font-weight:500;color:var(--ink-soft);font-size:12px">(${items.length})</span></h3>
-      ${items.map(d=>`<div class="pd-doc-row"><div><span class="t">${E(d.title)}</span> <span style="font-size:11px;color:var(--ink-soft)">· Day ${d.day}</span><div class="d">${E(d.desc)}</div>${state.isAdmin && d.key ? `<div class="pd-key">🔑 ${E(d.key)}</div>` : ""}</div>
-        <div style="display:flex;gap:6px;align-items:center"><span class="cms">LSH CaseWorX: ${E(d.cms)}</span><a class="btn btn-ghost btn-sm" href="${pdDocUrl(d)}" target="_blank" rel="noopener">Open</a></div></div>`).join("")}</div>`).join("")}`;
+      ${items.map(d=>{ const lock = typeof pdDocLocked==="function" ? pdDocLocked(d) : 0;
+        if(lock) return `<div class="pd-doc-row pd-doc-locked" data-doc="${d.id}"><div><span class="t">${E(pdDocLockedTitle(d))}</span> <span style="font-size:11px;color:var(--ink-soft)">· Day ${d.day}</span><div class="d">🔒 Arrives on Day ${lock} — it opens when Day ${lock} does.</div></div>
+        <div style="display:flex;gap:6px;align-items:center"><span class="cms">LSH CaseWorX: ${E(d.cms)}</span><span class="btn btn-ghost btn-sm" aria-disabled="true" style="opacity:.55;cursor:not-allowed">🔒 Day ${lock}</span></div></div>`;
+        return `<div class="pd-doc-row" data-doc="${d.id}"><div><span class="t">${E(d.title)}</span> <span style="font-size:11px;color:var(--ink-soft)">· Day ${d.day}</span><div class="d">${E(d.desc)}</div>${state.isAdmin && d.key ? `<div class="pd-key">🔑 ${E(d.key)}</div>` : ""}</div>
+        <div style="display:flex;gap:6px;align-items:center"><span class="cms">LSH CaseWorX: ${E(d.cms)}</span><a class="btn btn-ghost btn-sm" href="${pdDocUrl(d)}" target="_blank" rel="noopener">Open</a></div></div>`; }).join("")}</div>`).join("")}`;
 };
 
 window.renderTrainingTools = function(){

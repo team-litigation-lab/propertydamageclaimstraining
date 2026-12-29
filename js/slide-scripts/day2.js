@@ -96,7 +96,7 @@ window.SLIDE_SCRIPTS = Object.assign(window.SLIDE_SCRIPTS || {}, {
     "After that, tell the client what they'll pay themselves: an upgrade difference, fuel, a damage waiver, or extra days. And don't let them rent a luxury SUV \"because the other guy is paying.\"",
     "Finally, calendar the rental end date and the day the coverage maximum runs out. Otherwise the client gets the bill."
    ],
-   "ask": "Angela's coverage is $40 a day with a $1,200 maximum, and her midsize SUV is $40 a day on direct bill. Suppose she had wanted a full-size SUV at $52 a day instead, a hypothetical, not her rental: what would she pay, and how could you avoid it?"
+   "ask": "Angela's coverage is $40 a day with a $1,200 maximum, and her compact SUV is $40 a day on direct bill. Suppose she had wanted a standard SUV at $58 a day instead, a hypothetical, not her rental: what would she pay, and how could you avoid it?"
   }
  },
  "2::Other Coverages to Spot": {
@@ -110,7 +110,7 @@ window.SLIDE_SCRIPTS = Object.assign(window.SLIDE_SCRIPTS || {}, {
     "After that, ask whether the at-fault driver was working at the time: commercial, delivery or rideshare. Personal policies may exclude it, and other coverage may apply.",
     "Finally, write a coverage summary: every coverage, its limit, whether it applies, and who handles it. When in doubt, list it and let the attorney rule it out."
    ],
-   "ask": "Angela has no GAP and owes $19,850. If her car is worth $30,000, does GAP matter? What if it were worth $17,000?"
+   "ask": "Angela has no GAP and thinks she owes about $20,000, with no payoff letter yet. If her car is worth $30,000, does GAP matter? What if it were worth $17,000?"
   }
  },
  "2::The Coverage Verification Call": {
