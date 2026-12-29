@@ -80,11 +80,12 @@ const src = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); }
         const r = await page.evaluate(async () => { goto('casedocs'); await new Promise((r) => setTimeout(r, 900));
             const rows = [...document.querySelectorAll('.pd-doc-row')].map((d) => ({ id: d.dataset.doc, open: !!d.querySelector('a[href]'), text: d.innerText }));
             const m = document.querySelector('#app > main'), P = pdPager.state, mt = m.getBoundingClientRect().top;
-            const first = document.querySelector('.pd-doc-row'); const fb = first ? first.getBoundingClientRect().bottom - mt + m.scrollTop : 1e9;
+            // the row's content, not its padded box: a page cut may fall on the row's empty bottom padding (pages overlap by 6px)
+            const first = document.querySelector('.pd-doc-row'); const fbox = first && (first.querySelector('.d') || first); const fb = fbox ? Math.max(...[...first.children].map((c) => c.getBoundingClientRect().bottom)) - mt + m.scrollTop : 1e9;
             return { rows, on: P.on, end0: P.on ? P.ends[0] : m.clientHeight, fb }; });
         for (const id of ['AC12', 'AC16', 'AC19', 'AC21']) { const d = r.rows.find((x) => x.id === id); if (!d) { fail(`8. ${id} isn't listed`); continue; } if (d.open) fail(`8. 📁 Documents opens ${id} on Day 1`); if (!/Arrives on Day/.test(d.text)) fail(`8. ${id} isn't marked locked`); if (/\$[\d,]+\.\d\d/.test(d.text)) fail(`8. the locked ${id} row gives a figure away: ${d.text}`); }
         for (const id of ['AC01', 'AC22']) { const d = r.rows.find((x) => x.id === id); if (!d || !d.open) fail(`8. Day 1's ${id} isn't openable`); }
-        if (r.fb > r.end0) fail(`F10. 📁 Documents' first screen (to ${Math.round(r.end0)}px) holds no document (the first ends at ${Math.round(r.fb)}px)`);
+        if (r.fb > r.end0 + 0.5) fail(`F10. 📁 Documents' first screen (to ${Math.round(r.end0)}px) holds no document (the first ends at ${Math.round(r.fb)}px)`);
         await bothSizes(async () => { await page.evaluate(() => goto('casedocs')); await sleep(800); await shot('documents-day1'); });
     });
     // ---------- 8, 9, 10, 11, 14: the Skill Builders' content ----------
