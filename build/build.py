@@ -80,6 +80,8 @@ rep('"The attorney needs the updated lien totals for the Doe file in the next 10
 rep('"A court clerk leaves a voicemail: the Answer in another matter was rejected for a missing signature page."', '"Riverside Collision Center leaves a voicemail: the supplement has sat with Crestline since yesterday (09/29) and the car is blocking a bay."')
 # QA crawl 3: the PD course has no Day 4 intake call; a Skill Builder roleplay set has one or two scenarios, not three
 rep("The Day 4 Intake Call and Live Roleplay run as real voice calls:", "Live Roleplay calls run as real voice calls:")
+# QA crawl 4 flow: the debrief note in the tiers' bands (70–84 passes)
+rep_re(r'function mindsetNote\(score\)\{\n[\s\S]*?\n\}\n', '/* the note over a graded debrief, in the tiers\' bands (QA crawl 4 flow: a passing 70–84 read "Not this way — yet") */\nfunction mindsetNote(score){\n  if(score >= 85) return "";\n  if(score >= 70) return `<div class="mindset-note"><b>Passed — now sharpen it.</b> You cleared the 70% mark. The notes below show how to lift the parts that fell short.</div>`;\n  return `<div class="mindset-note"><b>${score>=60 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=60 ? "You\'re close to the 70% mark. The notes below show the better way to handle the parts that fell short." : "This isn\'t a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;\n}\n')
 # QA crawl 4: the top tier is "Exemplary PD Specialist" (a saved "Executive Lead" shows in today's words)
 # QA crawl 3 (flow): the page is 🔥 Live Roleplay (there is no "Live Roleplay Dashboard"); the tier labels sit on the 70 pass mark
 rep("the next time they open the Live Roleplay Dashboard.", "the next time they open 🔥 Live Roleplay.", 0)

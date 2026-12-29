@@ -28,10 +28,12 @@ function kcHeld(dayId){
 }
 function gateHtml(d){
   const L = PL() ? PL().labLeft(d.id) : {t: relatedTools(d.id)[0], all: [], left: []}, t = L.t, done = L.all.length - L.left.length;
+  // (the lab's other activities aren't graded, so they don't hold the check: said here, as the agenda's "N activities (M graded)")
+  const nAll = PL() && t && PL().acts ? PL().acts(t.id).length : L.all.length, extra = nAll - L.all.length;
   return `<div class="card pdr-gate" role="status">
     <div class="pdr-kick">🛠 Before the Knowledge Check</div>
     <h3 class="pdr-h">Finish Day ${d.id}'s Practice Lab first</h3>
-    <p class="pdr-p">Each day runs lessons → 🧪 Practice Lab → ✍️ Knowledge Check. The Knowledge Check opens once every activity of today's Practice Lab${t ? ` (${E(t.icon)} ${E(t.title)})` : ""} is checked. <b>${done} of ${L.all.length} done.</b></p>
+    <p class="pdr-p">Each day runs lessons → 🧪 Practice Lab → ✍️ Knowledge Check. The Knowledge Check opens once every graded activity of today's Practice Lab${t ? ` (${E(t.icon)} ${E(t.title)})` : ""} is checked${extra > 0 ? ` — ${L.all.length} of its ${nAll} are graded; the other${extra === 1 ? " isn't" : "s aren't"} needed for the check` : ""}. <b>${done} of ${L.all.length} graded done.</b></p>
     <ol class="pdr-list">${L.all.map(x => `<li class="${x.done ? "done" : ""}"><span class="pdr-n">${x.wait ? "⏳" : x.done ? "✓" : x.i + 1}</span><b>${E(x.label)}</b>
         <em>${x.wait ? "⏳ Handed in · grading automatically" : x.done ? `${x.v}%` : "Not checked yet"}</em>
         ${x.done ? "" : `<button type="button" class="btn btn-primary btn-sm" onclick="pdPracticeLab.open('${E(t.id)}',${x.i})">▶ Start</button>`}</li>`).join("")}</ol>

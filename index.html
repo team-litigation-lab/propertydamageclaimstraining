@@ -1792,6 +1792,11 @@ body.tap-moving [ondrop]{outline:2px dashed rgba(219,132,55,.55);outline-offset:
 .resume-btn span{font-weight:600;opacity:.9;font-size:12.5px;}
 .mindset-note{background:rgba(255,244,232,.62);border-left:4px solid var(--orange);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13.5px;}
 .mindset-note b{color:var(--orange-deep);}
+.rp-rapid-card.rp-has-report > p, .rp-rapid-card.rp-has-report #rpEndBtn{display:none !important;}
+.rp-assigned-flag{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:7px 14px;border-radius:999px;border:2px solid #DB8437;background:#FFF4E5;color:#1E2340;font:800 13.5px 'Inter',system-ui,sans-serif;cursor:pointer;white-space:nowrap;}
+.rp-assigned-flag span{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700;}
+.rp-assigned-flag b{flex:0 0 auto;color:#A34E14;}
+.rp-assigned-flag:hover{background:#FFE8C7;}
 
 .dash-side .rank-card .num span{font-size:14px;color:#9EA3BD;font-family:inherit;}
 .dash-side .rank-card .sub{font-size:11px;color:#9EA3BD;margin-top:6px;}
@@ -2169,6 +2174,9 @@ em.warn{font-style:normal;color:var(--danger);}
 @media(max-width:1200px){.audit-strip{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:760px){.audit-strip{grid-template-columns:1fr 1fr;}}
 @media(max-width:760px){.cert-settings-grid{grid-template-columns:1fr !important;} .cert-settings-grid input{min-width:0;width:100%;box-sizing:border-box;}}
+/* the six signatory boxes wrap to the width there is (QA crawl 4 flow: at 1366 the 6th, the GM's title, ran off the card) */
+html body .cert-settings-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr)) !important;}
+html body .cert-settings-grid input{min-width:0 !important;width:100% !important;box-sizing:border-box !important;}
 
 .tool-card.locked{opacity:.62;cursor:not-allowed;filter:grayscale(.35);}
 .tool-card.locked .module-head{background:linear-gradient(135deg,#7A7F96,#9CA0B3) !important;}
@@ -6566,6 +6574,9 @@ const ROLEPLAY_MODES = [
    Dashboard). A call can't be resumed mid-call: its address reopens the step that starts it. */
 function rpHubPath(){
   const rp = state.rpHub || {};
+  // (a 🎲 Quick Practice call's page after a reload, Back or Forward keeps its own address: QA crawl 4 flow — it became
+  // #/crisisroleplay, a new history entry, so Forward never came back)
+  if(rp.quick && !rp.categoryId) return "quick";
   return [rp.categoryId, rp.topicId, rp.topicId && rp.modeId].filter(Boolean).map(encodeURIComponent).join("/");
 }
 function rpHubFromPath(path){
@@ -6578,6 +6589,8 @@ function rpHubFromPath(path){
 }
 window.rpHubPath = rpHubPath; window.rpHubFromPath = rpHubFromPath;
 /* A call opened from a 🧪 Practice day button keeps a way back to that day (state.rpFrom, set by js/pd-practice.js pxRoleplay). */
+/* (opened from a 🧪 Practice day it is the one way back on each hub step and on the call — QA crawl 4 flow: "← Tow Yards"
+   and "← All Roleplays" stood beside it; the step's own back button shows otherwise) */
 function rpPracticeBack(){
   const f = state.rpFrom;
   return f && f.day ? `<button class="btn btn-ghost btn-sm rp-back-practice" onclick="rpBackToPractice()">&larr; Back to Practice · Day ${esc(String(f.day))}</button>` : "";
@@ -6606,6 +6619,21 @@ function rpAssignmentCard(){
 /* A trainee practises a call once its day is open, as on 🧪 Practice and 🎲 Quick Practice (QA crawl 3: the hub and a
    deep link let a Day 1 trainee start any day's call). The day that opens a situation (js/pd-practice.js PLAN), or 0
    when it is open: always for a trainer and in 👁 Trainee view, and for the situation a trainer assigned. */
+/* 🧑‍🏫 the assignment flag on the Dashboard and 🧪 Practice (QA crawl 4 flow: it showed only on the hub's first step);
+   it goes when the call is done, as the hub's card does */
+function rpAssignedLabel(){ const a = state.assignedRoleplay; if(!a || state.isAdmin) return ""; const f = rpFindTopic(a.topicId, a.categoryId); return f ? f.topic.label : ""; }
+function rpAssignedFlag(cls){
+  const l = rpAssignedLabel(); if(!l) return "";
+  return `<button type="button" class="rp-assigned-flag ${cls||""}" onclick="rpOpenAssigned()" title="Assigned by your trainer: ${esc(l)} — start it now">🧑‍🏫 Assigned by your trainer:<span>${esc(l)}</span><b>Start →</b></button>`;
+}
+function rpOpenAssigned(){
+  const a = state.assignedRoleplay; if(!a) return;
+  const f = rpFindTopic(a.topicId, a.categoryId);
+  if(!f){ toast("This assigned situation isn't available in this course any more — ask your trainer to assign another one."); return; }
+  state.rpFrom = null; state.rpHub = {step:"mode", categoryId: f.category.id, topicId: f.topic.id};
+  goto("crisisroleplay");
+}
+Object.assign(window, {rpAssignedLabel, rpAssignedFlag, rpOpenAssigned});
 function rpTopicLockDay(topic){
   if(!topic || state.isAdmin || state.adminPreview) return 0;
   const a = state.assignedRoleplay; if(a && a.topicId===topic.id) return 0;
@@ -6661,7 +6689,7 @@ function renderCrisisRoleplayHub(){
 
   if(rp.step==="topic" || !rp.topicId){
     return `
-      <div class="rp-hub-back"><button class="btn btn-ghost btn-sm" onclick="rpBackToCategories()">&larr; All Categories</button>${rpPracticeBack()}</div>
+      <div class="rp-hub-back">${rpPracticeBack() || `<button class="btn btn-ghost btn-sm" onclick="rpBackToCategories()">&larr; All Categories</button>`}</div>
       <h2 class="section-title">${category.icon} ${esc(category.label)}</h2>
       <p style="font-size:13px;color:var(--ink-soft);max-width:70ch;margin:0 0 14px;">Pick the specific situation you want to practice.</p>
       ${rp.lockNote ? `<div class="rp-lock-note" role="status">${esc(rp.lockNote)}</div>` : ""}
@@ -6680,7 +6708,7 @@ function renderCrisisRoleplayHub(){
   const topic = category.topics.find(t=>t.id===rp.topicId);
   if(rp.step==="mode" || !rp.modeId){
     return `
-      <div class="rp-hub-back"><button class="btn btn-ghost btn-sm" onclick="rpBackToTopics()">&larr; ${esc(category.label)}</button>${rpPracticeBack()}</div>
+      <div class="rp-hub-back">${rpPracticeBack() || `<button class="btn btn-ghost btn-sm" onclick="rpBackToTopics()">&larr; ${esc(category.label)}</button>`}</div>
       <h2 class="section-title">${esc(topic.label)}</h2>
       <p class="rp-topic-who rp-mode-who">${rpWhoLine(topic)}</p>
       <p style="font-size:13px;color:#37394A;max-width:90ch;margin:0 0 6px;">${esc(topic.context)}</p>
@@ -6700,7 +6728,7 @@ function renderCrisisRoleplayHub(){
 
   // persona selection
   return `
-    <div class="rp-hub-back"><button class="btn btn-ghost btn-sm" onclick="rpBackToModes()">&larr; Choose a Different Mode</button>${rpPracticeBack()}</div>
+    <div class="rp-hub-back">${rpPracticeBack() || `<button class="btn btn-ghost btn-sm" onclick="rpBackToModes()">&larr; Choose a Different Mode</button>`}</div>
     <h2 class="section-title">${esc(topic.label)}</h2>
     <p style="font-size:13px;color:var(--ink-soft);max-width:70ch;margin:0 0 14px;">Who's on the other end of this one?</p>
     <div class="rp-mode-grid">
@@ -7190,6 +7218,8 @@ function rpSyncControls(){
   if(end){ end.disabled = !!s.grading; end.textContent = s.grading ? "Grading…" : s.report ? "Show My Debrief" : s.part===2 ? "Get Full-Session Debrief" : "End & Get Debrief"; }
   if(rs) rs.disabled = !!s.grading;
   const card = document.querySelector(".rp-call-card"); if(card) card.classList.toggle("rp-ended", !!(s.ended && (s.report || s.grading || document.querySelector("#rpDebrief > *"))));
+  // 2-Part, Part 2: once the debrief shows, "Ready for feedback…" and its button go (QA crawl 4 flow: they sat above the score)
+  const rc = document.querySelector(".rp-rapid-card"); if(rc) rc.classList.toggle("rp-has-report", !!s.report);
 }
 
 function renderOpenRoleplay(){
@@ -7205,7 +7235,7 @@ function renderOpenRoleplay(){
   const can = rpCanSend(s);
   return `<div class="rp-call">
     <div class="rp-session-header">
-      <div class="rp-session-back"><button class="btn btn-ghost btn-sm" onclick="rpExitToHub()">&larr; All Roleplays</button>${rpPracticeBack()}</div>
+      <div class="rp-session-back">${rpPracticeBack() || `<button class="btn btn-ghost btn-sm" onclick="rpExitToHub()">&larr; All Roleplays</button>`}</div>
       <div class="rp-session-title">
         <div class="rp-session-tag">${s.category.icon} ${esc(s.category.label)} · ${esc(s.mode.label)}${s.persona ? ` · with ${esc(s.persona.label)}` : ""}${s.isQuickPractice ? ` · 🎲 Quick Practice` : ""}</div>
         <h2 style="margin:2px 0 0;color:var(--navy);">${esc(s.topic.label)}</h2>
@@ -7509,14 +7539,14 @@ function renderRapidDelegationPart(s){
   const restart = `<button class="btn btn-ghost btn-sm" id="rpRestartBtn" ${s.grading ? "disabled" : ""} onclick="rpRestart()">Restart</button>`;
   return `<div class="rp-call rp-rapid">
     <div class="rp-session-header">
-      <div class="rp-session-back"><button class="btn btn-ghost btn-sm" onclick="rpExitToHub()">&larr; All Roleplays</button>${rpPracticeBack()}</div>
+      <div class="rp-session-back">${rpPracticeBack() || `<button class="btn btn-ghost btn-sm" onclick="rpExitToHub()">&larr; All Roleplays</button>`}</div>
       <div class="rp-session-title">
         <div class="rp-session-tag">${s.category.icon} Part 2: Rapid Delegation</div>
         <h2 style="margin:2px 0 0;color:var(--navy);">${done ? "All Tasks Handled" : `Task ${s.rapidIndex+1} of ${s.rapidTasks.length}`}${s.rapidDate ? ` <small style="font-size:.6em;color:var(--ink-soft);font-weight:600;">· ${esc(s.rapidDate)}</small>` : ""}</h2>
       </div>
     </div>
     ${!s.rapidTasks.length ? `<div class="ai-loading">Generating your rapid-fire tasks…</div>` : done ? `
-      <div class="card rp-call-card rp-ended rp-rapid-card" style="padding:18px 20px;">
+      <div class="card rp-call-card rp-ended rp-rapid-card${s.report ? " rp-has-report" : ""}" style="padding:18px 20px;">
         <p style="font-size:13px;color:#37394A;margin:0;">You handled all ${s.rapidTasks.length} tasks. Ready for feedback on how you did across the full session?</p>
         <div class="rp-call-actions" style="margin-top:10px;">${restart}<button class="btn btn-navy btn-sm" id="rpEndBtn" ${s.grading ? "disabled" : ""} onclick="rpEndDebrief()">${s.grading ? "Grading…" : s.report ? "Show My Debrief" : "Get Full-Session Debrief"}</button></div>
         <div id="rpDebrief" class="rp-debrief" style="margin-top:14px;">${s.report ? s.reportHtml : ""}</div>
@@ -8408,10 +8438,12 @@ function bookmarkView(){
    Tabs stay in sync: when one tab saves, the others pick the change up (the
    browser's "storage" event), so an older tab never overwrites newer progress.
    ============================================================ */
-const ROUTE_VIEWS = ["dashboard","practice","activities","notes","clientprofile","handouts","tasks","crisisroleplay","facilitatorguide"];
+// (🧰 All tools has its own, #/tools — QA crawl 4 flow: a reload opened the Dashboard and Back / Forward skipped it)
+const ROUTE_VIEWS = ["dashboard","practice","activities","notes","clientprofile","handouts","tasks","crisisroleplay","facilitatorguide","tools"];
 const routeViews = ()=>ROUTE_VIEWS.concat(window.EXTRA_ROUTE_VIEWS||[]);   // a course build can add its own pages
 function routeHash(){
-  if(state.view==="day" && state.dayId) return "#/day/"+state.dayId;
+  // (the Knowledge Check and its result have their own: a reload, Back or Forward returns to them — QA crawl 4 flow)
+  if(state.view==="day" && state.dayId) return "#/day/"+state.dayId + (state.dayViewMode==="knowledgeCheck" ? (state.quizSubmitted ? "/result" : "/check") : "");
   if(state.view==="tool" && state.toolId) return "#/tool/"+encodeURIComponent(state.toolId);
   // 🔥 Live Roleplay: each hub step has its own address; a live call's reopens the step that starts it (…/call)
   if(state.view==="crisisroleplay"){ const p = typeof rpHubPath==="function" ? rpHubPath() : ""; return "#/crisisroleplay" + (p ? "/" + p : ""); }
@@ -8454,7 +8486,10 @@ function syncRouteHash(){
   // Back / Forward buttons (and the in-page "← Back to …" button) return to the previous page.
   const from = String(location.hash||""), depth = routeDepth();
   try{
-    if((from.indexOf("#/")===0 || (history.state && history.state.lshView)) && !state.resumePending){
+    // (a call's address reopened by Back / Forward or a reload shows the hub step that starts it: the same entry, so
+    // Forward and Back still line up — QA crawl 4 flow)
+    const callOf = /^#\/crisisroleplay\/.*\/call$/.test(from) && from.slice(0, -5)===h;
+    if((from.indexOf("#/")===0 || (history.state && history.state.lshView)) && !state.resumePending && !callOf){
       routeTrailSet(depth+1, h);
       history.pushState({lshDepth:depth+1}, "", location.pathname + location.search + h);
     }else{
@@ -8468,7 +8503,7 @@ function routeDepth(){ const st = history.state; return (st && typeof st.lshDept
 function routeTrail(){ try{ const t = JSON.parse(sessionStorage.getItem("lsh_route_trail")||"[]"); return Array.isArray(t) ? t : []; }catch(e){ return []; } }
 function routeTrailSet(depth, h){ const t = routeTrail().slice(0, depth); t[depth] = h; try{ sessionStorage.setItem("lsh_route_trail", JSON.stringify(t.slice(-60))); }catch(e){} }
 const ROUTE_LABELS = {dashboard:"Dashboard", practice:"Skill Builders", activities:"Activities", notes:"My Notes", clientprofile:"Client Profile", handouts:"Handouts",
-  tasks:"Tasks", crisisroleplay:"Live Roleplay", orientation:"Orientation", facilitatorguide:"Facilitator Guide"};
+  tasks:"Tasks", crisisroleplay:"Live Roleplay", tools:"All tools", orientation:"Orientation", facilitatorguide:"Facilitator Guide"};
 function routeLabel(h){
   const m = String(h||"").match(/^#\/([a-z]+)(?:\/([^/?#]+))?/i);
   if(!m) return "";
@@ -8481,8 +8516,9 @@ function navBackTarget(){
   const d = routeDepth(); if(d<1) return "";
   const prev = routeTrail()[d-1] || "";
   if(!prev || prev===routeHash()) return "";
-  // The page already has a link back to this place (Day → roadmap, activity → Skill Builders).
-  if(state.view==="day" && prev==="#/dashboard") return "";
+  // The page already has a link back to this place (Day → roadmap, activity → Skill Builders). A day's screens each have
+  // their own one way back (QA crawl 4 flow: "← Back to Day 1", "← Back to Claim Setup Challenge" stacked over it).
+  if(state.view==="day") return "";
   if(state.view==="tool" && prev==="#/practice") return "";
   // (the Live Roleplay hub's steps and its calls have their own back buttons)
   if((state.view==="crisisroleplay" || state.view==="openroleplay") && /^#\/crisisroleplay/.test(prev)) return "";
@@ -8505,7 +8541,7 @@ function parseRouteHash(){
   const m = String(location.hash||"").match(/^#\/([a-z]+)(?:\/([^/?#]+))?/i);
   if(!m) return null;
   const view = m[1], id = m[2] ? decodeURIComponent(m[2]) : null;
-  if(view==="day"){ const n = parseInt(id,10); return DAYS.some(d=>d.id===n) ? {view, id:n} : null; }
+  if(view==="day"){ const n = parseInt(id,10), sub = (String(location.hash).match(/^#\/day\/\d+\/(check|result)\b/i)||[])[1]; return DAYS.some(d=>d.id===n) ? {view, id:n, sub: sub ? sub.toLowerCase() : null} : null; }
   if(view==="tool") return PRACTICE_TOOLS.some(t=>t.id===id) ? {view, id} : null;
   if(view==="crisisroleplay"){ const p = String(location.hash||"").match(/^#\/crisisroleplay\/?([^?#]*)/i); return {view, id: p ? p[1] : ""}; }
   return routeViews().includes(view) ? {view, id:null} : null;
@@ -8530,7 +8566,46 @@ function openRouteFromHash(){
     return true;
   }
   goto(r.view, r.id);
+  if(r.view==="day" && r.sub) kcOpenFromRoute(r.id, r.sub);
   return true;
+}
+/* ---------- ✍️ the Knowledge Check's own addresses (QA crawl 4 flow) ----------
+   #/day/N/check is the check, #/day/N/result its result. The answers so far are saved as they are picked ("kc-draft",
+   this browser, per trainee and day), so a reload, Back or Forward brings the check back where it was; the last result's
+   answers ("kc-last") bring the result screen and its answer review back. A submit or a retake clears the draft. */
+function kcStoreRead(key){ let v = mem[key]; if(v===undefined){ try{ v = JSON.parse(localStorage.getItem("lsh_"+key)||"null"); }catch(e){ v = null; } } return v && typeof v==="object" ? v : {}; }
+function kcWho(){ return state.isAdmin ? "admin" : String(state.traineeId||""); }
+function kcDraft(dayId){ const all = kcStoreRead("kc-draft"), dr = all[dayId]; return dr && dr.who===kcWho() && dr.answers && typeof dr.answers==="object" ? dr : null; }
+function kcSaveDraft(){
+  if(state.view!=="day" || state.dayViewMode!=="knowledgeCheck" || state.quizSubmitted) return;
+  const all = kcStoreRead("kc-draft");
+  if(Object.keys(state.quizAnswers||{}).length) all[state.dayId] = {who:kcWho(), answers:Object.assign({}, state.quizAnswers), qi:state.quizQuestionIndex||0, at:Date.now()};
+  else delete all[state.dayId];
+  storeSet("kc-draft", all);
+}
+function kcClearDraft(dayId){ const all = kcStoreRead("kc-draft"); if(all[dayId]){ delete all[dayId]; storeSet("kc-draft", all); } }
+function kcSaveLast(dayId){ const all = kcStoreRead("kc-last"); all[dayId] = {who:kcWho(), answers:Object.assign({}, state.quizAnswers), score:state.lastScore, correct:state.lastCorrect, total:state.lastTotal, passed:state.lastPassed, at:Date.now()}; storeSet("kc-last", all); }
+// the address changes without a new history entry (the check → its result: Back goes to the lesson, not an empty check)
+function routeReplaceHash(){
+  if(!state.routeReady) return;
+  const h = routeHash(); if(!h || location.hash===h) return;
+  routeTrailSet(routeDepth(), h);
+  try{ history.replaceState(Object.assign({}, history.state||{}), "", location.pathname + location.search + h); }catch(e){}
+}
+function kcOpenFromRoute(dayId, sub){
+  const d = DAYS.find(x=>x.id===dayId); if(!d || state.view!=="day") return;
+  state.dayViewMode = "knowledgeCheck"; state.slideInterstitial = null;
+  if(sub==="result"){
+    const last = kcStoreRead("kc-last")[dayId];
+    if(last && last.who===kcWho() && last.answers){
+      state.quizAnswers = Object.assign({}, last.answers); state.quizSubmitted = true;
+      state.lastScore = last.score; state.lastCorrect = last.correct; state.lastTotal = last.total; state.lastPassed = !!last.passed;
+      render(); renderAnswerFeedback(d); return;
+    }
+    if(state.progress && state.progress[dayId]){ reviewMyScore(dayId); return; }
+  }
+  state.quizSubmitted = false; state.quizAnswers = {}; state.quizQuestionIndex = 0;   // (renderQuiz brings the saved answers back)
+  render();
 }
 function openRouteInNewTab(hash){ window.open(location.pathname + location.search + hash, "_blank"); }
 // Back / Forward onto a page without an address (its entry has no hash): open that page again.
@@ -9225,8 +9300,10 @@ function renderDay(id){
       </div>`;
   }
   const prog = state.progress[id];
+  // one way back on each screen (QA crawl 4 flow: up to four): the agenda has its ← Dashboard, the Knowledge Check its
+  // ← Back to Day N lessons, the lessons ← Back to roadmap (the page's "← Back to …" row isn't drawn on a day: navBackTarget)
   const compactHead = `
-    <a class="back-link" onclick="goto('dashboard')">&larr; Back to roadmap</a>
+    ${state.dayViewMode==="intro" || state.dayViewMode==="knowledgeCheck" ? "" : `<a class="back-link" onclick="goto('dashboard')">&larr; Back to roadmap</a>`}
     <div class="day-head-compact">
       <span class="dhc-eyebrow">Day ${d.id} of ${DAYS.length}</span>
       <span class="dhc-title">${esc(d.title)}</span>
@@ -9238,7 +9315,7 @@ function renderDay(id){
       <h2 class="section-title" id="knowledgeCheckAnchor">Knowledge Check <span class="tag">${d.quiz.length} QUESTIONS</span></h2>
       ${prog&&prog.done ? `<div class="card" style="padding:16px 20px;margin-bottom:16px;font-size:13.5px;color:var(--ink-soft);">You already passed this check on ${fmtDate(prog.date)} with a score of <b style="color:var(--navy);">${prog.score}%</b>. You can retake it any time — your best score is kept.</div>`:""}
       <div id="quizWrap">${renderQuiz(d)}</div>
-      <button class="btn btn-ghost btn-sm" style="margin-top:16px;" onclick="backToSlidesFromKnowledgeCheck()">&larr; Back to lessons</button>
+      <button class="btn btn-ghost btn-sm" style="margin-top:16px;" onclick="backToSlidesFromKnowledgeCheck()">&larr; Back to Day ${d.id} lessons</button>
       <button class="btn btn-ghost btn-sm" style="margin-top:16px;" onclick="openRouteInNewTab('#/day/${d.id}')" title="Keep this Knowledge Check open and review the lesson slides side by side">📑 Review lessons in a new tab</button>
     `;
   }
@@ -9940,6 +10017,7 @@ function renderQuiz(d){
   if(state.quizSubmitted){
     return renderQuizResult(d);
   }
+  if(!Object.keys(state.quizAnswers||{}).length){ const dr = kcDraft(d.id); if(dr){ state.quizAnswers = Object.assign({}, dr.answers); state.quizQuestionIndex = Math.min(dr.qi||0, d.quiz.length-1); } }
   const qi = Math.min(state.quizQuestionIndex||0, d.quiz.length-1);
   const q = d.quiz[qi];
   const isLast = qi === d.quiz.length-1;
@@ -9961,7 +10039,7 @@ function renderQuiz(d){
       </div>
     </div>
     <div class="quiz-nav">
-      <button class="btn btn-ghost" ${qi===0?'disabled':''} onclick="goToQuizQuestion(${qi-1})">&larr; Back</button>
+      <button class="btn btn-ghost" ${qi===0?'disabled':''} onclick="goToQuizQuestion(${qi-1})">&larr; Previous question</button>
       ${isLast
         ? `<button class="btn btn-primary" style="padding:13px 28px;" ${state.quizSubmitting?'disabled':''} onclick="submitQuiz(${d.id})">Submit Knowledge Check</button>`
         : `<button class="btn btn-primary" style="padding:13px 28px;" ${answered?'':'disabled'} onclick="goToQuizQuestion(${qi+1})">Next &rarr;</button>`}
@@ -9969,13 +10047,13 @@ function renderQuiz(d){
   `;
 }
 function goToQuizQuestion(i){
-  state.quizQuestionIndex = i;
+  state.quizQuestionIndex = i; kcSaveDraft();
   document.getElementById("quizWrap").innerHTML = renderQuiz(DAYS.find(d=>d.id===state.dayId));
   window.scrollTo({top:0, behavior:"smooth"});
 }
 window.goToQuizQuestion = goToQuizQuestion;
 function setAnswer(qi, oi){
-  state.quizAnswers[qi]=oi;
+  state.quizAnswers[qi]=oi; kcSaveDraft();
   const wrap = document.getElementById("quizWrap");
   if(wrap) wrap.innerHTML = renderQuiz(DAYS.find(d=>d.id===state.dayId));
 }
@@ -10005,6 +10083,7 @@ async function submitQuiz(dayId){
       history: [...prevHistory, {score, passed, date: new Date().toISOString()}]
     };
     state.progress[dayId]=newRecord;
+    kcClearDraft(dayId); kcSaveLast(dayId); routeReplaceHash();
     logWork({kind:"quiz", dayId, label:`Day ${dayId} Knowledge Check`, score, correct, total, missed: d.quiz.map((q,i)=>state.quizAnswers[i]!==q.a ? q.q : null).filter(Boolean).slice(0,6)});
     setTimeout(()=>autoReviewDay(dayId), 3000);
     await storeSet("day-progress", state.progress);
@@ -10061,6 +10140,9 @@ function renderQuizResult(d){
   const short = need - lastCorrect;
   const msg = lastPassed ? passMsgs[Math.floor(Math.random()*passMsgs.length)] : failMsgs[short <= 2 ? 2 : short <= 4 ? 1 : 0];
   const history = (state.progress[d.id] && state.progress[d.id].history) || [];
+  // the answer review comes back with the result whenever the page draws again (a reload of #/day/N/result, a refresh of
+  // the page under it), not only right after Submit
+  if(Object.keys(state.quizAnswers||{}).length) setTimeout(()=>{ const el = document.getElementById("answerFeedback"); if(el && !el.innerHTML.trim() && state.quizSubmitted && state.dayId===d.id) renderAnswerFeedback(d); }, 0);
   return `
     <div class="card quiz-result">
       ${sealSvg({size:84,label:lastScore+"%",done:lastPassed})}
@@ -10071,7 +10153,7 @@ function renderQuizResult(d){
       <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;">
         <button class="btn btn-ghost" onclick="retakeQuiz(${d.id})">Retake Quiz</button>
         <button class="btn btn-ghost" onclick="downloadQuizResultPdf(${d.id})">⬇ Download PDF</button>
-        <button class="btn btn-ghost" onclick="returnToLessonCard(${d.id})">Return to Progress</button>
+        <button class="btn btn-ghost" onclick="returnToLessonCard(${d.id})">Back to Day ${d.id} lessons</button>
         ${d.id<DAYS.length ? (dayUnlocked(d.id+1)
             ? `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Continue to Day ${d.id+1} &rarr;</button>`
             : `<button class="btn btn-primary" onclick="goToNextDay(${d.id})">Do the Day ${d.id} Skill Builders to unlock Day ${d.id+1} &rarr;</button>`) : ""}
@@ -10129,6 +10211,7 @@ function goToNextDay(dayId){
 window.goToNextDay = goToNextDay;
 function retakeQuiz(dayId){
   state.quizAnswers={}; state.quizQuestionIndex=0; state.quizSubmitted=false;
+  kcClearDraft(dayId); routeReplaceHash();
   document.getElementById("quizWrap").innerHTML = renderQuiz(DAYS.find(x=>x.id===dayId));
 }
 window.retakeQuiz = retakeQuiz;
@@ -10410,9 +10493,11 @@ function gradeTierFor(score){
 function displayTier(t){ return t==="Requires Remediation" ? "Not Yet — Keep Building" : t==="Proficient Assistant" ? "Proficient Specialist" : t==="Executive Lead" ? "Exemplary PD Specialist" : (t||""); }
 /* green from 85, amber from the 70 pass mark, red below it — the debrief's tier and a trainer's averages alike */
 function passColor(score){ return score==null ? "var(--ink-soft)" : score >= 85 ? "var(--success)" : score >= 70 ? "var(--orange)" : "var(--danger)"; }
+/* the note over a graded debrief, in the tiers' bands (QA crawl 4 flow: a passing 70–84 read "Not this way — yet") */
 function mindsetNote(score){
   if(score >= 85) return "";
-  return `<div class="mindset-note"><b>${score>=65 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=65 ? "You're close. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
+  if(score >= 70) return `<div class="mindset-note"><b>Passed — now sharpen it.</b> You cleared the 70% mark. The notes below show how to lift the parts that fell short.</div>`;
+  return `<div class="mindset-note"><b>${score>=60 ? "Not this way — yet." : "Not yet — not no."}</b> ${score>=60 ? "You're close to the 70% mark. The notes below show the better way to handle the parts that fell short." : "This isn't a fail stamp. It shows exactly what to build next — work through the notes below and try again."}</div>`;
 }
 const GRADE_TIER_COLOR = {
   "Exemplary PD Specialist": "var(--success)",
@@ -10883,17 +10968,19 @@ function wizardGoTo(i, keepScroll){
   if(!keepScroll) window.scrollTo({top:0, behavior:"smooth"});
 }
 window.wizardGoTo = wizardGoTo;
-/* Bottom navigation for every lab: ← Back to Progress (the one way back, on every part) · ← Previous · Next: <next activity>;
-   the last activity's primary button is ✓ Back to Progress itself (a Practice Lab's is Next: Knowledge Check, js/pd-practice-lab.js) */
+/* Bottom navigation for every lab: ← Back to Day N lessons (the one way back, on every part) · ← Previous · Next: <next activity>;
+   the last activity's primary button is ✓ Back to Day N lessons itself (a Practice Lab's is Next: Knowledge Check, js/pd-practice-lab.js).
+   (QA crawl 4 flow: it read "Back to Progress" and opened the lessons: it says where it goes) */
 const progressGo = dayId => dayId ? `returnToLessonCard(${dayId})` : `goto('practice')`;
+const progressLabel = dayId => dayId ? `Back to Day ${dayId} lessons` : `Back to Practice`;
 function wizardNavHtml(i){
   const labels = toolState.wizardLabels || [], n = labels.length, dayId = toolState.wizardDayId;
   return `
-      ${i<n-1 ? `<button class="btn btn-ghost nav-progress" onclick="${progressGo(dayId)}">&larr; Back to Progress</button>` : ""}
+      ${i<n-1 ? `<button class="btn btn-ghost nav-progress" onclick="${progressGo(dayId)}">&larr; ${progressLabel(dayId)}</button>` : ""}
       <button class="btn btn-ghost" ${i===0?'disabled':''} onclick="wizardGoTo(${i-1})">&larr; Previous</button>
       <span class="wizard-nav-counter">${i+1} / ${n}</span>
       ${i<n-1 ? `<button class="btn btn-primary" onclick="wizardGoTo(${i+1})">Next: ${esc(labels[i+1]||"")} &rarr;</button>`
-              : `<button class="btn btn-primary" onclick="${progressGo(dayId)}">✓ Back to Progress</button>`}
+              : `<button class="btn btn-primary" onclick="${progressGo(dayId)}">✓ ${progressLabel(dayId)}</button>`}
     `;
 }
 /* ============================================================
@@ -14128,7 +14215,7 @@ async function assignRoleplayToTrainee(traineeId){
     if(idx!==-1) state.adminData[idx] = rec;
     const wrap = document.getElementById("adminRowsWrap"); if(wrap) wrap.innerHTML = renderAdminRows();
   }
-  toast(`Assigned "${topic.label}" to ${rec.name||"trainee"}.`);
+  toast(`Assigned “${String(topic.label).replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")}” to ${rec.name||"trainee"}.`);   // (one pair of quotes: some labels carry their own — QA crawl 4 flow)
 }
 window.assignRoleplayToTrainee = assignRoleplayToTrainee;
 async function clearAssignedRoleplay(traineeId){
@@ -15806,9 +15893,9 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="js/deck-pages.js?v=c9e7caaf"></script>
 <script src="js/pd-canva.js?v=8"></script>
 <script src="js/pd-deck-style.js?v=2"></script>
-<script src="js/pd-practice-lab.js?v=9"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
+<script src="js/pd-practice-lab.js?v=10"></script>   <!-- 🧪 the Practice Lab, the CM / EA-PA way: its own step after the deck (not a slide), and the Practice Lab page -->
 <script src="js/pd-caseworx-cases.js?v=3"></script>   <!-- 🗂 each trainee's assigned PD case file from the LSH CaseWorX Training Library, worked in every day's Practice Lab -->
-<script src="js/pd-routing.js?v=3"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
+<script src="js/pd-routing.js?v=4"></script>   <!-- 🧭 standard routing: lessons → Practice Lab → Knowledge Check (the check waits for every lab activity) -->
 <script src="js/pd-auto-grade.js?v=1"></script>   <!-- ⚡ auto-grade: written lab work and Random Tasks whose AI grade did not come back are graded again by themselves (no attempt used) -->
 <script src="js/pd-elite.js?v=1"></script>   <!-- ✨ the standard elite look on the Quick Checks, Knowledge Check, Skill Builders and Practice -->
 <script src="js/slide-scripts/day1.js?v=1"></script>
@@ -15844,14 +15931,14 @@ window.addEventListener("error", (ev)=>{ if(state.isAdmin && ev && ev.message &&
 <script src="/js/lsh-no-copy.js?v=1"></script>   <!-- 🛡 a trainee can't copy, print or screenshot the course: their name and the date watermark the page (off for trainers) -->
 <script src="/js/lsh-no-copy-wire.js?v=1"></script>   <!-- 🛡 tells lsh-no-copy.js who is signed in (state.traineeId / isAdmin / adminPreview) -->
 <script src="/js/lsh-academy-ui.js?v=1"></script>   <!-- 🏛 LSH Academy UI: the Case Management course's layout and tokens (top bar, dashboard strip, day overview, deck dock), presentation only -->
-<script src="js/pd-cm-align.js?v=4"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
+<script src="js/pd-cm-align.js?v=5"></script>   <!-- 🏛 the Case Management way here: one 👁 Switch View, CM's top bar, 🧰 Know Your Tools, 🧪 Next activity -->
 <script src="/js/lsh-topbar.js?v=3"></script>
 <script src="/js/lsh-one-screen.js?v=1"></script>
 <script src="js/pd-bold.js?v=1"></script>   <!-- 🔠 big and bold: the LSH type standard (loaded last) -->
 <script src="js/pd-nexus.js?v=2"></script>   <!-- 🎨 LSH Nexus: the master design standard (navy #1A2238, gold gradient, Plus Jakarta Sans, Merriweather headers, radii), presentation only -->
 <script src="js/pd-fit.js?v=3"></script>   <!-- 🖥 one screen, no scrolling: the Knowledge Check, the checkpoint, the back links and the Quick Checks fit the window (loaded last) -->
 <script src="js/pd-pager.js?v=5"></script>   <!-- 📄 one screen for long pages: PAGE X OF Y with Previous / Next, never a scroll bar (presentation only) -->
-<script src="js/pd-lab-layout.js?v=4"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
+<script src="js/pd-lab-layout.js?v=5"></script>   <!-- 🧭 the Practice Lab activity in the LSH Academy layout: breadcrumb row, the day's activities on the left -->
     <!-- 🔄 Refresh everyone's Portal and programs: this page reloads the latest version when an LSH admin presses it in the Portal -->
     <script src="https://cm-training-activity.pages.dev/lsh-refresh.js" defer></script>
 </body>

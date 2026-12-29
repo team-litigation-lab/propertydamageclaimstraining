@@ -121,7 +121,7 @@ if(typeof window.wizardNavHtml === "function"){
     const dayId = typeof toolState !== "undefined" ? toolState.wizardDayId : 0;
     const last = /<button class="btn btn-primary" onclick="returnToLessonCard\(\d+\)">[^<]*<\/button>/;
     if(dayId && LABS[state.toolId] && last.test(html))
-      html = `<button class="btn btn-ghost nav-progress" onclick="returnToLessonCard(${dayId})">&larr; Back to Progress</button>` +   // the one way back stays on the last activity too
+      html = `<button class="btn btn-ghost nav-progress" onclick="returnToLessonCard(${dayId})">&larr; Back to Day ${dayId} lessons</button>` +   // the one way back stays on the last activity too
         html.replace(last, `<button class="btn btn-primary" onclick="pdPracticeLab.toKC(${dayId})">Next: ✍️ Day ${dayId} Knowledge Check &rarr;</button>`);
     return html;
   };
@@ -199,7 +199,8 @@ window.renderPracticeHub = function(){
     const fin = L.all.length && !L.left.length;
     return `<button type="button" class="pxl-tab${d.id === sel ? " on" : ""}" onclick="pdPracticeLab.day(${d.id})" aria-pressed="${d.id === sel}"><b>Day ${d.id}${un ? (fin ? " ✓" : "") : " 🔒"}</b><span>${E(d.title)}</span></button>`; }).join("");
   const d = days.find(x => x.id === sel) || days[0];
-  return `<section class="pxl-page pxl-cm"><div class="pxl-hero"><div class="pxl-ht"><h1>🧪 Practice</h1>
+  const flag = typeof rpAssignedFlag === "function" ? rpAssignedFlag("pxl-assigned") : "";   // 🧑‍🏫 a trainer's assigned call (QA crawl 4 flow)
+  return `<section class="pxl-page pxl-cm"><div class="pxl-hero"><div class="pxl-ht"><h1>🧪 Practice</h1>${flag}
       <p class="pxl-sub">The day's Practice Lab on Angela Carter's claim: each activity opens on the PD Specialist workstation.</p></div>${any}</div>
     <nav class="pxl-tabs" aria-label="Day">${tabs}</nav>
     ${d ? panel(d) : ""}</section>`;
