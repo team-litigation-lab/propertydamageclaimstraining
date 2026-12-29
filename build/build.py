@@ -13,7 +13,10 @@ Presenter view, SOP) and swaps in the PD content from build/:
     pd_practice_tools.js     the five Skill Builders (registry; the tools are in js/pd-skillbuilders.js)
     pd_casefile.js           the Angela Carter claim file (also what the AI grader reads)
     pd_roleplay.js           Live Roleplay categories, personas and in-tool scenarios
-    pd_calendar.js           a PD Specialist's week (calendar data)
+
+The EA/PA engine's simulators that no PD route opens (the calendar resolver and its travel planner, email management
+and inbox triage, the social media, dossier and insurance simulators, and the crisis roleplay's crSendChat that
+js/pd-skillbuilders.js replaces) are cut out of the page (QA crawl 4; build/pd_calendar.js is gone with the calendar).
 
 Every edit checks that its anchor exists, so the script stops with an error if the CM
 page changed that part: update the anchor here and run it again. Writes ../index.html.
@@ -131,7 +134,20 @@ i = s.index("const DAY1 = {")
 j = s.index("const DAYS = [DAY1, DAY2, DAY3, DAY4, DAY5];")
 s = s[:i] + days + "\n\n" + s[j:]
 replace_block("const PRACTICE_TOOLS = [", "\n];\n", rd("pd_practice_tools.js") + "\n")
-replace_block("const DAY_ORDER = [", "\n];\n", rd("pd_calendar.js") + "\n")
+# QA crawl 4: dead EA/PA simulators, cut out (no PRACTICE_TOOLS entry or route opens them; cssId is kept, others use it)
+def cut(start, end, keep_end=True):
+    replace_block(start, end, end if keep_end else "")
+cut("/* ---------- 2. Legal Calendar Conflict Resolver (week view) ---------- */", "const COLOR_PRESETS")
+cut("/* ============================================================\n   2. LEGAL CALENDAR CONFLICT RESOLVER", "/* ============================================================\n   3. FINANCIAL PRACTICE SHEET")
+cut("/* ---------- image-or-placeholder helper ---------- */", "window.downloadTravelPdf = downloadTravelPdf;\n", keep_end=False)
+cut("/* ============================================================\n   EMAIL MANAGEMENT", "/* ============================================================\n   LIVE CRISIS ROLEPLAY")
+cut("async function crSendChat(){", "window.crSendChat = crSendChat;\n", keep_end=False)
+cut("/* ============================================================\n   DAY 10 SIMULATOR: SOCIAL MEDIA METRICS LAB", "function cssId(s)")
+cut("function renderMatchCard(", "/* ============================================================\n   DAY 6 SIMULATOR: BUSINESS COMPLIANCE")
+for _b, _f in [("calendar", "initCalendar"), ("socialmedia10", "initSocial10"), ("dossier1", "initDossier1"), ("insurance5", "initInsurance5"), ("forcemultiplier2", "initForceMultiplier2")]:
+    s = re.sub(r'\n  (?:else )?if\(id==="%s"\) %s\(body\);' % (_b, _f), "", s)
+s = s.replace('  if(!body) return;\n  else if(id===', '  if(!body) return;\n  if(id===', 1)
+s = re.sub(r'\n      <p style="font-size:13px;"><b>Inbox triage \(Eisenhower\) tool:</b>[^\n]*</p>', "", s, count=1)   # (a tool this course doesn't have)
 replace_block("const CLIENT_PROFILE_DOC = [", "\n];\n", rd("pd_casefile.js") + "\n")
 rp = rd("pd_roleplay.js")
 cats_personas, crisis = rp.split("const CRISIS_SCENARIO_SETS = ")
