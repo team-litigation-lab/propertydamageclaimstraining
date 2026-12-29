@@ -115,9 +115,9 @@ const DAY3 = {
           "Get extension approvals in writing, with the new end date.",
           "Pitfall: the client keeps the car past the end date because no one told her."
         ],
-        discussionCase: "Crestline's offer on 10/05 used the wrong trim and mileage; the rental ends 10/08. What do you ask for, and what's your argument?"
+        discussionCase: "Suppose Crestline's total-loss offer arrives with the wrong trim and mileage, and its rental ends 3 days later. What do you ask for, and what's your argument?"
       },
-      trainerCue: "Crestline rule: rental ends 3 days after the offer → 10/08. If Angela keeps it to 10/12 with no extension, that's 4 × $58 = $232 on her."
+      trainerCue: "Crestline rule (09/24 letter): the rental ends 3 days after a written total-loss offer. Day 3 is 09/29 — no offer yet; keep it a what-if (an offer on a Monday ends the rental that Thursday; 4 days past the end with no extension = 4 × $58 = $232 on her)."
     },
     { h: "Loss of Use: When There's No Rental",
       layout: "ICONLIST",
@@ -389,7 +389,7 @@ const DAY3 = {
     }
   ],
   quickChecks: [
-    { afterIndex: 3, q: "Crestline's rental rule is “3 days after the settlement offer.” The offer was made Monday 10/05. The last covered day is:", opts: ["10/08", "10/05", "10/12", "When the check clears"], a: 0, r: "3 days after 10/05 → 10/08. Request any extension before then." },
+    { afterIndex: 3, q: "Crestline's rental rule is “3 days after a written total-loss offer.” If the offer is dated a Monday, the last covered day is:", opts: ["That Thursday", "That Monday", "The following Monday", "When the check clears"], a: 0, r: "3 days after Monday → Thursday. Request any extension before then." },
     { afterIndex: 7, q: "On a 2022 vehicle, the estimate uses an aftermarket structural part. You:", opts: ["Accept it — it's cheaper", "Ask the shop for its view and request OEM in writing with the reason", "Tell the client to pay the difference", "Ignore it"], a: 1, r: "Late-model structural and safety parts are the strongest OEM argument." },
     { afterIndex: 10, q: "Repairs are now $24,860 and the ACV is about $25,000. In a 75% threshold state:", opts: ["The car is repaired", "The client chooses", "The rental ends today", "The car is a total loss"], a: 3, r: "$24,860 is over 75% of ACV — total loss." }
   ],
@@ -410,5 +410,5 @@ const DAY3 = {
     { q: "Storage from 09/18 to 09/23 at $65/day (both days counted) costs:", opts: ["$325", "$390", "$455", "$715"], a: 1, r: "6 days × $65 = $390 (plus the $325 tow = $715)." },
     { q: "The supplement arrives and pushes repairs past the threshold. Your first update goes to:", opts: ["No one until the valuation", "Only the shop", "The client (new plan), the adjuster (valuation next), the rental (timeline) and the CMS", "Only the BI team"], a: 2, r: "A total-loss decision changes the rental, the timeline and the client's expectations." }
   ],
-  discussionQuestion: "Angela switched from Harbor Point's rental to Crestline's on 09/24, upgraded to a $58/day SUV, and Crestline's offer on 10/05 was based on the wrong trim and mileage. What does Angela owe today, what extension would you request and why, and what would you have done differently on 09/24?"
+  discussionQuestion: "Angela switched from Harbor Point's rental to Crestline's on 09/24 and upgraded to a $58/day SUV; Riverside's supplement (09/29) puts the RAV4 near the total-loss line. What is Angela paying so far, what will you tell her about the rental if Crestline makes a total-loss offer, what extension would you request if that offer used the wrong trim or mileage, and what would you have done differently on 09/24?"
 };

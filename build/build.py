@@ -16,7 +16,9 @@ Presenter view, SOP) and swaps in the PD content from build/:
 
 The EA/PA engine's simulators that no PD route opens (the calendar resolver and its travel planner, email management
 and inbox triage, the social media, dossier and insurance simulators, and the crisis roleplay's crSendChat that
-js/pd-skillbuilders.js replaces) are cut out of the page (QA crawl 4; build/pd_calendar.js is gone with the calendar).
+js/pd-skillbuilders.js replaces) are cut out of the page (QA crawl 4; build/pd_calendar.js is gone with the calendar), and
+so is the rest of the dead EA/PA code — its data, the drill, the Financial Practice Sheet, the Call Handling Studio, the
+Day 6/8/9 simulators (QA crawl 5).
 
 Every edit checks that its anchor exists, so the script stops with an error if the CM
 page changed that part: update the anchor here and run it again. Writes ../index.html.
@@ -149,6 +151,23 @@ cut("function renderMatchCard(", "/* ===========================================
 for _b, _f in [("calendar", "initCalendar"), ("socialmedia10", "initSocial10"), ("dossier1", "initDossier1"), ("insurance5", "initInsurance5"), ("forcemultiplier2", "initForceMultiplier2")]:
     s = re.sub(r'\n  (?:else )?if\(id==="%s"\) %s\(body\);' % (_b, _f), "", s)
 s = s.replace('  if(!body) return;\n  else if(id===', '  if(!body) return;\n  if(id===', 1)
+# QA crawl 5: the rest of the dead EA/PA code (no route, onclick or PRACTICE_TOOLS entry reaches it): its data (the EA vs PA
+# drill, trust ledger and invoices, travel, call studio, cold leads, Thorne dossier, risk and Day 6 compliance data), the
+# drill, the Financial Practice Sheet, the Call Handling Studio and cold-calling simulator, the Day 6/8/9 simulators, Day 2's
+# force-multiplier checklists and Day 10's single-attempt rule; initTool starts none of them, and the trainer cues lose the
+# EA answer key (Attention to Detail) and the Day 6 scenarios.
+cut("/* ---------- 0. EA vs PA Differences Drill (Day 1) ---------- */", "/* ---------- Client Profile Reference Document (always accessible) ---------- */")
+cut("/* ============================================================\n   0. EA vs. PA DIFFERENCES DRILL", "/* ============================================================\n   HANDOUTS\n")
+cut("/* ============================================================\n   DAY 6 SIMULATOR PART D: BUSINESS COMPLIANCE CRISIS ROLEPLAY", "function cssId(s)")
+cut("/* ============================================================\n   DAY 6 SIMULATOR: BUSINESS COMPLIANCE & PROJECT RECOVERY", "/* ============================================================\n   BUTTON FEEDBACK")
+rep_re(r"// Day 2's Skill Builders scores against a fixed checklist[\s\S]*?function fm2InboxChecks\(replies\)\{[\s\S]*?\n  \];\n\}\n", "")
+rep_re(r"/\* ---------- Day 10: strict single-attempt[\s\S]*?  return true;\n\}\n", "")
+rep_re(r'function initTool\(id\)\{\n  const body = document\.getElementById\("toolBody"\);\n  if\(!body\) return;\n[\s\S]*?\n\}\n',
+       "/* (QA crawl 5: the EA/PA simulators it started — the Financial Practice Sheet, the Day 6/8/9 compliance simulators and the\n   cold-calling studio — are gone; every PD tool renders itself through js/pd-skillbuilders.js) */\nfunction initTool(id){}\n")
+rep_re(r'    \$\{d\.id===1 \? `\n      <div class="card" style="padding:16px 18px;margin-bottom:12px;">\n        <div class="tc-tag">🧑‍🏫 Skill Builders — Answer Key \(Attention to Detail\)</div>[\s\S]*?</div>` : ""\}\n', "")
+s = re.sub(r'      <!--[^\n]*the Day 6 set is the EA/PA course[^\n]*-->\n', "", s, count=1)
+rep_re(r'\n      \$\{typeof DAY6_CRISIS_SCENARIOS!=="undefined"[\s\S]*?</details>` : ""\}', "")
+rep('"Executive Best Practices & Pitfalls"', '"Best Practices & Pitfalls"', 0)   # (QA crawl 5: the lesson's ③ heading)
 s = re.sub(r'\n      <p style="font-size:13px;"><b>Inbox triage \(Eisenhower\) tool:</b>[^\n]*</p>', "", s, count=1)   # (a tool this course doesn't have)
 replace_block("const CLIENT_PROFILE_DOC = [", "\n];\n", rd("pd_casefile.js") + "\n")
 rp = rd("pd_roleplay.js")
@@ -162,9 +181,9 @@ replace_block("const QUICK_PRACTICE_TOPIC_IDS = [", "];", 'const QUICK_PRACTICE_
 # ---------- 3. scripts: the PD pack (relative paths, so the page also works from a subfolder) ----------
 s = re.sub(r'<script src="/js/cm-mindset\.js[^"]*"></script>\n?', '', s)
 rep_re(r'<script src="/js/cm-updates\.js\?v=[^"]*"></script>', '<script src="js/pd-updates.js?v=3"></script>')
-rep_re(r'<script src="/js/cm-documents\.js\?v=[^"]*"></script>', '<script src="js/pd-documents.js?v=1"></script>')
-rep_re(r'<script src="/js/cm-skillbuilders\.js\?v=[^"]*"></script>', '<script src="js/pd-skillbuilders.js?v=13"></script>')
-rep_re(r'<script src="/js/cm-practice\.js\?v=[^"]*"></script>', '<script src="js/pd-practice.js?v=1"></script>\n<script src="js/deck-pages.js?v=c9e7caaf"></script>\n<script src="js/pd-canva.js?v=7"></script>\n<script src="js/pd-deck-style.js?v=1"></script>\n<script src="js/slide-scripts/day1.js?v=1"></script>\n<script src="js/slide-scripts/day2.js?v=2"></script>\n<script src="js/slide-scripts/day3.js?v=2"></script>\n<script src="js/slide-scripts/day4.js?v=1"></script>\n<script src="js/slide-scripts/day5.js?v=1"></script>\n<script src="js/deck-notes/day1.js?v=1"></script>\n<script src="js/pd-scripts.js?v=2"></script>')
+rep_re(r'<script src="/js/cm-documents\.js\?v=[^"]*"></script>', '<script src="js/pd-documents.js?v=2"></script>')
+rep_re(r'<script src="/js/cm-skillbuilders\.js\?v=[^"]*"></script>', '<script src="js/pd-skillbuilders.js?v=14"></script>')
+rep_re(r'<script src="/js/cm-practice\.js\?v=[^"]*"></script>', '<script src="js/pd-practice.js?v=1"></script>\n<script src="js/deck-pages.js?v=c9e7caaf"></script>\n<script src="js/pd-canva.js?v=7"></script>\n<script src="js/pd-deck-style.js?v=1"></script>\n<script src="js/slide-scripts/day1.js?v=1"></script>\n<script src="js/slide-scripts/day2.js?v=3"></script>\n<script src="js/slide-scripts/day3.js?v=3"></script>\n<script src="js/slide-scripts/day4.js?v=1"></script>\n<script src="js/slide-scripts/day5.js?v=1"></script>\n<script src="js/deck-notes/day1.js?v=1"></script>\n<script src="js/pd-scripts.js?v=2"></script>')
 # The admins' "🏠 Main Portal" button (js/portal-link.js) and 🕘 Attendance (js/attendance.js), the same files in
 # every LSH course: drop any copy inherited from the CM page and add ours after the last script.
 s = re.sub(r'<script src="/?js/(portal-link|attendance)\.js[^"]*"></script>\n?', '', s)
