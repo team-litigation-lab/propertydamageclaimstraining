@@ -44,7 +44,7 @@ const failures = []; const fail = (m) => failures.push(m);
   const lkey = await page.evaluate(() => Object.keys(window.__pdUI).find((k) => k.startsWith('pdRental3:') && ['flags', 'sort', 'check', 'calc'].includes(window.__pdUI[k].type)));
   if (lkey) {
     const t = await page.evaluate((k) => window.__pdUI[k].type, lkey);
-    await page.evaluate(([k, t]) => { const c = window.__pdUI[k]; if (t === 'flags') c.rows.forEach((r, i) => pdSet(k, i, r.answer)); else if (t === 'sort') c.items.forEach((it, i) => pdSet(k, i, it.z)); else if (t === 'check') c.items.forEach((it, i) => pdSet(k, i, !!it.ok)); }, [lkey, t]);
+    await page.evaluate(([k, t]) => { const c = window.__pdUI[k]; if (t === 'flags') c.rows.forEach((r, i) => pdSet(k, i, r.answer)); else if (t === 'sort') c.items.forEach((it, i) => pdSet(k, i, it.z)); else if (t === 'check') c.items.forEach((it, i) => pdSet(k, i, !!it.ok)); else { const el = document.getElementById(`calc_${k.replace(/\W/g, '_')}_0`); if (el) el.value = '1'; pdSet(k, 0, '1'); } /* (a blank calc is refused, not scored) */ }, [lkey, t]);
     await page.evaluate(([k, t]) => (t === 'flags' ? pdCheckFlags(k) : t === 'sort' ? pdCheckSort(k) : t === 'check' ? pdCheckList(k) : pdCheckCalc(k)), [lkey, t]);
     const lp = await page.evaluate(() => state.practiceProgress.pdRental3);
     if (!lp || lp.bestScore !== 90 || lp.legacyBest !== 90) fail(`an old best (90%) is kept as a floor, never wiped by a new part check: ${JSON.stringify(lp)}`);
