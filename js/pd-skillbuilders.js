@@ -362,6 +362,7 @@ function checklist(key, items, btnLabel){
 }
 window.pdCheckList = async function(key){
   const cfg = PD_UI[key], s = pdState()[key]||{}, k = key.replace(/\W/g,"_");
+  if(!cfg.items.some((_,i)=>s[i])){ toast("Tick the ones you would choose first."); return; }
   let ok = 0; const show = partScored(key);   // (the first check marks right and wrong; the answers show from the second)
   cfg.items.forEach((it,i)=>{ const picked = !!s[i], good = picked===!!it.ok; if(good) ok++;
     const row = document.getElementById(`row_${k}_${i}`); if(row){ row.classList.toggle("ok", good); row.classList.toggle("bad", !good); }
@@ -381,6 +382,7 @@ function calc(key, fields, afterCheck){
 }
 window.pdCheckCalc = async function(key){
   const cfg = PD_UI[key], s = pdState()[key]||{}, k = key.replace(/\W/g,"_");
+  if(!cfg.fields.some((_,i)=>{ const el = document.getElementById(`calc_${k}_${i}`); return String((el ? el.value : s[i]) || "").trim(); })){ toast("Enter your numbers first."); return; }
   let ok = 0; const notes = []; const show = partScored(key);   // (the expected figures show from the second check)
   cfg.fields.forEach((f,i)=>{
     const el = document.getElementById(`calc_${k}_${i}`); const raw = el ? el.value : s[i];

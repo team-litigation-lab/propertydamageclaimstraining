@@ -27,6 +27,8 @@ wrap("labAttemptsRemaining", function(){ return 99; });
 wrap("goto", function(was, a){ return was.apply(this, OUT.indexOf(a[0]) >= 0 ? ["dashboard"] : a); });
 
 var WORDS = [
+  [/((?:Case Flow )?Day \d+) opens on a pass\./g, "$1 is open already."],
+  [/^(\s*)(?:[^.]*\b)?(?:No AI key is set on the server|The (?:Anthropic \(Claude\)|Gemini)? ?(?:AI|API) key)[\s\S]*$/, "$1The AI review isn't available right now. Your work is kept: try again later, and tell a training administrator if it stays this way."],
   [/your trainer is going to step into the role of Elias Thorne for a few minutes — live, in character/g, "meet Elias Thorne in 🔥 Live Roleplay, where the AI plays him in character"],
   [/🔁 \d+ of \d+ repeat(?: attempt)?s left(?: for this day)?/g, "🔁 Repeat as often as you like"],
   [/One try · Pass or Fail/g, "Pass or Fail · repeat any time"], [/🎯 One try · /g, "🎯 "],
@@ -42,7 +44,7 @@ var WORDS = [
 ];
 // "batch" and "ranking" are also ordinary words in the lessons (batch similar tasks), so they change only outside a day's slides
 var GROUP = [[/\bBatch Sheet\b/g, "Scorecards"], [/\bBatches\b/g, "Groups"], [/\bbatches\b/g, "groups"], [/\bBatch\b/g, "Group"], [/\bbatch\b/g, "group"], [/\bBATCH\b/g, "GROUP"], [/\bRanking\b/g, "Progress"], [/\branking\b/g, "progress"]];
-var MAYBE = /train|batch|rank|facilitat|repeat|one try|cohort/i;
+var MAYBE = /AI key|API key|opens on a pass|train|batch|rank|facilitat|repeat|one try|cohort/i;
 function say(t){
   var i, r = t; for(i = 0; i < WORDS.length; i++) r = r.replace(WORDS[i][0], WORDS[i][1]);
   if(state.view === "admin" || state.view === "scorecard" || state.view === "dashboard") for(i = 0; i < GROUP.length; i++) r = r.replace(GROUP[i][0], GROUP[i][1]);
