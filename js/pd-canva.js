@@ -33,6 +33,18 @@ const PD_CANVA_DECKS = {
   5: { id: "DAGnZuCPxiU", token: "V_PGqt3U1OeYHrJY5M_x0w" }    // "Property Damage Claims Day 5" (40)
 };
 window.PD_CANVA_DECKS = PD_CANVA_DECKS;
+/* Written topics shown after the deck: what the day's Quick Checks, Knowledge Check and Skill Builders grade and the
+   deck's pages don't teach. Each number is a topic's place in the day's lessons (build/dayN.js, from 0). */
+const PD_DECK_TOPICS = {
+  2: [1, 2, 5, 6, 7, 9],    // declarations page · split limits · UM/UIM & UMPD · rental & towing coverage · other coverages · liability decisions
+  3: [3, 7, 10, 11, 12],    // rental extensions · OEM & aftermarket parts · scans & calibrations · diminished value · completion & payment
+  4: [0, 1, 3, 4, 6, 12],   // the 75% threshold · ACV · auditing the valuation · building the counter · tax, title & fees · appraisal
+  5: [2, 3, 4, 7]           // release red flags · routing the payment · two-party checks · closing the file
+};
+window.PD_DECK_TOPICS = PD_DECK_TOPICS;
+/* A note under a deck page whose figure differs from the one this course grades on (day → page → note). */
+const TL_NOTE = "This course's training state uses 75%: repairs at 75% or more of the vehicle's ACV make it a total loss. Use 75% in the checks and Skill Builders. On a real file, use your state's rule.";
+const PD_PAGE_NOTES = { 2: { 28: TL_NOTE }, 4: { 9: TL_NOTE } };
 const deckFor = (dayId)=> PD_CANVA_DECKS[dayId] || null;
 const embedUrl = (deck)=> `https://www.canva.com/design/${encodeURIComponent(deck.id)}/${encodeURIComponent(deck.token)}/view?embed`;
 /* The deck's pages as images (js/deck-pages.js, written by build/deck_pages.py), or null. */
@@ -67,6 +79,7 @@ css.textContent = `
 .pd-deck-nav.prev{left:0;justify-content:flex-start;} .pd-deck-nav.next{right:0;justify-content:flex-end;}
 .pd-deck-nav span{width:42px;height:42px;margin:0 12px;border-radius:999px;background:rgba(31,36,64,.62);color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;}
 .pd-deck-frame:hover .pd-deck-nav{opacity:1;}
+.pd-page-note{margin:0;max-width:900px;padding:8px 14px;border-radius:8px;background:#FFF4E8;border-left:4px solid #DB8437;color:#1E2340;font-size:16px;line-height:1.35;}
 .pd-deck-cap{margin:0;font-size:12.5px;color:#C9CEE6;text-align:center;}
 .lesson-slide:has(.pd-deck){animation:none;}
 .lesson-stage #lessonSlideWrap:has(.pd-deck){padding:2px 0 4px;background:transparent;}
@@ -97,7 +110,11 @@ window.buildDaySlides = function(d){
   const pages = deckPages(d.id);
   const slides = pages ? Array.from({length: pages.pages}, (_,k)=>({type:"deckPage", page:k+1})) : [{type:"canva"}];
   if(d.id===1) slides.push({type:"meetClient"});
-  d.lessons.forEach((l,i)=>{ if((d.quickChecks||[]).some(q=>q.afterIndex===i)) slides.push({type:"quickCheck", lessonIndex:i}); });
+  const taught = PD_DECK_TOPICS[d.id] || [];
+  d.lessons.forEach((l,i)=>{
+    if(taught.includes(i)) slides.push({type:"topic", lessonIndex:i, part:1});
+    if((d.quickChecks||[]).some(q=>q.afterIndex===i)) slides.push({type:"quickCheck", lessonIndex:i});
+  });
   if(d.recapVideo) slides.push({type:"video"});
   if(relatedTools(d.id).length) slides.push({type:"practiceLab"});
   if(d.discussionQuestion && trainerInline()) slides.push({type:"discussion"});
@@ -109,7 +126,9 @@ window.buildDaySlides = function(d){
    day's deck becomes pages (1 step → one per page). Once per layout (the marker travels with the trainee's
    synced "last-slide"), move each saved position to the same place in the new list; positions from before
    the decks go to the deck, and a day whose Knowledge Check is passed stays fully open. */
-const layoutSig = ()=> "deck-v2:" + DAYS.filter(d=>deckFor(d.id) || deckPages(d.id)).map(d=>`${d.id}=${deckSteps(d.id)}`).join(",");
+// (the steps a day opens with: the deck, and the written topics that follow it)
+const layoutSteps = (dayId)=> deckSteps(dayId) + (PD_DECK_TOPICS[dayId] || []).length;
+const layoutSig = ()=> "deck-v2:" + DAYS.filter(d=>deckFor(d.id) || deckPages(d.id)).map(d=>`${d.id}=${layoutSteps(d.id)}`).join(",");
 function parseLayout(s){
   if(s==="canva-deck-first") return {};                        // every day's deck was one step (the embed)
   if(typeof s!=="string" || s.indexOf("deck-v2:")!==0) return null;   // from before the decks
@@ -124,8 +143,12 @@ function migrateSlidePositions(){
   DAYS.forEach(d=>{
     if(!deckFor(d.id) && !deckPages(d.id)) return;
     const done = !!(state.progress && state.progress[d.id] && state.progress[d.id].done), total = buildDaySlides(d).length;
-    const from = prev ? (prev[d.id] || 1) : null, to = deckSteps(d.id);
-    const map = (i)=> from==null ? 0 : (i < from ? Math.min(i, to-1) : Math.min(total-1, i - from + to));
+    const from = prev ? (prev[d.id] || 1) : null, to = layoutSteps(d.id);
+    // from the layout without the written topics: they sit between the Quick Checks, so a step after the deck is found by its
+    // place among the steps that were already there (nobody is moved back, or lands on a different activity)
+    const deck = deckSteps(d.id), kept = [];
+    if(from===deck && to!==deck) buildDaySlides(d).forEach((s,i)=>{ if(i >= deck && s.type!=="topic") kept.push(i); });
+    const map = (i)=> from==null ? 0 : (i < from ? Math.min(i, to-1) : kept.length ? kept[Math.min(i - from, kept.length-1)] : Math.min(total-1, i - from + to));
     if(typeof ls[d.id]==="number") ls[d.id] = map(ls[d.id]);
     if(typeof sp[d.id]==="number") sp[d.id] = done ? total-1 : map(sp[d.id]);
   });
@@ -178,6 +201,7 @@ window.renderDaySlideContent = function(d, slide, idx){
         ${n > 1 ? `<div class="pd-deck-nav prev" aria-hidden="true"><span>‹</span></div>` : ""}
         <div class="pd-deck-nav next" aria-hidden="true"><span>›</span></div>
       </div>
+      ${(PD_PAGE_NOTES[d.id]||{})[n] ? `<p class="pd-page-note" role="note"><b>Training state rule:</b> ${esc(PD_PAGE_NOTES[d.id][n])}</p>` : ""}
       <p class="pd-deck-cap">Click the slide or press → for the next page, ← to go back.</p>
     </div>`;
   }
