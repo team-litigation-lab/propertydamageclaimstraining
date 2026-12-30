@@ -1,17 +1,19 @@
-/* 🔓 Signed in until 8 hours with no activity: the LSH Training Portal's rule, on every course.
-   A session token (worker.js makeToken, "<role>.<subject>.<expiry ms>.<signature>") lasts SESSION_IDLE_HOURS, 8 hours
-   from when it was last renewed. While a page of this course is open and in view it is renewed every 10 minutes
-   (worker.js /api/auth/refresh), and at once when the tab comes back into view, so closing the tab or the browser no
-   longer signs anyone out: 8 hours with no page of the course open does. A token that has run out is never renewed
+/* 🔓 A trainee is never signed out for being idle; a trainer stays signed in until 8 hours with no activity: the LSH Training
+   Portal's rule, on every course. A session token (worker.js makeToken, "<role>.<subject>.<expiry ms>.<signature>") lasts,
+   from when it was last renewed, 30 days for a trainee (TRAINEE_SESSION_HOURS) and 8 hours for a trainer (SESSION_IDLE_HOURS).
+   While a page of this course is open and in view it is renewed every 10 minutes
+   (worker.js /api/auth/refresh), and at once when the tab comes back into view, so closing the tab or the browser
+   signs no one out: 8 hours with no page of the course open does, for a trainer. A token that has run out is never renewed
    (that takes the Portal again, or the admin password), and Log out and a revoked trainee still end the session at once.
    Loaded in <head>, before the page reads its tokens: a token that has already run out is dropped here, so the page
    opens signed out (the Portal note) instead of failing its first request. Asks nothing while the tab is in the
    background. The same file in every LSH course repo; change it in all of them. */
 (function(){
   "use strict";
-  var IDLE_MS = 8 * 3600e3, EVERY_MS = 10 * 60e3, LEGACY_MS = 13 * 3600e3;
+  var IDLE_MS = 8 * 3600e3, TRAINEE_MS = 30 * 24 * 3600e3, EVERY_MS = 10 * 60e3, SLACK_MS = 5 * 3600e3;
   var SHAPE = /^[at]\.[^.]+\.\d{12,14}\.[A-Za-z0-9_-]{20,}$/;
   function left(t){ var p = String(t || "").split("."); return p.length === 4 ? Number(p[2]) - Date.now() : 0; }
+  function life(t){ return String(t)[0] === "t" ? TRAINEE_MS : IDLE_MS; }   // how long a fresh token lasts
   // a stored token that has run out: dropped before the page reads it
   [function(){ return window.localStorage; }, function(){ return window.sessionStorage; }].forEach(function(get){
     try{
@@ -31,8 +33,8 @@
       for(var i = 0; i < pairs.length; i++){
         var k = pairs[i][0], set = pairs[i][1], t = st[k], l = left(t);
         // run out (never renewed), renewed in the last 10 minutes, or no way to keep the new one: nothing to do.
-        // A token from before the 8-hour rule (12 hours or 30 days) is renewed into an 8-hour one.
-        if(!set || !SHAPE.test(String(t || "")) || l <= 30000 || (l > IDLE_MS - EVERY_MS && l < LEGACY_MS)) continue;
+        // A token of another length, from before (a trainee's 8 hours, a trainer's 30 days), is renewed into today's.
+        if(!set || !SHAPE.test(String(t || "")) || l <= 30000 || (l > life(t) - EVERY_MS && l < life(t) + SLACK_MS)) continue;
         try{
           var r = await fetch("/api/auth/refresh", {method: "POST", headers: {"Content-Type": "application/json", "Authorization": "Bearer " + t}, body: "{}"});
           var j = r.ok ? await r.json() : {};
